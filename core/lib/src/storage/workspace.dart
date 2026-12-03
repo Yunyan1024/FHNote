@@ -4,14 +4,15 @@
 ///
 /// 目录结构（来自 PRD §3.1）：
 /// ```
-/// NoteCode/
+/// 工作区/
 /// ├── .notecode/            # 配套元数据（不污染 Markdown）
 /// │   ├── config.json       # 工作区配置
 /// │   ├── cards.json        # 卡片索引（含 FSRS 状态）
 /// │   └── views.json        # 多维表格视图配置
 /// ├── Notes/                # 普通笔记
 /// ├── Databases/            # 多维表格
-/// └── Mindmaps/             # 思维导图
+/// ├── Mindmaps/             # 思维导图
+/// └── Attachments/          # 图片 / 视频等附件
 /// ```
 ///
 /// 本模块为纯 Dart（依赖 dart:io），不依赖 Flutter，
@@ -67,6 +68,9 @@ class WorkspaceConfig {
 /// 元数据目录名。
 const String metaDirName = '.notecode';
 
+/// 附件目录名（图片 / 视频等媒体文件）。
+const String attachmentsDirName = 'Attachments';
+
 /// 工作区管理：文件树遍历与笔记读写。
 class Workspace {
   Workspace(this.rootPath);
@@ -79,6 +83,109 @@ class Workspace {
 
   /// 根目录 [Directory]。
   Directory get root => Directory(rootPath);
+
+  /// 附件目录绝对路径。
+  String get attachmentsRoot => p.join(rootPath, attachmentsDirName);
+
+  /// 附件目录 [Directory]。
+  Directory get attachmentsDir => Directory(attachmentsRoot);
+
+  /// 建好工作区骨架目录（Notes / Databases / Mindmaps / Attachments + .notecode）。
+  Future<void> ensureDirs() async {
+    await root.create(recursive: true);
+    for (final dir in const [
+      'Notes',
+      'Databases',
+      'Mindmaps',
+      attachmentsDirName
+    ]) {
+      await Directory(p.join(rootPath, dir)).create(recursive: true);
+    }
+    await Directory(metaDir).create(recursive: true);
+  }
+
+  /// 把本地文件复制进附件目录，返回相对工作区根的路径。
+  ///
+  /// 返回形如 `Attachments/a.png`（统一用 `/` 分隔，可直接写进 Markdown）。
+  /// [name] 可指定目标文件名；重名时自动追加 `-1`、`-2`… 序号。
+  Future<String> copyAttachment(File src, {String? name}) async {
+    await attachmentsDir.create(recursive: true);
+    final desired = _sanitizeFileName(name ?? p.basename(src.path));
+    final rel = _uniqueAttachmentRel(desired);
+    await src.copy(p.join(rootPath, rel));
+    return rel;
+  }
+
+  /// 把内存字节写进附件目录（供测试与「另存为」使用）。
+  Future<String> writeAttachment(List<int> bytes, String name) async {
+    await attachmentsDir.create(recursive: true);
+    final desired = _sanitizeFileName(name);
+    final rel = _uniqueAttachmentRel(desired);
+    await File(p.join(rootPath, rel)).writeAsBytes(bytes);
+    return rel;
+  }
+
+  /// 列出附件目录下所有文件（相对工作区根的路径，按名称排序）。
+  ///
+  /// 不存在附件目录时返回空列表；子目录内容也会递归列出。
+  Future<List<String>> listAttachments() async {
+    if (!await attachmentsDir.exists()) return const [];
+    final out = <String>[];
+    await for (final entity in Directory(attachmentsRoot).list()) {
+      final name = p.basename(entity.path);
+      if (name.startsWith('.')) continue;
+      if (entity is File) {
+        out.add('$attachmentsDirName/$name');
+      } else if (entity is Directory) {
+        await for (final sub in entity.list(recursive: true)) {
+          if (sub is File) {
+            final rel = sub.path.substring(rootPath.length + 1);
+            out.add(rel.replaceAll('\\', '/'));
+          }
+        }
+      }
+    }
+    out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return out;
+  }
+
+  /// 附件是否存在。
+  Future<bool> attachmentExists(String rel) => File(_absFor(rel)).exists();
+
+  /// 附件绝对路径（供 App 用 `Image.file` / 视频播放器打开）。
+  String attachmentAbsPath(String rel) => _absFor(rel);
+
+  /// 删除一个附件；返回是否真的删掉了。
+  Future<bool> deleteAttachment(String rel) async {
+    final f = File(_absFor(rel));
+    if (!await f.exists()) return false;
+    await f.delete();
+    return true;
+  }
+
+  String _absFor(String rel) => p.isAbsolute(rel) ? rel : p.join(rootPath, rel);
+
+  /// 去掉路径分隔符等不安全字符，保留扩展名。
+  String _sanitizeFileName(String name) {
+    var base = p.basename(name.replaceAll('\\', '/')).trim();
+    base = base.replaceAll(RegExp(r'[\/]'), '_');
+    if (base.isEmpty || base == '.' || base == '..') base = 'file';
+    return base;
+  }
+
+  /// 生成不与现有附件冲突的相对路径（`Attachments/<name>`）。
+  String _uniqueAttachmentRel(String name) {
+    var candidate = '$attachmentsDirName/$name';
+    if (!File(p.join(rootPath, candidate)).existsSync()) return candidate;
+    final base = p.basenameWithoutExtension(name);
+    final ext = p.extension(name);
+    var i = 1;
+    while (File(p.join(rootPath, '$attachmentsDirName/$base-$i$ext'))
+        .existsSync()) {
+      i++;
+    }
+    return '$attachmentsDirName/$base-$i$ext';
+  }
 
   /// 读取整个工作区文件树。
   ///

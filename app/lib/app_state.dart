@@ -42,16 +42,17 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     if (inMemory) {
       _ws = nc.Workspace('/mem');
+    } else if (rootOverride != null) {
+      // 测试用：直接用指定目录，绕开 path_provider。
+      _ws = nc.Workspace(rootOverride!);
+      await _ws!.ensureDirs();
     } else {
       final Directory? ext = await getExternalStorageDirectory();
       final base = ext ?? await getApplicationDocumentsDirectory();
       final saved = await loadCustomRoot();
-      final root = rootOverride ?? saved ?? '${base.path}/NoteCode';
+      final root = saved ?? '${base.path}/NoteCode';
       _ws = nc.Workspace(root);
-      await Directory(root).create(recursive: true);
-      await Directory('$root/Notes').create(recursive: true);
-      await Directory('$root/Databases').create(recursive: true);
-      await Directory('$root/Mindmaps').create(recursive: true);
+      await _ws!.ensureDirs();
     }
 
     cardIndex = await readCardIndex();
@@ -62,8 +63,8 @@ class AppState extends ChangeNotifier {
     themeMode = t == 'dark'
         ? ThemeMode.dark
         : t == 'light'
-            ? ThemeMode.light
-            : ThemeMode.system;
+        ? ThemeMode.light
+        : ThemeMode.system;
   }
 
   // ── 虚拟文件系统原语 ─────────────────────────
@@ -154,7 +155,8 @@ class AppState extends ChangeNotifier {
     return nc.Note.parse(path, content ?? '');
   }
 
-  Future<void> writeNote(nc.Note note) => _writeFile(note.path, note.toMarkdown());
+  Future<void> writeNote(nc.Note note) =>
+      _writeFile(note.path, note.toMarkdown());
 
   Future<nc.Note> createNote(String rel, {String body = ''}) async {
     final note = nc.Note(path: rel, body: body);
@@ -177,7 +179,8 @@ class AppState extends ChangeNotifier {
   /// 读取已保存的自定义存储根（固定存到 App 私有目录，避免根目录变更后丢失）。
   Future<String?> loadCustomRoot() async {
     if (inMemory) return _customRoot;
-    final dir = await getExternalStorageDirectory() ??
+    final dir =
+        await getExternalStorageDirectory() ??
         await getApplicationDocumentsDirectory();
     final f = File('${dir.path}/.notecode_root');
     if (!await f.exists()) return null;
@@ -191,7 +194,8 @@ class AppState extends ChangeNotifier {
       _customRoot = root;
       return;
     }
-    final dir = await getExternalStorageDirectory() ??
+    final dir =
+        await getExternalStorageDirectory() ??
         await getApplicationDocumentsDirectory();
     final f = File('${dir.path}/.notecode_root');
     await f.writeAsString(root);
@@ -208,9 +212,8 @@ class AppState extends ChangeNotifier {
       return;
     }
     await Directory(newRoot).create(recursive: true);
-    await Directory('$newRoot/Notes').create(recursive: true);
-    await Directory('$newRoot/Databases').create(recursive: true);
-    await Directory('$newRoot/Mindmaps').create(recursive: true);
+    _ws = nc.Workspace(newRoot);
+    await _ws!.ensureDirs();
     // 可写性探针：写不进说明没开「所有文件访问」权限
     final probe = File('$newRoot/.notecode/.probe');
     await probe.parent.create(recursive: true);
@@ -309,14 +312,17 @@ class AppState extends ChangeNotifier {
 
   // ── 多维表格 ──────────────────────────────────
   Future<void> createDatabase(String name) async {
-    final schema = nc.DatabaseSchema(name: name, columns: [
-      const nc.Column(name: '名称', type: nc.ColumnType.title),
-      const nc.Column(
-        name: '状态',
-        type: nc.ColumnType.select,
-        options: ['未开始', '进行中', '完成'],
-      ),
-    ]);
+    final schema = nc.DatabaseSchema(
+      name: name,
+      columns: [
+        const nc.Column(name: '名称', type: nc.ColumnType.title),
+        const nc.Column(
+          name: '状态',
+          type: nc.ColumnType.select,
+          options: ['未开始', '进行中', '完成'],
+        ),
+      ],
+    );
     await saveDatabaseSchema(name, schema);
   }
 
@@ -352,7 +358,9 @@ class AppState extends ChangeNotifier {
   ) async {
     final ts = DateTime.now().millisecondsSinceEpoch;
     final path = 'Databases/$name/row-$ts.md';
-    await writeNote(nc.Note(path: path, properties: {titleColumn: title}, body: ''));
+    await writeNote(
+      nc.Note(path: path, properties: {titleColumn: title}, body: ''),
+    );
   }
 
   Future<void> setRowValue(
@@ -389,10 +397,53 @@ class AppState extends ChangeNotifier {
   }
 
   /// 写导图侧车 JSON（节点坐标/颜色/形状）。
-  Future<void> writeMindmapSidecar(
-    String name,
-    Map<String, dynamic> data,
-  ) => _writeMeta('mindmaps/$name.json', data);
+  Future<void> writeMindmapSidecar(String name, Map<String, dynamic> data) =>
+      _writeMeta('mindmaps/$name.json', data);
+
+  // ── 附件 / 媒体 ────────────────────────────────
+  /// 把本地文件复制进工作区附件目录，返回相对路径（`Attachments/xxx`）。
+  ///
+  /// 失败返回 null（例如没有读写权限）。
+  Future<String?> attachMedia(String srcPath, {String? name}) async {
+    final fileName = name ?? srcPath.split('/').last;
+    if (inMemory) return 'Attachments/$fileName';
+    try {
+      return await _ws!.copyAttachment(File(srcPath), name: name);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 直接写入附件（字节），返回相对路径。失败返回 null。
+  Future<String?> writeAttachment(List<int> bytes, String name) async {
+    if (inMemory) return 'Attachments/$name';
+    try {
+      return await _ws!.writeAttachment(bytes, name);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 附件相对路径 → 绝对路径（供 Image.file / 视频播放器打开）。
+  String absPathFor(String rel) {
+    if (inMemory) return rel;
+    return _ws!.attachmentAbsPath(rel);
+  }
+
+  /// 列出全部附件（相对路径）。
+  Future<List<String>> listAttachments() async {
+    if (inMemory) {
+      return _files.keys.where((k) => k.startsWith('Attachments/')).toList()
+        ..sort();
+    }
+    return _ws!.listAttachments();
+  }
+
+  /// 删除附件；返回是否真的删掉。
+  Future<bool> deleteAttachment(String rel) async {
+    if (inMemory) return _files.remove(rel) != null;
+    return _ws!.deleteAttachment(rel);
+  }
 
   // ── 偏好 ──────────────────────────────────────
   // 返回可变副本：调用方（setTheme / 工具栏 / 更新记录）会就地改后再写回。
@@ -409,8 +460,8 @@ class AppState extends ChangeNotifier {
     prefs['theme'] = mode == ThemeMode.dark
         ? 'dark'
         : mode == ThemeMode.light
-            ? 'light'
-            : 'system';
+        ? 'light'
+        : 'system';
     await writePrefs(prefs);
   }
 

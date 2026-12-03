@@ -1,0 +1,50 @@
+name: 验证（测试）
+
+# 只有测试与静态分析，不出 APK：每次 push 先跑这个，几分钟内拿到结果。
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 分析与测试
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Flutter（最新稳定版）
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: core 依赖
+        working-directory: core
+        run: dart pub get
+
+      - name: core 静态分析
+        working-directory: core
+        run: dart analyze
+
+      - name: core 测试
+        working-directory: core
+        run: dart test
+
+      - name: app 依赖
+        working-directory: app
+        run: flutter pub get
+
+      - name: app 静态分析（只记录，不拦路）
+        working-directory: app
+        continue-on-error: true
+        run: flutter analyze
+
+      - name: app widget 测试
+        working-directory: app
+        run: flutter test

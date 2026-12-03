@@ -8,35 +8,61 @@
 /// - ```` ``` ````：代码块
 /// - `> `：引用块
 /// - `- [ ]` / `- [x]`：待办
+/// - `![](url)` / `![alt](url)`：图片 / 视频（按扩展名区分，见 `media_type.dart`）
 ///
 /// 解析结果中包含从正文提取出的「卡片候选」，为 M3 笔记↔闪卡联动提供数据。
 library;
 
+import '../media/media_type.dart';
+
 /// 行内元素类型。
-enum InlineType { text, bold, italic, code, link, wikiLink, tag, highlight }
+///
+/// [media] 表示 `![](url)` 形式的图片 / 视频。
+enum InlineType {
+  text,
+  bold,
+  italic,
+  code,
+  link,
+  wikiLink,
+  tag,
+  highlight,
+  media
+}
 
 /// 一个行内元素。
 class Inline {
-  const Inline(this.type, this.text);
+  const Inline(this.type, this.text, {this.mediaUrl, this.isVideo = false});
 
   final InlineType type;
 
-  /// 原始文本（不含标记符号）。
+  /// 原始文本（不含标记符号）。媒体元素里等于 URL。
   final String text;
+
+  /// 媒体 URL（仅 [InlineType.media]）。
+  final String? mediaUrl;
+
+  /// 是否是视频（仅 [InlineType.media]）。
+  final bool isVideo;
 
   @override
   String toString() => 'Inline($type, "$text")';
 
   @override
   bool operator ==(Object other) =>
-      other is Inline && other.type == type && other.text == text;
+      other is Inline &&
+      other.type == type &&
+      other.text == text &&
+      other.isVideo == isVideo;
 
   @override
-  int get hashCode => Object.hash(type, text);
+  int get hashCode => Object.hash(type, text, isVideo);
 }
 
 /// 块类型。
-enum BlockType { heading, paragraph, listItem, task, quote, code, hr }
+///
+/// [media] 表示独占一行的图片 / 视频块。
+enum BlockType { heading, paragraph, listItem, task, quote, code, hr, media }
 
 /// 一个 Markdown 块。
 class Block {
@@ -47,6 +73,8 @@ class Block {
     this.inlines = const [],
     this.checked = false,
     this.language,
+    this.url,
+    this.isVideo = false,
   });
 
   final BlockType type;
@@ -66,10 +94,17 @@ class Block {
   /// 代码块语言（仅 code）。
   final String? language;
 
+  /// 媒体 URL（仅 media）。
+  final String? url;
+
+  /// 是否是视频（仅 media）。
+  final bool isVideo;
+
   /// 该块中的挖空（高亮）数量。
   ///
   /// `==...==` 即高亮，也是挖空的标记来源，故二者共用。
-  int get clozeCount => inlines.where((i) => i.type == InlineType.highlight).length;
+  int get clozeCount =>
+      inlines.where((i) => i.type == InlineType.highlight).length;
 
   /// 该块中是否存在制卡候选（高亮/挖空）。
   bool get hasCardCandidate =>
@@ -112,7 +147,30 @@ class ParsedMarkdown {
   final List<CardCandidate> candidates;
   final List<String> wikiLinks;
   final List<String> tags;
+
+  /// 正文中出现的全部媒体（按出现顺序，含块级与行内）。
+  List<MediaRef> get media => [
+        for (final b in blocks) ...[
+          if (b.type == BlockType.media && b.url != null)
+            MediaRef(b.url!, isVideo: b.isVideo),
+          for (final i in b.inlines)
+            if (i.type == InlineType.media && i.mediaUrl != null)
+              MediaRef(i.mediaUrl!, isVideo: i.isVideo),
+        ],
+      ];
 }
+
+/// 一处媒体引用。
+class MediaRef {
+  const MediaRef(this.url, {this.isVideo = false});
+
+  final String url;
+  final bool isVideo;
+}
+
+/// 独占一行的媒体语法：`![](url)`（可带 alt 与 title）。
+final RegExp _mediaLinePattern =
+    RegExp(r'^\s*!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\s*$');
 
 /// 标签正则：以字母开头，后续可含字母/数字/下划线/连字符。
 final RegExp _tagPattern = RegExp(r'^#(\p{L}[\p{L}\p{N}_-]*)', unicode: true);
@@ -196,8 +254,23 @@ ParsedMarkdown parseMarkdown(String markdown) {
       continue;
     }
 
+    // 独占一行的图片 / 视频
+    final mediaMatch = _mediaLinePattern.firstMatch(line);
+    if (mediaMatch != null) {
+      flushParagraph();
+      final url = mediaMatch.group(2)!;
+      blocks.add(Block(
+        type: BlockType.media,
+        text: url,
+        url: url,
+        isVideo: isVideoPath(url),
+      ));
+      continue;
+    }
+
     // 待办
-    final taskMatch = RegExp(r'^\s*[-*+]\s+\[( |x|X)\]\s+(.*)$').firstMatch(line);
+    final taskMatch =
+        RegExp(r'^\s*[-*+]\s+\[( |x|X)\]\s+(.*)$').firstMatch(line);
     if (taskMatch != null) {
       flushParagraph();
       final checked = taskMatch.group(1)!.toLowerCase() == 'x';
@@ -292,6 +365,27 @@ List<Inline> parseInlines(String text) {
   while (i < n) {
     final rest = text.substring(i);
 
+    // 图片 / 视频 ![alt](url)
+    if (rest.startsWith('![')) {
+      final close = text.indexOf('](', i + 2);
+      if (close > i) {
+        final end = text.indexOf(')', close + 2);
+        if (end > close) {
+          final url = text.substring(close + 2, end).trim();
+          if (url.isNotEmpty && !url.contains(' ')) {
+            result.add(Inline(
+              InlineType.media,
+              url,
+              mediaUrl: url,
+              isVideo: isVideoPath(url),
+            ));
+            i = end + 1;
+            continue;
+          }
+        }
+      }
+    }
+
     // 代码 `code`
     if (rest.startsWith('`')) {
       final end = text.indexOf('`', i + 1);
@@ -370,6 +464,7 @@ List<Inline> parseInlines(String text) {
 bool _isSpecialStart(String text, int i) {
   final c = text[i];
   if (c == '`' || c == '*') return true;
+  if (c == '!') return text.startsWith('![', i);
   if (c == '=') return text.startsWith('==', i);
   if (c == '[') return text.startsWith('[[', i);
   if (c == '#') return _tagPattern.hasMatch(text.substring(i));

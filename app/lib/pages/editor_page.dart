@@ -2,15 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
 import '../app_state.dart';
+import '../media_picker.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../widgets/editor_preview.dart';
 
-/// 笔记编辑页 —— 真实读写 Markdown + 底部悬浮工具栏 + 高亮制卡。
+/// 笔记编辑页 —— 真实读写 Markdown + 底部悬浮工具栏 + 高亮制卡 + 预览。
+///
+/// 「编辑 ⇄ 预览」双模式：编辑是纯源码 TextField，预览把 Markdown 渲染成
+/// 图片 / 视频块（见 [EditorPreview]）。
 class EditorPage extends StatefulWidget {
-  const EditorPage({super.key, required this.state, required this.notePath});
+  const EditorPage({
+    super.key,
+    required this.state,
+    required this.notePath,
+    this.mediaPicker,
+  });
 
   final AppState state;
   final String notePath;
+
+  /// 媒体选择器（测试注入假实现；为空时用系统相册）。
+  final MediaPicker? mediaPicker;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -20,6 +33,12 @@ class _EditorPageState extends State<EditorPage> {
   final TextEditingController _body = TextEditingController();
   String _title = '';
   bool _loaded = false;
+
+  /// 是否预览模式（true = 渲染视图，false = 源码编辑）。
+  bool _preview = false;
+
+  /// 媒体选择器（系统相册或测试注入）。
+  late final MediaPicker _picker = widget.mediaPicker ?? GalleryMediaPicker();
 
   // 撤销/重做快照栈
   final List<String> _undo = [];
@@ -106,6 +125,44 @@ class _EditorPageState extends State<EditorPage> {
     toast(context, '已生成 $n 张卡到卡组「$deck」');
   }
 
+  // ── 插入图片 / 视频 ───────────────────────────
+  Future<void> _pickImage() => _pickAndInsert(video: false);
+
+  Future<void> _pickVideo() => _pickAndInsert(video: true);
+
+  Future<void> _pickAndInsert({required bool video}) async {
+    if (_preview) return; // 预览只读
+    final picked = video
+        ? await _picker.pickVideo()
+        : await _picker.pickImage();
+    if (picked == null) return; // 用户取消
+    final rel = await widget.state.attachMedia(picked.path);
+    if (!mounted) return;
+    if (rel == null) {
+      toast(context, '添加失败：读不到文件或没有写入权限');
+      return;
+    }
+    _insertMedia(rel);
+    toast(context, '已插入 ${video ? '视频' : '图片'}：${rel.split('/').last}');
+  }
+
+  /// 在光标处插入 `![](相对路径)`（独占一行，预览时成为媒体块）。
+  void _insertMedia(String rel) {
+    final v = _body.value;
+    final cursor = v.selection.isValid
+        ? v.selection.extentOffset
+        : v.text.length;
+    final before = v.text.substring(0, cursor);
+    final snippet =
+        '${before.isEmpty || before.endsWith('\n') ? '' : '\n'}![]($rel)\n';
+    _apply(() {
+      _body.value = TextEditingValue(
+        text: v.text.replaceRange(cursor, cursor, snippet),
+        selection: TextSelection.collapsed(offset: cursor + snippet.length),
+      );
+    });
+  }
+
   // ── 撤销 / 重做 ─────────────────────────────
   void _undoAction() {
     if (_undo.isEmpty) return;
@@ -186,7 +243,9 @@ class _EditorPageState extends State<EditorPage> {
 
   void _insertHr() {
     final v = _body.value;
-    final cursor = v.selection.isValid ? v.selection.extentOffset : v.text.length;
+    final cursor = v.selection.isValid
+        ? v.selection.extentOffset
+        : v.text.length;
     final newText = v.text.replaceRange(cursor, cursor, '\n---\n');
     _body.value = TextEditingValue(
       text: newText,
@@ -207,21 +266,88 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   List<_ToolbarAction> _allActions() => [
-        _ToolbarAction('h2', Icons.title, '小标题', () => _apply(() => _linePrefix('## '))),
-        _ToolbarAction('bold', Icons.format_bold, '加粗', () => _apply(() => _wrapSelection('**', '**'))),
-        _ToolbarAction('italic', Icons.format_italic, '倾斜', () => _apply(() => _wrapSelection('*', '*'))),
-        _ToolbarAction('strike', Icons.format_strikethrough, '删除线', () => _apply(() => _wrapSelection('~~', '~~'))),
-        _ToolbarAction('highlight', Icons.border_color, '高亮', () => _apply(() => _wrapSelection('==', '=='))),
-        _ToolbarAction('code', Icons.code, '行内代码', () => _apply(() => _wrapSelection('`', '`'))),
-        _ToolbarAction('quote', Icons.format_quote, '引用块', () => _apply(() => _linePrefix('> '))),
-        _ToolbarAction('link', Icons.link, '插入链接', () => _apply(() => _wrapSelection('[', '](https://)'))),
-        _ToolbarAction('ul', Icons.format_list_bulleted, '无序列表', () => _apply(() => _linePrefix('- '))),
-        _ToolbarAction('ol', Icons.format_list_numbered, '有序列表', () => _apply(() => _linePrefix('1. '))),
-        _ToolbarAction('todo', Icons.check_box_outlined, '待办事项', () => _apply(() => _linePrefix('- [ ] '))),
-        _ToolbarAction('indent', Icons.format_indent_increase, '缩进', () => _apply(() => _linePrefix('\t'))),
-        _ToolbarAction('outdent', Icons.format_indent_decrease, '取消缩进', () => _apply(_outdentLine)),
-        _ToolbarAction('hr', Icons.horizontal_rule, '分割线', () => _apply(_insertHr)),
-      ];
+    _ToolbarAction('image', Icons.image_outlined, '插入图片', _pickImage),
+    _ToolbarAction('video', Icons.movie_outlined, '插入视频', _pickVideo),
+    _ToolbarAction(
+      'h2',
+      Icons.title,
+      '小标题',
+      () => _apply(() => _linePrefix('## ')),
+    ),
+    _ToolbarAction(
+      'bold',
+      Icons.format_bold,
+      '加粗',
+      () => _apply(() => _wrapSelection('**', '**')),
+    ),
+    _ToolbarAction(
+      'italic',
+      Icons.format_italic,
+      '倾斜',
+      () => _apply(() => _wrapSelection('*', '*')),
+    ),
+    _ToolbarAction(
+      'strike',
+      Icons.format_strikethrough,
+      '删除线',
+      () => _apply(() => _wrapSelection('~~', '~~')),
+    ),
+    _ToolbarAction(
+      'highlight',
+      Icons.border_color,
+      '高亮',
+      () => _apply(() => _wrapSelection('==', '==')),
+    ),
+    _ToolbarAction(
+      'code',
+      Icons.code,
+      '行内代码',
+      () => _apply(() => _wrapSelection('`', '`')),
+    ),
+    _ToolbarAction(
+      'quote',
+      Icons.format_quote,
+      '引用块',
+      () => _apply(() => _linePrefix('> ')),
+    ),
+    _ToolbarAction(
+      'link',
+      Icons.link,
+      '插入链接',
+      () => _apply(() => _wrapSelection('[', '](https://)')),
+    ),
+    _ToolbarAction(
+      'ul',
+      Icons.format_list_bulleted,
+      '无序列表',
+      () => _apply(() => _linePrefix('- ')),
+    ),
+    _ToolbarAction(
+      'ol',
+      Icons.format_list_numbered,
+      '有序列表',
+      () => _apply(() => _linePrefix('1. ')),
+    ),
+    _ToolbarAction(
+      'todo',
+      Icons.check_box_outlined,
+      '待办事项',
+      () => _apply(() => _linePrefix('- [ ] ')),
+    ),
+    _ToolbarAction(
+      'indent',
+      Icons.format_indent_increase,
+      '缩进',
+      () => _apply(() => _linePrefix('\t')),
+    ),
+    _ToolbarAction(
+      'outdent',
+      Icons.format_indent_decrease,
+      '取消缩进',
+      () => _apply(_outdentLine),
+    ),
+    _ToolbarAction('hr', Icons.horizontal_rule, '分割线', () => _apply(_insertHr)),
+  ];
 
   Future<void> _showToolbarSettings() async {
     final actions = _allActions();
@@ -234,8 +360,10 @@ class _EditorPageState extends State<EditorPage> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Text('自定义工具栏',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                child: Text(
+                  '自定义工具栏',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
               ),
               for (final a in actions)
                 SwitchListTile(
@@ -260,8 +388,9 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _buildToolbar(NoteColors colors) {
-    final visible =
-        _allActions().where((a) => !_hiddenKeys.contains(a.key)).toList();
+    final visible = _allActions()
+        .where((a) => !_hiddenKeys.contains(a.key))
+        .toList();
     return Container(
       decoration: BoxDecoration(
         color: colors.elev,
@@ -320,6 +449,15 @@ class _EditorPageState extends State<EditorPage> {
         title: Text(_title),
         actions: [
           IconButton(
+            icon: Icon(
+              _preview ? Icons.edit_outlined : Icons.visibility_outlined,
+            ),
+            tooltip: _preview ? '编辑' : '预览',
+            onPressed: _loaded
+                ? () => setState(() => _preview = !_preview)
+                : null,
+          ),
+          IconButton(
             icon: const Icon(Icons.auto_awesome_outlined),
             tooltip: '把 ==高亮== 做成闪卡',
             onPressed: _makeCards,
@@ -339,27 +477,34 @@ class _EditorPageState extends State<EditorPage> {
           : Column(
               children: [
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: TextField(
-                      controller: _body,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.75,
-                        color: colors.text,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: '开始写 Markdown…\n\n把要背的内容用 ==双等号== 包起来，\n点右上角 ✨ 一键做成闪卡。',
-                        hintStyle: TextStyle(color: colors.text3),
-                        border: InputBorder.none,
-                      ),
-                    ),
-                  ),
+                  child: _preview
+                      ? EditorPreview(
+                          state: widget.state,
+                          markdown: _body.text,
+                          onOpenVideo: (url) =>
+                              toast(context, '视频播放器在下一阶段（P10）接入'),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                          child: TextField(
+                            controller: _body,
+                            maxLines: null,
+                            expands: true,
+                            textAlignVertical: TextAlignVertical.top,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.75,
+                              color: colors.text,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '开始写 Markdown…\n\n把要背的内容用 ==双等号== 包起来，\n点右上角 ✨ 一键做成闪卡。\n点工具栏的图片按钮可以插入图片。',
+                              hintStyle: TextStyle(color: colors.text3),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
                 ),
-                _buildToolbar(colors),
+                if (!_preview) _buildToolbar(colors),
               ],
             ),
     );
