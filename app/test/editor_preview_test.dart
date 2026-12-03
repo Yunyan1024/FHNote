@@ -35,8 +35,9 @@ void main() {
     WidgetTester tester,
     String markdown, {
     Map<String, double> widths = const {},
+    bool showResizeHandle = true,
     void Function(String url)? onOpenVideo,
-    void Function(String url)? onMediaLongPress,
+    void Function(String url, Offset globalPosition)? onMediaLongPress,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -174,8 +175,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('MediaBlock 默认不显示缩放角标', (tester) async {
+  testWidgets('媒体块默认显示缩放角标，可关闭', (tester) async {
     await pumpPreview(tester, '![](Attachments/a.png)');
+    expect(find.byType(MediaBlock), findsOneWidget);
+    expect(find.byIcon(Icons.drag_handle), findsOneWidget);
+  });
+
+  testWidgets('showResizeHandle=false 时不显示角标', (tester) async {
+    await pumpPreview(
+      tester,
+      '![](Attachments/a.png)',
+      showResizeHandle: false,
+    );
     expect(find.byType(MediaBlock), findsOneWidget);
     expect(find.byIcon(Icons.drag_handle), findsNothing);
   });

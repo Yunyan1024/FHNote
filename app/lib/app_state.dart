@@ -445,6 +445,59 @@ class AppState extends ChangeNotifier {
     return _ws!.deleteAttachment(rel);
   }
 
+  // ── 媒体排版索引（media.json 侧车）──────────────
+  /// 读侧车索引（宽度比例 / Live 配对）。
+  Future<nc.MediaIndex> readMediaIndex() async {
+    if (inMemory) {
+      final t = _meta['media.json'];
+      if (t == null || t.trim().isEmpty) return nc.MediaIndex();
+      return nc.MediaIndex.decode(t);
+    }
+    return _ws!.readMediaIndex();
+  }
+
+  /// 写侧车索引。
+  Future<void> writeMediaIndex(nc.MediaIndex index) async {
+    if (inMemory) {
+      _meta['media.json'] = index.encode();
+      return;
+    }
+    await _ws!.writeMediaIndex(index);
+  }
+
+  /// 列出工作区里所有笔记相对路径（排除导图与表格 schema）。
+  Future<List<String>> listNotePaths() async {
+    List<String> all;
+    if (inMemory) {
+      all = _files.keys.where((k) => k.endsWith('.md')).toList();
+    } else {
+      final out = <String>[];
+      Future<void> walk(List<nc.WorkspaceEntry> entries) async {
+        for (final e in entries) {
+          if (e.isFolder) {
+            await walk(e.children);
+          } else if (e.type == nc.EntryType.note) {
+            out.add(e.relativePath);
+          }
+        }
+      }
+
+      await walk(await _ws!.listTree());
+      all = out;
+    }
+    final filtered =
+        all
+            .where(
+              (p) =>
+                  !p.startsWith('Mindmaps/') &&
+                  !p.startsWith('Databases/') &&
+                  !p.endsWith('_schema.md'),
+            )
+            .toList()
+          ..sort();
+    return filtered;
+  }
+
   // ── 偏好 ──────────────────────────────────────
   // 返回可变副本：调用方（setTheme / 工具栏 / 更新记录）会就地改后再写回。
   Future<Map<String, dynamic>> readPrefs() async =>

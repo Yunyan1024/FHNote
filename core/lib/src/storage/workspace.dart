@@ -25,6 +25,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../fsrs/card_index.dart';
+import '../media/media_index.dart';
 import '../models/note.dart';
 
 /// 工作区条目类型。
@@ -322,5 +323,17 @@ class Workspace {
   /// 写卡片索引。
   Future<void> writeCardIndex(CardIndex index) async {
     await writeMetaJson('cards.json', index.toJson());
+  }
+
+  /// 读取媒体排版索引（media.json）。不存在时返回空索引。
+  Future<MediaIndex> readMediaIndex() async {
+    final json = await readMetaJson('media.json');
+    if (json.isEmpty) return MediaIndex();
+    return MediaIndex.fromJson(json);
+  }
+
+  /// 写媒体排版索引（宽度比例 / Live 配对）。
+  Future<void> writeMediaIndex(MediaIndex index) async {
+    await writeMetaJson('media.json', index.toJson());
   }
 }

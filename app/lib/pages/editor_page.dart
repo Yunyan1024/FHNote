@@ -6,6 +6,7 @@ import '../media_picker.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/editor_preview.dart';
+import '../widgets/media_toolbar.dart';
 
 /// 笔记编辑页 —— 真实读写 Markdown + 底部悬浮工具栏 + 高亮制卡 + 预览。
 ///
@@ -39,6 +40,12 @@ class _EditorPageState extends State<EditorPage> {
 
   /// 媒体选择器（系统相册或测试注入）。
   late final MediaPicker _picker = widget.mediaPicker ?? GalleryMediaPicker();
+
+  /// 媒体排版侧车（宽度比例 / Live 配对）。
+  nc.MediaIndex _mediaIndex = nc.MediaIndex();
+
+  /// 是否处于「在当前文档移动位置」的排序模式。
+  bool _sorting = false;
 
   // 撤销/重做快照栈
   final List<String> _undo = [];
@@ -83,6 +90,7 @@ class _EditorPageState extends State<EditorPage> {
     _undo.clear();
     _redo.clear();
     _hiddenKeys = await widget.state.loadHiddenToolbarKeys();
+    _mediaIndex = await widget.state.readMediaIndex();
     if (!mounted) return;
     setState(() => _loaded = true);
   }
@@ -161,6 +169,116 @@ class _EditorPageState extends State<EditorPage> {
         selection: TextSelection.collapsed(offset: cursor + snippet.length),
       );
     });
+  }
+
+  // ── 媒体工具栏 ───────────────────────────────
+  /// 用新正文替换（可撤销）。
+  void _applyText(String text) {
+    _apply(() {
+      _body.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
+  }
+
+  Future<void> _persistMedia() => widget.state.writeMediaIndex(_mediaIndex);
+
+  /// 长按媒体块 → 浮动工具栏。
+  Future<void> _onMediaLongPress(String url, Offset globalPosition) async {
+    final res = await showMediaToolbar(
+      context,
+      url: url,
+      isVideo: nc.isVideoPath(url),
+      globalPosition: globalPosition,
+      currentWidth: _mediaIndex.widthOf(url),
+    );
+    if (res == null || !mounted) return;
+
+    switch (res.action) {
+      case MediaAction.play:
+        toast(context, '视频播放器在下一阶段（P10）接入');
+        break;
+      case MediaAction.copy:
+        final (out, ok) = nc.duplicateMediaLine(_body.text, url);
+        if (ok) {
+          _applyText(out);
+          toast(context, '已复制一份媒体');
+        }
+        break;
+      case MediaAction.delete:
+        final (out, ok) = nc.removeMediaLine(_body.text, url);
+        if (ok) {
+          _applyText(out);
+          // 正文里没有引用了才清掉侧车记录（附件文件保留，交给附件管理）
+          if (nc.findMediaLines(out, url).isEmpty) {
+            _mediaIndex.remove(url);
+            await _persistMedia();
+          }
+          if (mounted) toast(context, '已删除媒体（附件文件保留）');
+        }
+        break;
+      case MediaAction.moveToOtherNote:
+        await _moveMediaToOtherNote(url);
+        break;
+      case MediaAction.moveInDoc:
+        setState(() => _sorting = true);
+        toast(context, '拖动每块左侧 ⠿ 调整位置，完成后点「完成」');
+        break;
+      case MediaAction.width:
+        final w = res.width;
+        if (w == null) return;
+        setState(() => _mediaIndex.setWidth(url, w));
+        await _persistMedia();
+        break;
+    }
+  }
+
+  /// 把媒体移到另一篇文档末尾。
+  Future<void> _moveMediaToOtherNote(String url) async {
+    final all = await widget.state.listNotePaths();
+    if (!mounted) return;
+    final targets = all.where((p) => p != widget.notePath).toList();
+    if (targets.isEmpty) {
+      toast(context, '没有其他文档，先去「文档」新建一篇笔记');
+      return;
+    }
+    final target = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('移动到哪篇文档？'),
+        children: [
+          for (final p in targets)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(p),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(p, style: const TextStyle(fontSize: 14)),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (target == null || !mounted) return;
+
+    final note = await widget.state.readNote(target);
+    final appended = nc.insertMediaLine(note.body, url);
+    await widget.state.writeNote(
+      nc.Note(path: target, properties: note.properties, body: appended),
+    );
+    if (!mounted) return;
+
+    final (out, ok) = nc.removeMediaLine(_body.text, url);
+    if (!ok) return;
+    _applyText(out);
+    toast(context, '已移动到「${target.split('/').last}」');
+  }
+
+  /// 排序模式里拖动后：按源码块拼回正文。
+  void _onBlocksReordered(List<String> raws) {
+    final text = raws.join('\n\n');
+    if (text == _body.text) return;
+    _applyText(text);
   }
 
   // ── 撤销 / 重做 ─────────────────────────────
@@ -387,6 +505,32 @@ class _EditorPageState extends State<EditorPage> {
     await widget.state.saveHiddenToolbarKeys(_hiddenKeys); // 再后台持久化
   }
 
+  /// 排序模式提示条。
+  Widget _buildSortBar(NoteColors colors) {
+    return Material(
+      color: colors.accent.withValues(alpha: 0.14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        child: Row(
+          children: [
+            Icon(Icons.swap_vert, size: 16, color: colors.accent2),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '拖动每块左侧 ⠿ 调整位置',
+                style: TextStyle(fontSize: 12.5, color: colors.text2),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _sorting = false),
+              child: const Text('完成'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildToolbar(NoteColors colors) {
     final visible = _allActions()
         .where((a) => !_hiddenKeys.contains(a.key))
@@ -466,7 +610,10 @@ class _EditorPageState extends State<EditorPage> {
             ),
             tooltip: _preview ? '编辑' : '预览',
             onPressed: _loaded
-                ? () => setState(() => _preview = !_preview)
+                ? () => setState(() {
+                    _preview = !_preview;
+                    if (!_preview) _sorting = false;
+                  })
                 : null,
           ),
           IconButton(
@@ -488,13 +635,22 @@ class _EditorPageState extends State<EditorPage> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
+                if (_preview && _sorting) _buildSortBar(colors),
                 Expanded(
                   child: _preview
                       ? EditorPreview(
                           state: widget.state,
                           markdown: _body.text,
+                          mediaWidths: _mediaIndex.widths,
+                          liveVideos: _mediaIndex.liveVideos,
+                          sortMode: _sorting,
                           onOpenVideo: (url) =>
                               toast(context, '视频播放器在下一阶段（P10）接入'),
+                          onMediaLongPress: _onMediaLongPress,
+                          onMediaWidthChanged: (url, f) =>
+                              setState(() => _mediaIndex.setWidth(url, f)),
+                          onMediaWidthChangeEnd: _persistMedia,
+                          onBlocksReordered: _onBlocksReordered,
                         )
                       : Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

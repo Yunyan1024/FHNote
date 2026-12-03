@@ -7,8 +7,9 @@ import 'media_block.dart';
 
 /// Markdown 预览渲染：把解析出的块画成 Widget（只读）。
 ///
-/// 本阶段支持：标题 / 段落 / 列表 / 待办 / 引用 / 代码 / 分割线 / 图片 / 视频封面。
-/// 图片与视频用 [MediaBlock]，宽度来自 [mediaWidths] 侧车映射。
+/// 支持：标题 / 段落 / 列表 / 待办 / 引用 / 代码 / 分割线 / 图片 / 视频封面。
+/// 媒体块用 [MediaBlock]，可长按呼出工具栏、拖角缩放；[sortMode] 打开时
+/// 变成可拖动排序的列表，用于「在当前文档移动位置」。
 class EditorPreview extends StatelessWidget {
   const EditorPreview({
     super.key,
@@ -16,8 +17,13 @@ class EditorPreview extends StatelessWidget {
     required this.markdown,
     this.onOpenVideo,
     this.onMediaLongPress,
+    this.onMediaWidthChanged,
+    this.onMediaWidthChangeEnd,
     this.mediaWidths = const {},
     this.liveVideos = const {},
+    this.showResizeHandle = true,
+    this.sortMode = false,
+    this.onBlocksReordered,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 8),
   });
 
@@ -26,17 +32,32 @@ class EditorPreview extends StatelessWidget {
   /// 原始 Markdown 正文。
   final String markdown;
 
-  /// 点视频封面（P10 接全屏播放器；为空时上层给提示）。
+  /// 点视频封面（全屏播放器）。
   final void Function(String url)? onOpenVideo;
 
-  /// 长按媒体块（P9 接媒体工具栏）。
-  final void Function(String url)? onMediaLongPress;
+  /// 长按媒体块（呼出媒体工具栏），带屏幕坐标。
+  final void Function(String url, Offset globalPosition)? onMediaLongPress;
+
+  /// 拖角缩放中的实时宽度回调。
+  final void Function(String url, double factor)? onMediaWidthChanged;
+
+  /// 拖角缩放结束（用于落盘）。
+  final VoidCallback? onMediaWidthChangeEnd;
 
   /// 媒体宽度比例（url → 0.1–1.0）。
   final Map<String, double> mediaWidths;
 
   /// Live 图配对视频（图片 url → 视频 url）。
   final Map<String, String> liveVideos;
+
+  /// 是否显示右上角缩放角标。
+  final bool showResizeHandle;
+
+  /// 排序模式（拖动重排块）。
+  final bool sortMode;
+
+  /// 排序完成后回调新顺序的源码块。
+  final ValueChanged<List<String>>? onBlocksReordered;
 
   final EdgeInsets padding;
 
@@ -60,6 +81,8 @@ class EditorPreview extends StatelessWidget {
       );
     }
 
+    if (sortMode) return _buildSortList(parsed.blocks, colors);
+
     return ListView.builder(
       padding: padding,
       itemCount: parsed.blocks.length,
@@ -69,6 +92,53 @@ class EditorPreview extends StatelessWidget {
           key: Key('md-${block.type.name}-$i'),
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: _buildBlock(block, colors),
+        );
+      },
+    );
+  }
+
+  /// 排序模式：每个块左侧有拖动手柄，拖动后按源码拼回正文。
+  Widget _buildSortList(List<nc.Block> blocks, NoteColors colors) {
+    return ReorderableListView.builder(
+      padding: padding,
+      itemCount: blocks.length,
+      onReorder: (oldIndex, newIndex) {
+        final list = List<nc.Block>.of(blocks);
+        var target = newIndex;
+        if (target > oldIndex) target -= 1;
+        final moved = list.removeAt(oldIndex);
+        list.insert(target, moved);
+        onBlocksReordered?.call([for (final b in list) b.raw]);
+      },
+      itemBuilder: (context, i) {
+        final block = blocks[i];
+        return Container(
+          key: ValueKey('sort-$i'),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            color: colors.elev,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ReorderableDragStartListener(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 2, 4, 8),
+                  child: Icon(Icons.drag_indicator, color: colors.text3),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _buildBlock(block, colors),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -192,10 +262,15 @@ class EditorPreview extends StatelessWidget {
       isVideo: isVideo,
       widthFactor: mediaWidths[url] ?? 1.0,
       isLive: liveVideo != null,
+      showResizeHandle: showResizeHandle && !sortMode,
       onTap: isVideo && onOpenVideo != null ? () => onOpenVideo!(url) : null,
-      onLongPress: onMediaLongPress != null
-          ? () => onMediaLongPress!(url)
-          : null,
+      onLongPressStart: onMediaLongPress == null
+          ? null
+          : (pos) => onMediaLongPress!(url, pos),
+      onWidthChanged: onMediaWidthChanged == null
+          ? null
+          : (factor) => onMediaWidthChanged!(url, factor),
+      onWidthChangeEnd: onMediaWidthChangeEnd,
     );
   }
 

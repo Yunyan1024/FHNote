@@ -75,6 +75,7 @@ class Block {
     this.language,
     this.url,
     this.isVideo = false,
+    this.raw = '',
   });
 
   final BlockType type;
@@ -99,6 +100,11 @@ class Block {
 
   /// 是否是视频（仅 media）。
   final bool isVideo;
+
+  /// 该块对应的原始 Markdown 源码（含标记符，如 `## 标题`、围栏代码块）。
+  ///
+  /// 用于「拖动重排」后按原样拼回正文，避免改写格式。
+  final String raw;
 
   /// 该块中的挖空（高亮）数量。
   ///
@@ -209,10 +215,12 @@ ParsedMarkdown parseMarkdown(String markdown) {
         buffer.clear();
       } else {
         final codeText = buffer.join('\n');
+        final fence = '```${codeLang.isEmpty ? '' : codeLang}';
         blocks.add(Block(
           type: BlockType.code,
           text: codeText,
           language: codeLang.isEmpty ? null : codeLang,
+          raw: '$fence\n$codeText\n```',
         ));
         codeLang = null;
         buffer.clear();
@@ -228,7 +236,7 @@ ParsedMarkdown parseMarkdown(String markdown) {
     // 水平线
     if (line.trim() == '---' || line.trim() == '***') {
       flushParagraph();
-      blocks.add(Block(type: BlockType.hr));
+      blocks.add(Block(type: BlockType.hr, raw: '---'));
       continue;
     }
 
@@ -238,7 +246,7 @@ ParsedMarkdown parseMarkdown(String markdown) {
       flushParagraph();
       final level = headingMatch.group(1)!.length;
       final text = headingMatch.group(2)!;
-      final block = _parseBlock(BlockType.heading, text, i, level: level);
+      final block = _parseBlock(BlockType.heading, text, i, level: level, raw: line);
       blocks.add(block);
       _collect(block, i, candidates, wikiLinks, tags);
       continue;
@@ -248,7 +256,7 @@ ParsedMarkdown parseMarkdown(String markdown) {
     if (line.startsWith('> ')) {
       flushParagraph();
       final text = line.substring(2);
-      final block = _parseBlock(BlockType.quote, text, i);
+      final block = _parseBlock(BlockType.quote, text, i, raw: line);
       blocks.add(block);
       _collect(block, i, candidates, wikiLinks, tags);
       continue;
@@ -264,6 +272,7 @@ ParsedMarkdown parseMarkdown(String markdown) {
         text: url,
         url: url,
         isVideo: isVideoPath(url),
+        raw: line.trim(),
       ));
       continue;
     }
@@ -275,7 +284,7 @@ ParsedMarkdown parseMarkdown(String markdown) {
       flushParagraph();
       final checked = taskMatch.group(1)!.toLowerCase() == 'x';
       final text = taskMatch.group(2)!;
-      final block = _parseBlock(BlockType.task, text, i, checked: checked);
+      final block = _parseBlock(BlockType.task, text, i, checked: checked, raw: line);
       blocks.add(block);
       _collect(block, i, candidates, wikiLinks, tags);
       continue;
@@ -286,7 +295,7 @@ ParsedMarkdown parseMarkdown(String markdown) {
     if (listMatch != null) {
       flushParagraph();
       final text = listMatch.group(1)!;
-      final block = _parseBlock(BlockType.listItem, text, i);
+      final block = _parseBlock(BlockType.listItem, text, i, raw: line);
       blocks.add(block);
       _collect(block, i, candidates, wikiLinks, tags);
       continue;
@@ -318,6 +327,7 @@ Block _parseBlock(
   int blockIndex, {
   int level = 0,
   bool checked = false,
+  String? raw,
 }) {
   return Block(
     type: type,
@@ -325,6 +335,7 @@ Block _parseBlock(
     text: text,
     inlines: parseInlines(text),
     checked: checked,
+    raw: raw ?? text,
   );
 }
 
