@@ -96,7 +96,7 @@ void main() {
     await tester.pumpWidget(harness(onLongPress: () => longPressed++));
     await tester.pump();
 
-    await tester.longPress(find.byType(MediaBlock));
+    await tester.longPress(find.byKey(const Key('media-image-a.png')));
     await tester.pumpAndSettle();
 
     expect(longPressed, 1);
