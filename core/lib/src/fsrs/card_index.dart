@@ -15,7 +15,9 @@ import 'dart:convert';
 import '../fsrs/fsrs.dart';
 
 /// 卡片类型。
-enum CardType { basic, cloze, mindmap }
+///
+/// [occlusion] 是「图片遮挡」卡：卡片内容是图片 + 若干被遮住的小方块。
+enum CardType { basic, cloze, mindmap, occlusion }
 
 /// 卡片类型字符串转换。
 String cardTypeToString(CardType t) => t.name;
@@ -28,6 +30,8 @@ CardType cardTypeFromString(String s) {
       return CardType.cloze;
     case 'mindmap':
       return CardType.mindmap;
+    case 'occlusion':
+      return CardType.occlusion;
     default:
       return CardType.basic;
   }
@@ -51,6 +55,77 @@ BindingType bindingTypeFromString(String s) {
   }
 }
 
+/// 图片遮挡卡上的一个遮挡框（坐标已归一化到 0–1）。
+class Occlusion {
+  const Occlusion({
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+  });
+
+  /// 左上角 x（0–1）。
+  final double x;
+
+  /// 左上角 y（0–1）。
+  final double y;
+
+  /// 宽（0–1）。
+  final double w;
+
+  /// 高（0–1）。
+  final double h;
+
+  /// 边界夹紧后的副本。
+  Occlusion clamped() {
+    double c(double v) => v.isNaN ? 0.0 : v.clamp(0.0, 1.0).toDouble();
+    final left = c(x);
+    final top = c(y);
+    return Occlusion(
+      x: left,
+      y: top,
+      w: c(w).clamp(0.0, 1.0 - left).toDouble(),
+      h: c(h).clamp(0.0, 1.0 - top).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'x': x, 'y': y, 'w': w, 'h': h};
+
+  factory Occlusion.fromJson(Map<String, dynamic> json) => Occlusion(
+        x: (json['x'] as num?)?.toDouble() ?? 0,
+        y: (json['y'] as num?)?.toDouble() ?? 0,
+        w: (json['w'] as num?)?.toDouble() ?? 0,
+        h: (json['h'] as num?)?.toDouble() ?? 0,
+      ).clamped();
+
+  @override
+  bool operator ==(Object other) =>
+      other is Occlusion &&
+      other.x == x &&
+      other.y == y &&
+      other.w == w &&
+      other.h == h;
+
+  @override
+  int get hashCode => Object.hash(x, y, w, h);
+}
+
+/// 问答卡的锚点编码：`正面|||背面`。
+///
+/// 基础卡没有正文锚点，手工添加时把「问题 / 答案」编码进 anchor，
+/// 复习页拆开来显示（见 [splitBasicAnchor]）。
+String joinBasicAnchor(String front, String back) => '$front|||$back';
+
+/// 拆分问答卡锚点；没有分隔符时整段当作正面。
+({String front, String back}) splitBasicAnchor(String anchor) {
+  final i = anchor.indexOf('|||');
+  if (i < 0) return (front: anchor, back: '');
+  return (
+    front: anchor.substring(0, i),
+    back: anchor.substring(i + 3),
+  );
+}
+
 /// 一张卡片的元数据（含 FSRS 状态）。
 class CardInfo {
   CardInfo({
@@ -66,6 +141,8 @@ class CardInfo {
     this.reps = 0,
     this.lapses = 0,
     this.tags = const [],
+    this.occlusion,
+    this.image,
   });
 
   final String id;
@@ -92,6 +169,12 @@ class CardInfo {
 
   /// 附加标签。
   final List<String> tags;
+
+  /// 图片遮挡卡：被遮住的区域（图片坐标 0–1）。
+  final Occlusion? occlusion;
+
+  /// 图片遮挡卡：图片相对路径。
+  final String? image;
 
   /// 转为 FSRS 卡（用于调度）。
   FsrsCard toFsrsCard() => FsrsCard(
@@ -127,6 +210,8 @@ class CardInfo {
         'reps': reps,
         'lapses': lapses,
         if (tags.isNotEmpty) 'tags': tags,
+        if (occlusion != null) 'occlusion': occlusion!.toJson(),
+        if (image != null) 'image': image,
       };
 
   factory CardInfo.fromJson(Map<String, dynamic> json) {
@@ -142,6 +227,12 @@ class CardInfo {
       reps: (json['reps'] as num?)?.toInt() ?? 0,
       lapses: (json['lapses'] as num?)?.toInt() ?? 0,
       tags: (json['tags'] as List?)?.cast<String>() ?? const [],
+      occlusion: json['occlusion'] is Map
+          ? Occlusion.fromJson(
+              (json['occlusion'] as Map).cast<String, dynamic>(),
+            )
+          : null,
+      image: json['image'] as String?,
     );
     final due = json['due'] as String?;
     if (due != null) {

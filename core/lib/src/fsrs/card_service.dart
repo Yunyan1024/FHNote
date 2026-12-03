@@ -29,6 +29,9 @@ class CardService {
     required String source,
     String? anchor,
     String? id,
+    Occlusion? occlusion,
+    String? image,
+    List<String> tags = const [],
   }) {
     final card = CardInfo(
       id: id ?? _generateId(),
@@ -36,6 +39,9 @@ class CardService {
       deck: deck,
       source: source,
       anchor: anchor,
+      occlusion: occlusion,
+      image: image,
+      tags: tags,
     );
     index.addCard(card);
     return card;

@@ -30,6 +30,7 @@ class AppState extends ChangeNotifier {
   // 内存虚拟文件系统（inMemory 时使用）
   final Map<String, String> _files = {}; // 相对路径 -> 内容
   final Map<String, String> _meta = {}; // meta 文件名 -> JSON 内容
+  final Set<String> _memoryAttachments = {}; // 内存模式的附件相对路径
 
   // 自定义存储根目录（缓存 / inMemory 持久化）
   String? _customRoot;
@@ -288,6 +289,27 @@ class AppState extends ChangeNotifier {
     return n;
   }
 
+  /// 从图片遮挡框生成遮挡卡。返回卡数。
+  int addOcclusionCards({
+    required String imageUrl,
+    required String deck,
+    required String source,
+    required List<nc.Occlusion> boxes,
+  }) {
+    var n = 0;
+    for (final box in boxes) {
+      cardService!.createCard(
+        type: nc.CardType.occlusion,
+        deck: deck,
+        source: source,
+        image: imageUrl,
+        occlusion: box,
+      );
+      n++;
+    }
+    return n;
+  }
+
   /// 从导图文本生成挖空卡。返回卡数。
   int makeClozeFromMindmap({
     required String source,
@@ -406,7 +428,11 @@ class AppState extends ChangeNotifier {
   /// 失败返回 null（例如没有读写权限）。
   Future<String?> attachMedia(String srcPath, {String? name}) async {
     final fileName = name ?? srcPath.split('/').last;
-    if (inMemory) return 'Attachments/$fileName';
+    if (inMemory) {
+      final rel = 'Attachments/$fileName';
+      _memoryAttachments.add(rel);
+      return rel;
+    }
     try {
       return await _ws!.copyAttachment(File(srcPath), name: name);
     } catch (_) {
@@ -416,7 +442,11 @@ class AppState extends ChangeNotifier {
 
   /// 直接写入附件（字节），返回相对路径。失败返回 null。
   Future<String?> writeAttachment(List<int> bytes, String name) async {
-    if (inMemory) return 'Attachments/$name';
+    if (inMemory) {
+      final rel = 'Attachments/$name';
+      _memoryAttachments.add(rel);
+      return rel;
+    }
     try {
       return await _ws!.writeAttachment(bytes, name);
     } catch (_) {
@@ -441,7 +471,7 @@ class AppState extends ChangeNotifier {
 
   /// 删除附件；返回是否真的删掉。
   Future<bool> deleteAttachment(String rel) async {
-    if (inMemory) return _files.remove(rel) != null;
+    if (inMemory) return _memoryAttachments.remove(rel);
     return _ws!.deleteAttachment(rel);
   }
 
@@ -463,6 +493,25 @@ class AppState extends ChangeNotifier {
       return;
     }
     await _ws!.writeMediaIndex(index);
+  }
+
+  /// 读视频书签索引（bookmarks.json 侧车）。
+  Future<nc.BookmarkIndex> readBookmarkIndex() async {
+    if (inMemory) {
+      final t = _meta['bookmarks.json'];
+      if (t == null || t.trim().isEmpty) return nc.BookmarkIndex();
+      return nc.BookmarkIndex.decode(t);
+    }
+    return _ws!.readBookmarkIndex();
+  }
+
+  /// 写视频书签索引。
+  Future<void> writeBookmarkIndex(nc.BookmarkIndex index) async {
+    if (inMemory) {
+      _meta['bookmarks.json'] = index.encode();
+      return;
+    }
+    await _ws!.writeBookmarkIndex(index);
   }
 
   /// 列出工作区里所有笔记相对路径（排除导图与表格 schema）。

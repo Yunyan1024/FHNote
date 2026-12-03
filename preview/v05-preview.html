@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NoteCode v0.5 · 图片/视频/闪卡 设计样品</title>
+<style>
+  :root{--bg:#1e1e1e;--card:#262626;--line:#3c3c3c;--text:#dcdcdc;--text2:#a6a6a6;--text3:#7a7a7a;--accent:#8b5cf6;--accent2:#a78bfa;--good:#4caf7d;--warn:#e0a82e;--bad:#e06c6c;--blue:#58a6ff}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{background:#111;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC",sans-serif;color:var(--text);display:flex;justify-content:center}
+  .phone{width:100%;max-width:400px;height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .screen{flex:1;overflow:hidden;display:none;flex-direction:column;position:relative}
+  .screen.on{display:flex}
+  .bar{display:flex;align-items:center;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none;background:var(--bg)}
+  .bar .t{flex:1;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .ico{height:34px;min-width:34px;display:grid;place-items:center;border-radius:6px;color:var(--text2);font-size:17px;cursor:pointer;padding:0 4px}
+  .bar .ico:active{background:#2f2f2f}
+  .bar .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-right:6px}
+  .bar .seg span{padding:5px 12px;font-size:12.5px;color:var(--text3);cursor:pointer}
+  .bar .seg span.on{background:var(--accent);color:#fff}
+  .body{flex:1;overflow:auto;padding:14px}
+  .hint{font-size:11.5px;color:var(--text3);line-height:1.6;background:rgba(139,92,246,.08);border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:12px}
+  .kbd{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px;color:var(--text2)}
+
+  /* 首页导航 */
+  .nav{display:flex;flex-direction:column;gap:10px}
+  .nav .g{font-size:11.5px;color:var(--text3);margin:6px 2px 0;letter-spacing:.5px}
+  .nav-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;cursor:pointer}
+  .nav-item:active{background:#2f2f2f}
+  .nav-item .ic{font-size:22px;width:30px;text-align:center}
+  .nav-item .nm{font-size:14.5px;font-weight:600}
+  .nav-item .ds{font-size:12px;color:var(--text3);margin-top:2px}
+  .nav-item .go{color:var(--text3);font-size:18px}
+  .new-badge{font-size:9px;color:#fff;background:var(--bad);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+
+  /* 编辑 / 预览 */
+  .md{font-size:15px;line-height:1.85;color:var(--text);white-space:pre-wrap;word-break:break-word}
+  .md h2{font-size:20px;margin:8px 0 4px}
+  .md mark{background:rgba(139,92,246,.28);color:var(--accent2);border-radius:3px;padding:0 2px}
+  .md .md-img-src{background:rgba(139,92,246,.12);border:1px solid var(--accent);border-radius:5px;color:var(--accent2);font-family:monospace;font-size:13px;padding:2px 6px}
+  .src-line{font-family:monospace;font-size:13px;line-height:2;color:var(--text2);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;white-space:pre-wrap}
+  .src-line .syntax{color:var(--accent2)}
+  .cursor{display:inline-block;width:2px;height:1.2em;background:var(--accent);vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .toolbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:18px;background:rgba(38,38,38,.97);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:6;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  .toolbar::-webkit-scrollbar{display:none}
+  .tb{min-width:40px;height:40px;padding:0 9px;border-radius:9px;background:#1e1e1e;border:1px solid var(--line);color:var(--text2);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;flex:none;gap:3px}
+  .tb:active{background:#2f2f2f}
+  .tb .lbl{font-size:10.5px}
+  .tb.new{border-color:var(--accent);color:var(--accent2);background:rgba(139,92,246,.12)}
+  .tb.new .lbl{color:var(--accent2)}
+
+  /* 媒体块（图片 / 视频） */
+  .media{position:relative;margin:14px auto;border:1px solid var(--line);border-radius:10px;overflow:visible;background:#000}
+  .media .inner{width:100%;aspect-ratio:16/9;display:grid;place-items:center;font-size:34px;color:rgba(255,255,255,.7);background:linear-gradient(135deg,#334,#233);position:relative}
+  .media .inner .cap{position:absolute;bottom:6px;left:8px;font-size:10.5px;color:rgba(255,255,255,.5)}
+  .handle{position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;cursor:grab;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .handle:active{cursor:grabbing}
+  .media .w-tag{position:absolute;left:6px;top:-22px;font-size:10.5px;color:#fff;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 6px;pointer-events:none}
+
+  /* 宽度比例菜单 */
+  .width-menu{position:absolute;z-index:30;background:#1e1e1e;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 8px 26px rgba(0,0,0,.7);display:none;min-width:190px}
+  .width-menu .wm-t{font-size:11px;color:var(--text3);margin-bottom:8px}
+  .width-menu .wm-row{display:flex;gap:6px}
+  .width-menu .wm{flex:1;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--text2);font-size:12px;cursor:pointer;display:grid;place-items:center}
+  .width-menu .wm.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .width-menu .wm:active{background:#2f2f2f}
+
+  /* 视频播放器 */
+  .video-screen{position:relative;aspect-ratio:16/9;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a2a3e,#16161f);cursor:pointer}
+  .video-screen .play{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:24px;color:#fff;backdrop-filter:blur(2px)}
+  .video-screen .spd{position:absolute;right:10px;bottom:10px;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:5px;padding:2px 8px}
+  .video-screen .hold-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:10.5px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.5);border-radius:5px;padding:2px 8px;white-space:nowrap}
+  .video-screen .x2{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;font-weight:700;color:#fff;background:rgba(139,92,246,.85);border-radius:12px;padding:8px 16px;display:none;pointer-events:none}
+  .controls{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border-top:1px solid var(--line)}
+  .controls .btn{font-size:16px;cursor:pointer;color:var(--text);min-width:28px;text-align:center}
+  .controls .btn:active{color:var(--accent2)}
+  .progress{flex:1;height:18px;position:relative;cursor:pointer}
+  .progress .track{position:absolute;left:0;right:0;top:8px;height:3px;background:#444;border-radius:2px}
+  .progress .fill{position:absolute;left:0;top:8px;height:3px;background:var(--accent);border-radius:2px;width:38%}
+  .progress .dot{position:absolute;top:4px;width:11px;height:11px;border-radius:50%;background:var(--accent);transform:translateX(-5px)}
+  .progress .bm{position:absolute;top:5px;width:2px;height:9px;background:var(--warn);border-radius:1px;transform:translateX(-1px)}
+  .time{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+  .speed-chips{display:flex;gap:6px;padding:8px 12px;background:var(--card);border-top:1px solid var(--line);flex-wrap:wrap}
+  .speed-chips .sp{font-size:12px;padding:4px 12px;border-radius:6px;border:1px solid var(--line);color:var(--text2);cursor:pointer}
+  .speed-chips .sp.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .bookmark-list{display:none;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 0;overflow:hidden}
+  .bookmark-list .bl-t{font-size:11px;color:var(--text3);padding:2px 12px 6px}
+  .bookmark-list .bm-item{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:12.5px;cursor:pointer;color:var(--text2)}
+  .bookmark-list .bm-item:active{background:#2f2f2f}
+  .bookmark-list .bm-item .t{color:var(--warn);font-variant-numeric:tabular-nums;font-size:12px}
+
+  /* 添加卡片 */
+  .section-t{font-size:11.5px;color:var(--text3);margin:14px 2px 8px}
+  .deck-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .deck-chips .dk{font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text2);cursor:pointer}
+  .deck-chips .dk.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tpl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .tpl{border:1px solid var(--line);border-radius:10px;padding:14px 10px;text-align:center;cursor:pointer;background:var(--card)}
+  .tpl .ic{font-size:24px;display:block;margin-bottom:8px}
+  .tpl .nm{font-size:13px;font-weight:600}
+  .tpl .ds{font-size:10.5px;color:var(--text3);margin-top:4px;line-height:1.5}
+  .tpl.on{border-color:var(--accent);background:rgba(139,92,246,.1);box-shadow:0 0 0 1px var(--accent)}
+  .tpl.on .nm{color:var(--accent2)}
+  .form-box{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .form-box label{font-size:12px;color:var(--text2);display:block;margin:8px 0 4px}
+  .fake-input{background:#1b1b1b;border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:13.5px;color:var(--text);min-height:20px}
+  .fake-input.area{min-height:56px}
+  .fake-input .ph{color:var(--text3)}
+  .tag-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .tag-chips .tc{font-size:12px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text2);cursor:pointer}
+  .tag-chips .tc.on{background:rgba(139,92,246,.18);border-color:var(--accent);color:var(--accent2)}
+  .tag-chips .tc .x{margin-left:5px;opacity:.6}
+
+  /* 图片遮挡 */
+  .occ-canvas{position:relative;margin:14px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/10;background:linear-gradient(135deg,#345,#233);display:grid;place-items:center;font-size:32px;color:rgba(255,255,255,.55);touch-action:none}
+  .occ-canvas .box{position:absolute;border:2px solid var(--accent);background:rgba(139,92,246,.35);border-radius:3px}
+  .occ-canvas .box .n{position:absolute;left:-9px;top:-9px;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:grid;place-items:center}
+  .occ-canvas .drawing{border:2px dashed var(--warn);background:rgba(224,168,46,.18)}
+
+  /* 复习：写字 + 激光笔 */
+  .ink-wrap{position:relative;flex:1;overflow:hidden}
+  .ink-card{position:absolute;left:16px;right:16px;top:16px;bottom:96px;background:var(--card);border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px;line-height:1.7;z-index:1}
+  .ink-card .q{font-size:20px;color:var(--text)}
+  .ink-card .sub{font-size:12px;color:var(--text3);margin-top:10px}
+  canvas.ink{position:absolute;left:16px;right:16px;top:16px;bottom:96px;border-radius:12px;z-index:2;touch-action:none;width:calc(100% - 32px);height:calc(100% - 112px)}
+  .ink-tools{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:8px;z-index:3}
+  .ink-tools .tool{flex:1;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text2);font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+  .ink-tools .tool .i{font-size:18px}
+  .ink-tools .tool.on{border-color:var(--accent);background:rgba(139,92,246,.12);color:var(--accent2)}
+
+  /* 附件管理 */
+  .stat-row{display:flex;gap:10px;margin-bottom:14px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat .v{font-size:20px;font-weight:700}
+  .stat .l{font-size:11px;color:var(--text3);margin-top:3px}
+  .stat .v.warn{color:var(--warn)}
+  .attach-row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px}
+  .attach-row .thumb{width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#345,#233);display:grid;place-items:center;font-size:20px;flex:none}
+  .attach-row .inf{flex:1;min-width:0}
+  .attach-row .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .attach-row .meta{font-size:11px;color:var(--text3);margin-top:2px}
+  .attach-row .meta .ref{color:var(--accent2)}
+  .attach-row .act{font-size:12px;color:var(--text2);cursor:pointer;flex:none}
+  .attach-row .act.del{color:var(--bad)}
+  .compress-btn{position:absolute;right:16px;bottom:16px;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:11px 18px;font-size:13px;cursor:pointer;box-shadow:0 3px 12px rgba(139,92,246,.45)}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- ============ 首页导航 ============ -->
+  <div class="screen on" id="home">
+    <div class="bar"><div class="t">NoteCode v0.5 · 设计样品</div></div>
+    <div class="body">
+      <div class="hint">这是<b>交互样品</b>，用来定界面和手势。下面每一项点进去都能实际操作体验。定稿后我再照此写进 App。</div>
+      <div class="nav">
+        <div class="g">文档</div>
+        <div class="nav-item" onclick="show('edit')">
+          <div class="ic">📝</div>
+          <div><div class="nm">编辑器：插入图片 / 视频<span class="new-badge">新</span></div><div class="ds">工具栏新增 🖼 图片、🎬 视频，编辑⇄预览切换</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="show('preview')">
+          <div class="ic">🖼️</div>
+          <div><div class="nm">图片 / 视频排版<span class="new-badge">新</span></div><div class="ds">长按调宽度比例 · 拖右上角缩放 · 视频书签/倍速</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="g">闪卡</div>
+        <div class="nav-item" onclick="show('card')">
+          <div class="ic">🃏</div>
+          <div><div class="nm">添加卡片<span class="new-badge">新</span></div><div class="ds">选牌组 · 模板（填空/问答/图片遮挡）· 标签</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="show('occlusion')">
+          <div class="ic">🙈</div>
+          <div><div class="nm">图片遮挡模板<span class="new-badge">新</span></div><div class="ds">在图上拖动框选要背的区域</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="show('review')">
+          <div class="ic">✍️</div>
+          <div><div class="nm">复习：写字 + 激光笔<span class="new-badge">新</span></div><div class="ds">在卡片上直接书写、激光笔划重点</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="g">设置</div>
+        <div class="nav-item" onclick="show('attach')">
+          <div class="ic">🗂️</div>
+          <div><div class="nm">附件管理<span class="new-badge">新</span></div><div class="ds">看大小 · 删除 · 清理无引用 · 查引用 · 压缩</div></div>
+          <div class="go">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 编辑器：编辑模式 ============ -->
+  <div class="screen" id="edit">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">Flutter 状态管理</div>
+      <div class="seg" id="editSeg"><span class="on" onclick="show('edit')">编辑</span><span onclick="show('preview')">预览</span></div>
+      <div class="ico" title="制卡">✨</div>
+      <div class="ico" title="保存">✓</div>
+    </div>
+    <div class="body" style="padding-bottom:86px">
+      <div class="hint">底部工具栏多了 🖼 <b>图片</b>、🎬 <b>视频</b> 两个按钮。点它们会弹「从相册选择 / 从文件选择」。</div>
+      <div class="md">
+## 状态管理对比
+
+用 <mark>==Provider==</mark> 管理跨组件状态，配合 <b>ChangeNotifier</b> 和 <i>ListenableBuilder</i>。
+
+下面是插入的图片和视频，点右上角「预览」看渲染效果：
+
+<div class="src-line">🖼 <span class="syntax">![](附件/架构图.png)</span><span class="cursor"></span></div>
+<div class="src-line">🎬 <span class="syntax">![](附件/讲解视频.mp4)</span></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="tb" title="撤销">↺</div><div class="tb" title="重做">↻</div>
+      <div class="tb" title="小标题">H₂</div><div class="tb" style="font-weight:700">B</div><div class="tb" style="font-style:italic">I</div>
+      <div class="tb new" onclick="toast('插入图片：弹出 相册/文件 选择')"><span>🖼</span><span class="lbl">图片</span></div>
+      <div class="tb new" onclick="toast('插入视频：弹出 相册/文件 选择')"><span>🎬</span><span class="lbl">视频</span></div>
+      <div class="tb" title="插入链接">🔗</div><div class="tb" title="待办">☑</div><div class="tb" title="设置">⚙</div>
+    </div>
+  </div>
+
+  <!-- ============ 编辑器：预览模式 ============ -->
+  <div class="screen" id="preview">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">Flutter 状态管理</div>
+      <div class="seg" id="previewSeg"><span onclick="show('edit')">编辑</span><span class="on" onclick="show('preview')">预览</span></div>
+      <div class="ico" title="制卡">✨</div>
+      <div class="ico" title="保存">✓</div>
+    </div>
+    <div class="body" id="previewBody" style="padding-bottom:20px">
+      <div class="hint">👇 <b>图片</b>：长按图片弹宽度比例；按住右上角 <span style="color:var(--accent2)">⠿</span> 拖动等比例缩放。</div>
+      <div class="md"><h2>状态管理对比</h2>用 Provider 管理跨组件状态，配合 ChangeNotifier 和 ListenableBuilder。</div>
+
+      <!-- 图片块 -->
+      <div class="media" id="imgBlock" style="width:100%">
+        <div class="w-tag" id="imgTag">100%</div>
+        <div class="inner">🏔️<span class="cap">架构图.png</span></div>
+        <div class="handle" id="imgHandle">⠿</div>
+      </div>
+
+      <div class="hint">👇 <b>视频</b>：长按视频弹宽度比例；点 ▶ 播放后可打书签、切倍速；<b>按住播放区 = 2× 倍速，松手回 1×</b>。</div>
+
+      <!-- 视频块 -->
+      <div class="media" id="vidBlock" style="width:100%">
+        <div class="w-tag" id="vidTag">100%</div>
+        <div class="video-screen" id="vidScreen">
+          <div class="hold-hint">按住 = 2× · 松手 1×</div>
+          <div class="play" id="playBtn">▶</div>
+          <div class="spd" id="spdLabel">1.0×</div>
+          <div class="x2" id="x2Badge">2×</div>
+        </div>
+        <div class="controls">
+          <div class="btn" id="playSmall">▶</div>
+          <div class="progress" id="progress">
+            <div class="track"></div>
+            <div class="fill" id="fill"></div>
+            <div class="bm" style="left:26%"></div><div class="bm" style="left:58%"></div>
+            <div class="dot" id="dot" style="left:38%"></div>
+          </div>
+          <div class="time" id="timeLabel">00:38 / 01:40</div>
+          <div class="btn" id="bmBtn" title="打书签">🔖</div>
+        </div>
+        <div class="speed-chips" id="speedChips">
+          <span class="sp" data-s="0.5">0.5×</span>
+          <span class="sp" data-s="0.75">0.75×</span>
+          <span class="sp on" data-s="1">1×</span>
+          <span class="sp" data-s="2">2×</span>
+          <span class="sp" data-s="3">3×</span>
+        </div>
+        <div class="handle" id="vidHandle">⠿</div>
+      </div>
+
+      <div class="bookmark-list" id="bmList">
+        <div class="bl-t">书签（点一下跳到该时间点）</div>
+        <div class="bm-item" onclick="jumpTo(26)"><span class="t">00:26</span><span>Provider 核心思想</span></div>
+        <div class="bm-item" onclick="jumpTo(58)"><span class="t">00:58</span><span>ListenableBuilder 用法</span></div>
+      </div>
+    </div>
+    <div class="width-menu" id="widthMenu">
+      <div class="wm-t">调整宽度比例</div>
+      <div class="wm-row">
+        <div class="wm" data-w="10">10%</div><div class="wm" data-w="25">25%</div>
+        <div class="wm" data-w="50">50%</div><div class="wm" data-w="75">75%</div><div class="wm" data-w="100">100%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 添加卡片 ============ -->
+  <div class="screen" id="card">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">添加卡片</div>
+      <div class="ico" title="保存并添加" onclick="toast('已保存到卡组')">✓</div>
+    </div>
+    <div class="body" style="padding-bottom:20px">
+      <div class="section-t">① 选择牌组</div>
+      <div class="deck-chips" id="deckChips">
+        <div class="dk on">默认</div><div class="dk">英语</div><div class="dk">编程</div><div class="dk">＋ 新建</div>
+      </div>
+
+      <div class="section-t">② 选择模板类型</div>
+      <div class="tpl-grid" id="tplGrid">
+        <div class="tpl on" data-tpl="cloze">
+          <span class="ic">🕳️</span><div class="nm">填空题</div><div class="ds">句子挖空，用 ==答案== 标记</div>
+        </div>
+        <div class="tpl" data-tpl="qa">
+          <span class="ic">❓</span><div class="nm">问答题</div><div class="ds">正面提问，背面答案</div>
+        </div>
+        <div class="tpl" data-tpl="occ">
+          <span class="ic">🙈</span><div class="nm">图片遮挡</div><div class="ds">图上框选要背的区域</div>
+        </div>
+      </div>
+
+      <div class="form-box" id="tplForm">
+        <label>填空题内容（要背的地方用 ==双等号== 包起来）</label>
+        <div class="fake-input area">Flutter 中跨组件共享状态常用 <mark style="background:rgba(139,92,246,.3);color:var(--accent2);border-radius:3px;padding:0 3px">==Provider==</mark> 模式。</div>
+      </div>
+
+      <div class="section-t">③ 添加标签</div>
+      <div class="tag-chips" id="tagChips">
+        <span class="tc">#Flutter</span><span class="tc on">#状态管理<span class="x">×</span></span><span class="tc">#前端</span><span class="tc" style="color:var(--accent2)">＋ 加标签</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 图片遮挡 ============ -->
+  <div class="screen" id="occlusion">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">图片遮挡</div>
+      <div class="ico" title="撤销" onclick="undoBox()">↺</div>
+      <div class="ico" title="完成" onclick="toast('已生成 3 张遮挡卡')">✓</div>
+    </div>
+    <div class="body" style="padding-bottom:20px">
+      <div class="hint">在图上<b>拖动框选</b>要遮挡（要背）的区域，每个框生成一张卡。复习时框内内容被盖住，点一下显示答案。</div>
+      <div class="occ-canvas" id="occCanvas">
+        🗺️ 示例图片
+        <div class="box" style="left:12%;top:14%;width:30%;height:26%"><span class="n">1</span></div>
+        <div class="box" style="left:52%;top:20%;width:28%;height:30%"><span class="n">2</span></div>
+        <div class="box" style="left:26%;top:58%;width:34%;height:24%"><span class="n">3</span></div>
+      </div>
+      <div class="section-t">遮挡区（点击复习预览）</div>
+      <div class="deck-chips">
+        <div class="dk on" onclick="toast('复习：第 1 块被盖住，点一下显示')">区域 1</div>
+        <div class="dk" onclick="toast('复习：第 2 块被盖住，点一下显示')">区域 2</div>
+        <div class="dk" onclick="toast('复习：第 3 块被盖住，点一下显示')">区域 3</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 复习：写字 + 激光笔 ============ -->
+  <div class="screen" id="review">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">英语 · 复习</div>
+      <div class="ico" title="撤销一笔" onclick="undoInk()">↺</div>
+    </div>
+    <div class="ink-wrap" id="inkWrap">
+      <div class="ink-card">
+        <div>
+          <div class="q">“State 上升（Lift state up）” 是什么意思？</div>
+          <div class="sub">用手指在卡片上写答案，或切到激光笔划重点</div>
+        </div>
+      </div>
+      <canvas class="ink" id="inkCanvas"></canvas>
+      <div class="ink-tools" id="inkTools">
+        <div class="tool on" data-mode="pen"><span class="i">✏️</span>写字</div>
+        <div class="tool" data-mode="laser"><span class="i">🔴</span>激光笔</div>
+        <div class="tool" data-mode="eraser"><span class="i">🧽</span>橡皮</div>
+        <div class="tool" id="clearInk"><span class="i">🗑️</span>清空</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;padding:12px 16px 14px;flex:none">
+      <button style="flex:1;height:44px;border:none;border-radius:10px;background:var(--card);color:var(--text);border:1px solid var(--line);font-size:14px;cursor:pointer" onclick="toast('显示答案')">显示答案</button>
+      <button style="flex:1;height:44px;border:none;border-radius:10px;background:var(--bad);color:#fff;font-size:14px;cursor:pointer" onclick="toast('重来')">重来</button>
+      <button style="flex:1;height:44px;border:none;border-radius:10px;background:var(--good);color:#fff;font-size:14px;cursor:pointer" onclick="toast('良好')">良好</button>
+    </div>
+  </div>
+
+  <!-- ============ 附件管理 ============ -->
+  <div class="screen" id="attach">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">附件管理</div>
+      <div class="ico" title="压缩全部" onclick="toast('压缩中：图片重新编码，预计省 40% 空间')">🗜️</div>
+    </div>
+    <div class="body" style="padding-bottom:80px">
+      <div class="stat-row">
+        <div class="stat"><div class="v">23</div><div class="l">附件总数</div></div>
+        <div class="stat"><div class="v warn">86.4 MB</div><div class="l">占用空间</div></div>
+        <div class="stat"><div class="v">5</div><div class="l">无引用</div></div>
+      </div>
+      <div class="hint">「无引用」的附件是已经没被任何笔记引用的，可以安全清理。</div>
+
+      <div class="attach-row">
+        <div class="thumb">🏔️</div>
+        <div class="inf"><div class="nm">架构图.png</div><div class="meta">1.2 MB · 被 <span class="ref">2 篇笔记</span> 引用</div></div>
+        <div class="act" onclick="toast('引用它的笔记：Flutter 状态管理 / 架构梳理')">查引用</div>
+        <div class="act" onclick="toast('压缩后可省 45%（1.2MB → 0.66MB）')">压缩</div>
+        <div class="act del" onclick="toast('删除后引用它的图片会失效')">删除</div>
+      </div>
+      <div class="attach-row">
+        <div class="thumb">🎬</div>
+        <div class="inf"><div class="nm">讲解视频.mp4</div><div class="meta">38.2 MB · 被 <span class="ref">1 篇笔记</span> 引用</div></div>
+        <div class="act" onclick="toast('视频压缩将在第二版提供（需系统硬编码）')">压缩</div>
+        <div class="act del" onclick="toast('删除后引用它的视频会失效')">删除</div>
+      </div>
+      <div class="attach-row" style="opacity:.55">
+        <div class="thumb">🖼️</div>
+        <div class="inf"><div class="nm">旧截图_03.png</div><div class="meta">4.7 MB · <span style="color:var(--warn)">无引用</span></div></div>
+        <div class="act" onclick="toast('无引用附件，可安全删除')">删除</div>
+      </div>
+      <div class="attach-row" style="opacity:.55">
+        <div class="thumb">🖼️</div>
+        <div class="inf"><div class="nm">临时封面.jpg</div><div class="meta">2.1 MB · <span style="color:var(--warn)">无引用</span></div></div>
+        <div class="act" onclick="toast('无引用附件，可安全删除')">删除</div>
+      </div>
+    </div>
+    <button class="compress-btn" onclick="toast('开始清理 5 个无引用附件，可省约 20 MB')">🧹 清理无引用</button>
+  </div>
+
+</div>
+
+<div id="toastEl" style="position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(30,30,30,.95);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:10px;font-size:13px;z-index:99;display:none;max-width:86%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)"></div>
+
+<script>
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+let toastTimer=null;
+function toast(msg){
+  const el=document.getElementById('toastEl');
+  el.textContent=msg; el.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.style.display='none', 1800);
+}
+
+/* ===== 媒体块：长按弹宽度菜单 + 拖角缩放 ===== */
+function bindMedia(block, handle, tag){
+  const menu=document.getElementById('widthMenu');
+  let active=null;
+  function setWidth(pct){
+    block.style.width=pct+'%';
+    tag.textContent=pct+'%';
+    highlightMenu(pct);
+  }
+  // 长按 → 宽度菜单
+  let timer=null, sx=0, sy=0;
+  block.addEventListener('pointerdown', e=>{
+    if(e.target===handle) return;
+    sx=e.clientX; sy=e.clientY;
+    timer=setTimeout(()=>{
+      const r=block.getBoundingClientRect();
+      menu.style.display='block';
+      menu.style.left=Math.min(r.left, window.innerWidth-200)+'px';
+      menu.style.top=Math.max(8, r.top-70)+'px';
+      active=block;
+    }, 480);
+  });
+  block.addEventListener('pointermove', e=>{
+    if(timer && Math.hypot(e.clientX-sx,e.clientY-sy)>8) clearTimeout(timer);
+  });
+  block.addEventListener('pointerup', ()=>clearTimeout(timer));
+  block.addEventListener('pointerleave', ()=>clearTimeout(timer));
+
+  // 拖角缩放
+  handle.addEventListener('pointerdown', e=>{
+    e.stopPropagation(); e.preventDefault();
+    active=block;
+    const startX=e.clientX, startW=block.getBoundingClientRect().width;
+    const parentW=block.parentElement.getBoundingClientRect().width;
+    function move(ev){
+      const w=Math.max(40, Math.min(parentW, startW+(ev.clientX-startX)));
+      const pct=Math.round(w/parentW*100);
+      block.style.width=Math.round(pct/5)*5+'%';
+      tag.textContent=Math.round(pct/5)*5+'%';
+      highlightMenu(Math.round(pct/5)*5);
+    }
+    function up(){ document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); }
+    document.addEventListener('pointermove',move);
+    document.addEventListener('pointerup',up);
+  });
+}
+function highlightMenu(pct){
+  document.querySelectorAll('.width-menu .wm').forEach(w=>{
+    w.classList.toggle('on', parseInt(w.dataset.w)===pct);
+  });
+}
+document.querySelectorAll('.width-menu .wm').forEach(w=>{
+  w.onclick=()=>{
+    const blk=document.getElementById('imgBlock');
+    // 对最后操作过的媒体块生效
+    const target=(widthMenuLastTarget)||blk;
+    target.style.width=w.dataset.w+'%';
+    const tag=target.querySelector('.w-tag');
+    if(tag) tag.textContent=w.dataset.w+'%';
+    document.getElementById('widthMenu').style.display='none';
+    highlightMenu(parseInt(w.dataset.w));
+  };
+});
+let widthMenuLastTarget=null;
+document.getElementById('widthMenu').addEventListener('pointerdown', e=>{
+  // 记录最近长按的块
+});
+// 点击空白关闭菜单
+document.addEventListener('pointerdown', e=>{
+  const m=document.getElementById('widthMenu');
+  if(m.style.display==='block' && !m.contains(e.target) && !e.target.classList.contains('handle')){
+    m.style.display='none';
+  }
+});
+
+bindMedia(document.getElementById('imgBlock'), document.getElementById('imgHandle'), document.getElementById('imgTag'));
+bindMedia(document.getElementById('vidBlock'), document.getElementById('vidHandle'), document.getElementById('vidTag'));
+// 让宽度菜单知道目标
+document.querySelectorAll('.media').forEach(m=>{
+  m.addEventListener('pointerdown', ()=>widthMenuLastTarget=m);
+});
+
+/* ===== 视频：播放 / 倍速 / 书签 / 长按 2× ===== */
+const vidScreen=document.getElementById('vidScreen');
+const x2=document.getElementById('x2Badge');
+const spdLabel=document.getElementById('spdLabel');
+const fill=document.getElementById('fill');
+const dot=document.getElementById('dot');
+const timeLabel=document.getElementById('timeLabel');
+const bmList=document.getElementById('bmList');
+let playing=false, speed=1, curPct=38;
+
+function renderTime(){
+  const total=100, cur=total*curPct/100;
+  const m1=Math.floor(cur/60), s1=Math.floor(cur%60);
+  const m2=Math.floor(total/60), s2=Math.floor(total%60);
+  timeLabel.textContent=`00:${String(m1).padStart(2,'0')}:${String(s1).padStart(2,'0')} / 01:40`;
+}
+document.getElementById('playBtn').onclick=()=>{
+  playing=!playing;
+  document.getElementById('playBtn').textContent=playing?'❚❚':'▶';
+  document.getElementById('playSmall').textContent=playing?'❚❚':'▶';
+};
+document.getElementById('playSmall').onclick=document.getElementById('playBtn').onclick;
+
+document.getElementById('speedChips').querySelectorAll('.sp').forEach(sp=>{
+  sp.onclick=()=>{
+    speed=parseFloat(sp.dataset.s);
+    document.querySelectorAll('#speedChips .sp').forEach(x=>x.classList.remove('on'));
+    sp.classList.add('on');
+    spdLabel.textContent=sp.dataset.s+'×';
+    toast('已切换倍速 '+sp.dataset.s+'×');
+  };
+});
+
+// 长按播放区 = 2×，松手回 1×
+vidScreen.addEventListener('pointerdown', ()=>{
+  x2.style.display='block';
+  spdLabel.textContent='2.0×';
+});
+vidScreen.addEventListener('pointerup', ()=>{ x2.style.display='none'; spdLabel.textContent=speed+'×'; });
+vidScreen.addEventListener('pointerleave', ()=>{ x2.style.display='none'; spdLabel.textContent=speed+'×'; });
+
+document.getElementById('bmBtn').onclick=()=>{
+  bmList.style.display='block';
+  const t=Math.round(curPct);
+  const item=document.createElement('div');
+  item.className='bm-item';
+  item.onclick=()=>jumpTo(t);
+  const mm=Math.floor(t/60), ss=Math.floor(t%60);
+  item.innerHTML='<span class="t">00:'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'</span><span>书签 · 时间点</span>';
+  bmList.appendChild(item);
+  toast('已在此时间点打书签');
+};
+function jumpTo(pct){
+  curPct=pct;
+  fill.style.width=pct+'%';
+  dot.style.left=pct+'%';
+  renderTime();
+  toast('跳转到 00:'+String(Math.floor(pct/60)).padStart(2,'0')+':'+String(Math.floor(pct%60)).padStart(2,'0'));
+}
+renderTime();
+
+/* ===== 添加卡片：牌组 / 模板 / 标签 ===== */
+document.getElementById('deckChips').querySelectorAll('.dk').forEach(d=>{
+  d.onclick=()=>{
+    if(d.textContent.trim().startsWith('＋')){ toast('弹出输入框：新卡组名'); return; }
+    document.querySelectorAll('#deckChips .dk').forEach(x=>x.classList.remove('on'));
+    d.classList.add('on');
+  };
+});
+const tplForms={
+  cloze:'<label>填空题内容（要背的地方用 ==双等号== 包起来）</label><div class="fake-input area">Flutter 中跨组件共享状态常用 <mark style="background:rgba(139,92,246,.3);color:var(--accent2);border-radius:3px;padding:0 3px">==Provider==</mark> 模式。</div>',
+  qa:'<label>正面（问题）</label><div class="fake-input">“State 上升” 是什么意思？</div><label>背面（答案）</label><div class="fake-input area">把状态提升到最近的共同祖先组件，让多个子组件共享同一份状态。</div>',
+  occ:'<label>遮挡图片</label><div class="fake-input" style="cursor:pointer" onclick="show(\'occlusion\')">🗺️ 已选图：示例图片.png → 去框选区域 ›</div>'
+};
+document.getElementById('tplGrid').querySelectorAll('.tpl').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('#tplGrid .tpl').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('tplForm').innerHTML=tplForms[t.dataset.tpl];
+  };
+});
+document.getElementById('tagChips').querySelectorAll('.tc').forEach(t=>{
+  t.onclick=()=>{
+    if(t.textContent.includes('＋')){ toast('弹出输入框：新标签名'); return; }
+    t.classList.toggle('on');
+  };
+});
+
+/* ===== 图片遮挡：拖动框选 ===== */
+const occ=document.getElementById('occCanvas');
+let occStart=null, occBox=null, occCount=3;
+occ.addEventListener('pointerdown', e=>{
+  const r=occ.getBoundingClientRect();
+  occStart={x:(e.clientX-r.left)/r.width*100, y:(e.clientY-r.top)/r.height*100};
+  occBox=document.createElement('div');
+  occBox.className='drawing';
+  occBox.style.left=occStart.x+'%'; occBox.style.top=occStart.y+'%';
+  occBox.style.width='0%'; occBox.style.height='0%';
+  occ.appendChild(occBox);
+});
+occ.addEventListener('pointermove', e=>{
+  if(!occStart) return;
+  const r=occ.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*100, y=(e.clientY-r.top)/r.height*100;
+  const l=Math.min(occStart.x,x), t=Math.min(occStart.y,y);
+  const w=Math.abs(x-occStart.x), h=Math.abs(y-occStart.y);
+  occBox.style.left=l+'%'; occBox.style.top=t+'%'; occBox.style.width=w+'%'; occBox.style.height=h+'%';
+});
+occ.addEventListener('pointerup', ()=>{
+  if(!occStart) return;
+  const w=parseFloat(occBox.style.width), h=parseFloat(occBox.style.height);
+  if(w<4||h<4){ occBox.remove(); occStart=null; return; }
+  occCount++;
+  occBox.className='box';
+  occBox.innerHTML='<span class="n">'+occCount+'</span>';
+  occStart=null;
+});
+function undoBox(){ const boxes=occ.querySelectorAll('.box'); if(boxes.length) boxes[boxes.length-1].remove(); }
+
+/* ===== 复习：写字 + 激光笔 ===== */
+const inkCv=document.getElementById('inkCanvas');
+const inkCtx=inkCv.getContext('2d');
+let inkMode='pen', inkDrawing=false, inkLast=null, inkStack=[];
+function sizeCanvas(){
+  const wrap=document.getElementById('inkWrap');
+  const dpr=window.devicePixelRatio||1;
+  inkCv.width=(wrap.clientWidth-32)*dpr;
+  inkCv.height=(wrap.clientHeight-112)*dpr;
+  inkCtx.scale(dpr,dpr);
+}
+sizeCanvas();
+window.addEventListener('resize', sizeCanvas);
+
+document.getElementById('inkTools').querySelectorAll('.tool').forEach(t=>{
+  t.onclick=()=>{
+    if(t.id==='clearInk'){ inkCtx.clearRect(0,0,inkCv.width,inkCv.height); inkStack=[]; return; }
+    inkMode=t.dataset.mode;
+    document.querySelectorAll('#inkTools .tool').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    inkCv.style.pointerEvents=inkMode==='eraser'?'none':'auto';
+  };
+});
+
+function inkPoint(e){
+  const r=inkCv.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+inkCv.addEventListener('pointerdown', e=>{
+  inkDrawing=true; inkLast=inkPoint(e);
+  inkCv.setPointerCapture(e.pointerId);
+  inkStack.push(inkCv.toDataURL());
+  if(inkStack.length>30) inkStack.shift();
+});
+inkCv.addEventListener('pointermove', e=>{
+  if(!inkDrawing) return;
+  const p=inkPoint(e);
+  inkCtx.lineWidth=inkMode==='laser'?5:2.5;
+  inkCtx.lineCap='round'; inkCtx.lineJoin='round';
+  if(inkMode==='laser'){
+    inkCtx.strokeStyle='rgba(224,108,108,.9)';
+    inkCtx.shadowColor='rgba(224,108,108,1)'; inkCtx.shadowBlur=12;
+  } else {
+    inkCtx.strokeStyle='#8b5cf6';
+    inkCtx.shadowBlur=0;
+  }
+  inkCtx.beginPath();
+  inkCtx.moveTo(inkLast.x, inkLast.y);
+  inkCtx.lineTo(p.x, p.y);
+  inkCtx.stroke();
+  inkCtx.shadowBlur=0;
+  inkLast=p;
+  if(inkMode==='laser'){ laserFadeTimer(); }
+});
+inkCv.addEventListener('pointerup', ()=>inkDrawing=false);
+
+let laserTimer=null;
+function laserFadeTimer(){
+  // 激光笔光迹：松手 1 秒后淡出
+  clearTimeout(laserTimer);
+  laserTimer=setTimeout(()=>{
+    const img=new Image();
+    img.onload=()=>{
+      inkCtx.clearRect(0,0,inkCv.width,inkCv.height);
+      inkCtx.drawImage(img,0,0,inkCv.width/ (window.devicePixelRatio||1), inkCv.height/(window.devicePixelRatio||1));
+    };
+    img.src=inkStack[inkStack.length-1]||'';
+  }, 1000);
+}
+function undoInk(){
+  if(inkStack.length<2) return;
+  inkStack.pop();
+  const img=new Image();
+  img.onload=()=>{ inkCtx.clearRect(0,0,inkCv.width,inkCv.height); inkCtx.drawImage(img,0,0,inkCv.width/(window.devicePixelRatio||1), inkCv.height/(window.devicePixelRatio||1)); };
+  img.src=inkStack[inkStack.length-1];
+}
+</script>
+</body>
+</html>

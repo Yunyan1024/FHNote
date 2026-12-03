@@ -5,8 +5,10 @@ import '../app_state.dart';
 import '../media_picker.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../video_engine.dart';
 import '../widgets/editor_preview.dart';
 import '../widgets/media_toolbar.dart';
+import 'video_player_page.dart';
 
 /// 笔记编辑页 —— 真实读写 Markdown + 底部悬浮工具栏 + 高亮制卡 + 预览。
 ///
@@ -18,6 +20,7 @@ class EditorPage extends StatefulWidget {
     required this.state,
     required this.notePath,
     this.mediaPicker,
+    this.videoEngineBuilder,
   });
 
   final AppState state;
@@ -25,6 +28,9 @@ class EditorPage extends StatefulWidget {
 
   /// 媒体选择器（测试注入假实现；为空时用系统相册）。
   final MediaPicker? mediaPicker;
+
+  /// 视频播放引擎工厂（测试注入假实现；为空时用 video_player）。
+  final VideoEngine Function(String url)? videoEngineBuilder;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
@@ -644,8 +650,15 @@ class _EditorPageState extends State<EditorPage> {
                           mediaWidths: _mediaIndex.widths,
                           liveVideos: _mediaIndex.liveVideos,
                           sortMode: _sorting,
-                          onOpenVideo: (url) =>
-                              toast(context, '视频播放器在下一阶段（P10）接入'),
+                          onOpenVideo: (url) => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => VideoPlayerPage(
+                                state: widget.state,
+                                url: url,
+                                engine: widget.videoEngineBuilder?.call(url),
+                              ),
+                            ),
+                          ),
                           onMediaLongPress: _onMediaLongPress,
                           onMediaWidthChanged: (url, f) =>
                               setState(() => _mediaIndex.setWidth(url, f)),

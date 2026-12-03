@@ -25,6 +25,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../fsrs/card_index.dart';
+import '../media/bookmark.dart';
 import '../media/media_index.dart';
 import '../models/note.dart';
 
@@ -335,5 +336,17 @@ class Workspace {
   /// 写媒体排版索引（宽度比例 / Live 配对）。
   Future<void> writeMediaIndex(MediaIndex index) async {
     await writeMetaJson('media.json', index.toJson());
+  }
+
+  /// 读取视频书签索引（bookmarks.json）。不存在时返回空索引。
+  Future<BookmarkIndex> readBookmarkIndex() async {
+    final json = await readMetaJson('bookmarks.json');
+    if (json.isEmpty) return BookmarkIndex();
+    return BookmarkIndex.fromJson(json);
+  }
+
+  /// 写视频书签索引。
+  Future<void> writeBookmarkIndex(BookmarkIndex index) async {
+    await writeMetaJson('bookmarks.json', index.toJson());
   }
 }

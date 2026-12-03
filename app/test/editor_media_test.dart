@@ -4,7 +4,10 @@ import 'package:notecode_app/app_state.dart';
 import 'package:notecode_app/media_picker.dart';
 import 'package:notecode_app/pages/editor_page.dart';
 import 'package:notecode_app/widgets/editor_preview.dart';
+import 'package:notecode_app/pages/video_player_page.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
+
+import 'fake_video_engine.dart';
 
 /// 假的选择器：返回预设结果并记录调用次数。
 class _FakePicker implements MediaPicker {
@@ -146,8 +149,18 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
-  testWidgets('预览模式：点视频封面给出下一阶段提示', (tester) async {
-    await pumpEditor(tester, _FakePicker(), body: '![](Attachments/clip.mp4)');
+  testWidgets('预览模式：点视频封面进入全屏播放器', (tester) async {
+    final engine = FakeVideoEngine();
+    await state.createNote('Notes/t.md', body: '![](Attachments/clip.mp4)');
+    await tester.pumpWidget(MaterialApp(
+      home: EditorPage(
+        state: state,
+        notePath: 'Notes/t.md',
+        mediaPicker: _FakePicker(),
+        videoEngineBuilder: (_) => engine,
+      ),
+    ));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pumpAndSettle();
@@ -160,7 +173,7 @@ void main() {
     await tester.tap(find.byKey(const Key('media-video-Attachments/clip.mp4')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('P10'), findsOneWidget);
+    expect(find.byType(VideoPlayerPage), findsOneWidget);
   });
 
   testWidgets('预览模式：图片按 Markdown 渲染成图片块', (tester) async {
