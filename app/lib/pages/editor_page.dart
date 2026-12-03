@@ -398,11 +398,11 @@ class _EditorPageState extends State<EditorPage> {
       ),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: SizedBox(
+          height: 52,
           child: Row(
             children: [
+              // 撤销 / 重做固定在左侧
               IconButton(
                 icon: const Icon(Icons.undo),
                 tooltip: '撤销',
@@ -415,13 +415,25 @@ class _EditorPageState extends State<EditorPage> {
                 color: colors.text2,
                 onPressed: _redo.isEmpty ? null : _redoAction,
               ),
-              for (final a in visible)
-                IconButton(
-                  icon: Icon(a.icon),
-                  tooltip: a.tooltip,
-                  color: colors.text2,
-                  onPressed: a.action,
+              // 中间格式化按钮可横向滚动
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Row(
+                    children: [
+                      for (final a in visible)
+                        IconButton(
+                          icon: Icon(a.icon),
+                          tooltip: a.tooltip,
+                          color: colors.text2,
+                          onPressed: a.action,
+                        ),
+                    ],
+                  ),
                 ),
+              ),
+              // 设置固定在右侧，永远可见
               IconButton(
                 icon: const Icon(Icons.settings),
                 tooltip: '工具栏设置',

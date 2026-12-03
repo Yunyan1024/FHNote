@@ -29,8 +29,9 @@ class _PromptDialog extends StatefulWidget {
 }
 
 class _PromptDialogState extends State<_PromptDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
 
   @override
   void dispose() {
@@ -84,8 +85,17 @@ Future<bool> confirm(BuildContext context, String title, String message) async {
 }
 
 /// 通用快照条。
+///
+/// 底部有悬浮工具栏的页面（编辑器）要把提示条抬起来，避免遮住按钮，
+/// 所以统一留出 76 的底部间距。
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 76),
+      ),
+    );
 }
