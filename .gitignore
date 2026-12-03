@@ -1,0 +1,23 @@
+# Dart
+.dart_tool/
+.packages
+pubspec.lock
+build/
+
+# Flutter
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 系统
+.DS_Store
+
+# 打包产物
+*.tar.gz
+*.apk

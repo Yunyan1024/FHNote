@@ -1,0 +1,14 @@
+/// NoteCode 核心逻辑库入口。
+///
+/// 纯 Dart 实现，不依赖 Flutter，供 Flutter App 复用。
+/// 导出各模块的公开 API。
+library;
+
+export 'src/fsrs/fsrs.dart';
+export 'src/fsrs/card_index.dart';
+export 'src/markdown/parser.dart';
+export 'src/models/note.dart';
+export 'src/models/mindmap.dart';
+export 'src/storage/workspace.dart';
+export 'src/database/schema.dart';
+export 'src/sync/backup.dart';

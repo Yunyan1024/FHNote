@@ -1,0 +1,50 @@
+name: build-android-apk
+
+# 当推送到 main 分支、或手动触发时，自动构建 Android APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch: # 允许在 GitHub 网页上手动点击运行
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: 验证 Flutter 环境
+        run: flutter --version
+
+      - name: 安装依赖
+        working-directory: app
+        run: flutter pub get
+
+      - name: 运行核心逻辑测试
+        # 核心包是纯 Dart，用 flutter 自带的 dart 跑测试，验证逻辑正确性
+        working-directory: core
+        run: dart test
+
+      - name: 运行 Flutter 分析（静态检查）
+        working-directory: app
+        run: flutter analyze
+
+      - name: 构建 release APK
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: 上传 APK 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: notecode-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30

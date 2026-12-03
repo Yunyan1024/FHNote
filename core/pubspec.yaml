@@ -1,0 +1,15 @@
+name: notecode_core
+description: NoteCode 核心逻辑（纯 Dart，无 Flutter 依赖，供 Flutter App 复用）
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  yaml: ^3.1.2
+  path: ^1.9.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0
