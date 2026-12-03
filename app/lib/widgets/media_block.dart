@@ -12,6 +12,7 @@ import '../theme.dart';
 /// - 长按：呼出媒体工具栏（[onLongPressStart]）。
 /// - 拖右上角 ⠿：斜向等比缩放，宽度比例在 0.1–1.0 之间（[onWidthChanged]）。
 ///
+/// 宽度用 [FractionallySizedBox]，保证比例一定作用到真正的图片 / 封面上。
 /// 缩放用「锚点 + 起始距离」算比例，按下角标立即接管手势（立即识别器），
 /// 不会被外层列表的滚动抢走，所以跟手不卡。
 class MediaBlock extends StatefulWidget {
@@ -135,61 +136,51 @@ class _MediaBlockState extends State<MediaBlock> {
         ? NoteTheme.darkColors
         : NoteTheme.lightColors;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width;
-        final blockWidth = (maxWidth * _factor)
-            .clamp(24.0, maxWidth)
-            .toDouble();
+    Widget content = widget.isVideo ? _videoCover(colors) : _image(colors);
 
-        Widget content = widget.isVideo
-            ? _videoCover(colors, blockWidth)
-            : _image(colors, blockWidth);
+    if (widget.isLive) {
+      content = GestureDetector(
+        onLongPressStart: widget.onLivePlay == null
+            ? null
+            : (_) => widget.onLivePlay!(),
+        onLongPressEnd: widget.onLiveStop == null
+            ? null
+            : (_) => widget.onLiveStop!(),
+        child: Stack(
+          children: [
+            content,
+            const Positioned(top: 8, left: 8, child: LiveBadge()),
+          ],
+        ),
+      );
+    }
 
-        if (widget.isLive) {
-          content = GestureDetector(
-            onLongPressStart: widget.onLivePlay == null
-                ? null
-                : (_) => widget.onLivePlay!(),
-            onLongPressEnd: widget.onLiveStop == null
-                ? null
-                : (_) => widget.onLiveStop!(),
-            child: Stack(
-              children: [
-                content,
-                const Positioned(top: 8, left: 8, child: LiveBadge()),
-              ],
-            ),
-          );
-        }
-
-        return GestureDetector(
-          onTap: widget.onTap,
-          onLongPressStart: widget.onLongPressStart == null
-              ? null
-              : (details) => widget.onLongPressStart!(details.globalPosition),
-          child: SizedBox(
-            key: _boxKey,
-            width: blockWidth,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: content,
-                  ),
+    return FractionallySizedBox(
+      widthFactor: _factor,
+      alignment: Alignment.centerLeft,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        onLongPressStart: widget.onLongPressStart == null
+            ? null
+            : (details) => widget.onLongPressStart!(details.globalPosition),
+        child: SizedBox(
+          key: _boxKey,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: content,
                 ),
-                if (widget.showResizeHandle)
-                  Positioned(top: 0, right: 0, child: _resizeHandle(colors)),
-              ],
-            ),
+              ),
+              if (widget.showResizeHandle)
+                Positioned(top: 0, right: 0, child: _resizeHandle(colors)),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -200,12 +191,12 @@ class _MediaBlockState extends State<MediaBlock> {
       gestures: <Type, GestureRecognizerFactory>{
         ImmediateMultiDragGestureRecognizer:
             GestureRecognizerFactoryWithHandlers<
-              ImmediateMultiDragGestureRecognizer
-            >(() => ImmediateMultiDragGestureRecognizer(debugOwner: this), (
-              instance,
-            ) {
-              instance.onStart = _onHandleDown;
-            }),
+                ImmediateMultiDragGestureRecognizer>(
+          () => ImmediateMultiDragGestureRecognizer(debugOwner: this),
+          (instance) {
+            instance.onStart = _onHandleDown;
+          },
+        ),
       },
       child: SizedBox(
         width: 48,
@@ -221,20 +212,23 @@ class _MediaBlockState extends State<MediaBlock> {
                   : Colors.black.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Icon(Icons.drag_handle, size: 16, color: Colors.white),
+            child: const Icon(
+              Icons.drag_handle,
+              size: 16,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// [width] 显式指定图片宽度，保证「宽度比例」一定作用到真正的图片上。
-  Widget _image(NoteColors colors, double? width) {
+  Widget _image(NoteColors colors) {
     return Image.file(
       File(widget.absPath),
       key: Key('media-image-${widget.url}'),
       fit: BoxFit.fitWidth,
-      width: width ?? double.infinity,
+      width: double.infinity,
       errorBuilder: (context, error, stack) =>
           _fallback(colors, Icons.broken_image_outlined),
       frameBuilder: (context, child, frame, wasSync) {
@@ -244,49 +238,46 @@ class _MediaBlockState extends State<MediaBlock> {
     );
   }
 
-  Widget _videoCover(NoteColors colors, double width) {
-    return SizedBox(
-      width: width,
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Container(
-          key: Key('media-video-${widget.url}'),
-          color: colors.side,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.play_arrow,
-                        color: Colors.white,
-                        size: 30,
-                      ),
+  Widget _videoCover(NoteColors colors) {
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: Container(
+        key: Key('media-video-${widget.url}'),
+        color: colors.side,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        widget.url.split('/').last,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: colors.text3),
-                      ),
+                    child: const Icon(
+                      Icons.play_arrow,
+                      color: Colors.white,
+                      size: 30,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      widget.url.split('/').last,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: colors.text3),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
