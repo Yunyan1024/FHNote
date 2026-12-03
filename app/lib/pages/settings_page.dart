@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
 import '../theme.dart';
+import '../util.dart';
+import 'oss_settings_page.dart';
 
-/// 设置页（对应 PRD §7.7）。
+/// 设置页。
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, required this.state});
+
+  final AppState state;
+
+  String get _themeLabel => switch (state.themeMode) {
+        ThemeMode.dark => '深色',
+        ThemeMode.light => '浅色',
+        ThemeMode.system => '跟随系统',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -22,8 +33,15 @@ class SettingsPage extends StatelessWidget {
               colors: colors,
               icon: Icons.brightness_6_outlined,
               title: '主题',
-              value: Theme.of(context).brightness == Brightness.dark ? '深色' : '浅色',
-              onTap: () {},
+              value: _themeLabel,
+              onTap: () {
+                final next = state.themeMode == ThemeMode.system
+                    ? ThemeMode.dark
+                    : state.themeMode == ThemeMode.dark
+                        ? ThemeMode.light
+                        : ThemeMode.system;
+                state.setTheme(next);
+              },
             ),
           ]),
           _SectionTitle('云存储', colors: colors),
@@ -32,14 +50,12 @@ class SettingsPage extends StatelessWidget {
               colors: colors,
               icon: Icons.cloud_outlined,
               title: '阿里云 OSS',
-              value: '未配置',
-              onTap: () {},
-            ),
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.backup_outlined,
-              title: '备份与恢复',
-              onTap: () {},
+              value: '备份与恢复',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => OssSettingsPage(state: state),
+                ),
+              ),
             ),
           ]),
           _SectionTitle('复习', colors: colors),
@@ -47,9 +63,21 @@ class SettingsPage extends StatelessWidget {
             _SettingsItem(
               colors: colors,
               icon: Icons.schedule_outlined,
-              title: 'FSRS 调度参数',
-              value: '默认',
-              onTap: () {},
+              title: 'FSRS 调度算法',
+              value: 'FSRS-5 默认',
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('FSRS 调度'),
+                  content: const Text('采用 FSRS-5 算法（19 参数官方默认值），期望回忆率 90%。参数调整将在后续版本开放。'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('知道了'),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ]),
           _SectionTitle('关于', colors: colors),
@@ -58,7 +86,13 @@ class SettingsPage extends StatelessWidget {
               colors: colors,
               icon: Icons.info_outline,
               title: '版本',
-              value: 'v0.1.0',
+              value: 'v0.2.0',
+            ),
+            _SettingsItem(
+              colors: colors,
+              icon: Icons.folder_open_outlined,
+              title: '数据文件夹',
+              value: state.ws.rootPath,
             ),
           ]),
         ],
@@ -69,7 +103,6 @@ class SettingsPage extends StatelessWidget {
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text, {required this.colors});
-
   final String text;
   final NoteColors colors;
 
@@ -92,7 +125,6 @@ class _SectionTitle extends StatelessWidget {
 
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.colors, required this.children});
-
   final NoteColors colors;
   final List<Widget> children;
 
@@ -138,10 +170,17 @@ class _SettingsItem extends StatelessWidget {
               child: Text(
                 title,
                 style: TextStyle(fontSize: 14, color: colors.text),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (value != null)
-              Text(value!, style: TextStyle(fontSize: 12.5, color: colors.text3)),
+              Flexible(
+                child: Text(
+                  value!,
+                  style: TextStyle(fontSize: 12, color: colors.text3),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             if (onTap != null) ...[
               const SizedBox(width: 4),
               Icon(Icons.chevron_right, size: 18, color: colors.text3),

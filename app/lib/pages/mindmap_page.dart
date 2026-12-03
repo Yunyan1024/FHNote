@@ -1,12 +1,71 @@
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
 import '../theme.dart';
+import '../util.dart';
 
-/// 思维导图页（对应 PRD §7.6，幕布式大纲 + 导图视图 + 挖空）。
-class MindMapPage extends StatelessWidget {
-  const MindMapPage({super.key, required this.title});
+/// 思维导图页 —— 幕布式大纲编辑 + 整图生成挖空卡。
+class MindmapPage extends StatefulWidget {
+  const MindmapPage({super.key, required this.state, required this.name});
 
-  final String title;
+  final AppState state;
+  final String name;
+
+  @override
+  State<MindmapPage> createState() => _MindmapPageState();
+}
+
+class _MindmapPageState extends State<MindmapPage> {
+  final TextEditingController _body = TextEditingController();
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final note = await widget.state.readMindmap(widget.name);
+    _body.text = note.body;
+    if (!mounted) return;
+    setState(() => _loaded = true);
+  }
+
+  Future<void> _save() => widget.state.writeMindmap(widget.name, _body.text);
+
+  Future<void> _saveAndClose() async {
+    await _save();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _makeCards() async {
+    final deck = await promptText(
+      context,
+      title: '整图生成闪卡',
+      hint: '卡组名称',
+      initial: '默认',
+    );
+    if (deck == null || deck.isEmpty) return;
+    final n = widget.state.makeClozeFromMindmap(
+      source: 'Mindmaps/${widget.name}.md',
+      deck: deck,
+      text: _body.text,
+    );
+    if (n == 0) {
+      toast(context, '没找到挖空节点。在节点文字里用 ==文字== 标出要背的部分。');
+      return;
+    }
+    await widget.state.persistCards();
+    if (!mounted) return;
+    toast(context, '已生成 $n 张卡到卡组「$deck」');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,148 +74,57 @@ class MindMapPage extends StatelessWidget {
         : NoteTheme.lightColors;
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _saveAndClose,
+        ),
+        title: Text(widget.name),
         actions: [
-          IconButton(icon: const Icon(Icons.more_horiz), onPressed: () {}),
+          IconButton(
+            icon: const Icon(Icons.auto_awesome_outlined),
+            tooltip: '整图生成闪卡',
+            onPressed: _makeCards,
+          ),
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: '保存',
+            onPressed: () async {
+              await _save();
+              if (mounted) toast(context, '已保存');
+            },
+          ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 大纲 / 导图切换
-            Row(
-              children: [
-                _ModeChip(label: '大纲', selected: true, colors: colors),
-                const SizedBox(width: 6),
-                _ModeChip(label: '导图', selected: false, colors: colors),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // 导图视图（第一版用简单的大纲缩进展示，挖空用色块遮挡）
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: colors.elev,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Node(text: '产品知识', level: 0, colors: colors, core: true),
-                    _Node(text: '竞品分析', level: 1, colors: colors),
-                    _Node(text: '用户研究', level: 1, colors: colors),
-                    _Node(text: '需求文档', level: 2, colors: colors, cloze: true),
-                    _Node(text: '数据分析', level: 1, colors: colors),
-                    _Node(text: 'SWOT', level: 2, colors: colors),
-                    _Node(text: '访谈法', level: 2, colors: colors, cloze: true),
-                  ],
-                ),
+      body: !_loaded
+          ? const Center(child: CircularProgressIndicator())
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _body,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.75,
+                        color: colors.text,
+                        fontFamily: 'monospace',
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '幕布式大纲：每行一个节点，缩进表示层级。\n\n'
+                            '- 中心主题\n  - 分支 1\n    - ==要背的点==\n  - 分支 2\n\n'
+                            '把要背的用 ==文字== 包起来，点右上角 ✨ 整图生成闪卡。',
+                        hintStyle: TextStyle(color: colors.text3),
+                        border: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            // 整图生成闪卡
-            SizedBox(
-              width: double.infinity,
-              height: 42,
-              child: FilledButton(
-                onPressed: () {},
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.accent,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                ),
-                child: const Text(
-                  '🃏 整图生成闪卡（含 2 处挖空）',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
-    required this.label,
-    required this.selected,
-    required this.colors,
-  });
-
-  final String label;
-  final bool selected;
-  final NoteColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-      decoration: BoxDecoration(
-        color: selected ? colors.accent.withValues(alpha: 0.16) : colors.elev,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(
-          color: selected ? colors.accent.withValues(alpha: 0.5) : colors.border,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w500,
-          color: selected ? colors.accent2 : colors.text2,
-        ),
-      ),
-    );
-  }
-}
-
-class _Node extends StatelessWidget {
-  const _Node({
-    required this.text,
-    required this.level,
-    required this.colors,
-    this.core = false,
-    this.cloze = false,
-  });
-
-  final String text;
-  final int level;
-  final NoteColors colors;
-  final bool core;
-  final bool cloze;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(left: level * 24.0, top: 6, bottom: 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          color: core ? colors.accent : colors.elev,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: core ? colors.accent : colors.border,
-          ),
-        ),
-        child: Text(
-          cloze ? '＿'.padRight(text.length, '＿') : text,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: core ? FontWeight.w600 : FontWeight.w500,
-            color: core
-                ? Colors.white
-                : cloze
-                    ? colors.text3
-                    : colors.text,
-          ),
-        ),
-      ),
     );
   }
 }

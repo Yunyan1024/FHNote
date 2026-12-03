@@ -6,6 +6,7 @@ library;
 
 export 'src/fsrs/fsrs.dart';
 export 'src/fsrs/card_index.dart';
+export 'src/fsrs/card_service.dart';
 export 'src/markdown/parser.dart';
 export 'src/models/note.dart';
 export 'src/models/mindmap.dart';

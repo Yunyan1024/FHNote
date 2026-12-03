@@ -1,171 +1,236 @@
 import 'package:flutter/material.dart';
+import 'package:notecode_core/notecode_core.dart' as nc;
 
+import '../app_state.dart';
 import '../theme.dart';
+import '../util.dart';
 
-/// 多维表格页（对应 PRD §7.2，Notion 式表格 + 看板切换）。
-class DatabasePage extends StatelessWidget {
-  const DatabasePage({super.key, required this.title});
+/// 多维表格页 —— 真实表格 + 加行 + 编辑单元格。
+class DatabasePage extends StatefulWidget {
+  const DatabasePage({super.key, required this.state, required this.dbName});
 
-  final String title;
+  final AppState state;
+  final String dbName;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.darkColors
-        : NoteTheme.lightColors;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          IconButton(icon: const Icon(Icons.more_horiz), onPressed: () {}),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+  State<DatabasePage> createState() => _DatabasePageState();
+}
+
+class _DatabasePageState extends State<DatabasePage> {
+  nc.DatabaseSchema? _schema;
+  List<nc.DatabaseRow> _rows = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final schema = await widget.state.readDatabaseSchema(widget.dbName);
+    final rows = await widget.state.readDatabaseRows(widget.dbName);
+    if (!mounted) return;
+    setState(() {
+      _schema = schema;
+      _rows = rows;
+      _loading = false;
+    });
+  }
+
+  Future<void> _addRow() async {
+    if (_schema == null) return;
+    final title = await promptText(context, title: '新增一行', hint: '标题');
+    if (title == null) return;
+    await widget.state.addDatabaseRow(
+      widget.dbName,
+      _schema!.titleColumnName,
+      title,
+    );
+    _reload();
+  }
+
+  Future<void> _editTitle(nc.DatabaseRow row) async {
+    if (_schema == null) return;
+    final v = await promptText(
+      context,
+      title: '编辑标题',
+      initial: row.title,
+    );
+    if (v == null) return;
+    await widget.state.setRowValue(
+      widget.dbName,
+      row.path,
+      _schema!.titleColumnName,
+      v,
+    );
+    _reload();
+  }
+
+  Future<void> _editStatus(nc.DatabaseRow row, nc.Column col) async {
+    final current = row.values[col.name]?.toString();
+    final opt = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // 视图切换
-            Row(
-              children: [
-                _ViewSeg(label: '表格', selected: true, colors: colors),
-                const SizedBox(width: 6),
-                _ViewSeg(label: '看板', selected: false, colors: colors),
-                const Spacer(),
-                Text('+ 视图', style: TextStyle(fontSize: 12, color: colors.text2)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // 表格
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: colors.elev,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.border),
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SingleChildScrollView(
-                    child: DataTable(
-                      headingRowColor: WidgetStatePropertyAll(colors.elev),
-                      dataRowColor: WidgetStatePropertyAll(colors.elev),
-                      dividerThickness: 1,
-                      headingTextStyle: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: colors.text2,
-                      ),
-                      dataTextStyle: TextStyle(fontSize: 13, color: colors.text),
-                      columns: const [
-                        DataColumn(label: Text('书名')),
-                        DataColumn(label: Text('状态')),
-                        DataColumn(label: Text('评分')),
-                        DataColumn(label: Text('进度')),
-                        DataColumn(label: Text('标签')),
-                      ],
-                      rows: const [
-                        DataRow(cells: [
-                          DataCell(Text('设计中的设计')),
-                          DataCell(_Tag(text: '在读', accent: true)),
-                          DataCell(Text('★★★★☆')),
-                          DataCell(Text('60%')),
-                          DataCell(_Tag(text: '设计')),
-                        ]),
-                        DataRow(cells: [
-                          DataCell(Text('人类简史')),
-                          DataCell(_Tag(text: '已读')),
-                          DataCell(Text('★★★★★')),
-                          DataCell(Text('100%')),
-                          DataCell(_Tag(text: '历史')),
-                        ]),
-                        DataRow(cells: [
-                          DataCell(Text('置身事内')),
-                          DataCell(_Tag(text: '在读', accent: true)),
-                          DataCell(Text('★★★★☆')),
-                          DataCell(Text('38%')),
-                          DataCell(_Tag(text: '经济')),
-                        ]),
-                        DataRow(cells: [
-                          DataCell(Text('纳瓦尔宝典')),
-                          DataCell(_Tag(text: '想读')),
-                          DataCell(Text('—')),
-                          DataCell(Text('')),
-                          DataCell(_Tag(text: '成长')),
-                        ]),
-                      ],
-                    ),
-                  ),
-                ),
+            for (final o in col.options)
+              ListTile(
+                title: Text(o),
+                trailing: o == current ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(ctx, o),
               ),
+            ListTile(
+              title: const Text('清空'),
+              onTap: () => Navigator.pop(ctx, ''),
             ),
           ],
         ),
       ),
     );
-  }
-}
-
-class _ViewSeg extends StatelessWidget {
-  const _ViewSeg({
-    required this.label,
-    required this.selected,
-    required this.colors,
-  });
-
-  final String label;
-  final bool selected;
-  final NoteColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-      decoration: BoxDecoration(
-        color: selected ? colors.hover : colors.elev,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: colors.border),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w500,
-          color: selected ? colors.text : colors.text2,
-        ),
-      ),
+    if (opt == null) return;
+    await widget.state.setRowValue(
+      widget.dbName,
+      row.path,
+      col.name,
+      opt.isEmpty ? null : opt,
     );
+    _reload();
   }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.text, this.accent = false});
-
-  final String text;
-  final bool accent;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
         ? NoteTheme.darkColors
         : NoteTheme.lightColors;
+    final schema = _schema;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.dbName)),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addRow,
+        child: const Icon(Icons.add),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : schema == null
+              ? const Center(child: Text('表格不存在'))
+              : ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: [
+                    _headerRow(colors, schema),
+                    for (final row in _rows)
+                      _dataRow(colors, schema, row),
+                    if (_rows.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Center(
+                          child: Text(
+                            '还没有数据，点右下角 + 加一行',
+                            style: TextStyle(color: colors.text3),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+    );
+  }
+
+  Widget _headerRow(NoteColors colors, nc.DatabaseSchema schema) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: accent ? colors.accent.withValues(alpha: 0.16) : colors.elev,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: accent ? colors.accent.withValues(alpha: 0.5) : colors.border,
-        ),
+        color: colors.hover,
+        borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w500,
-          color: accent ? colors.accent2 : colors.text2,
-        ),
+      child: Row(
+        children: [
+          for (final c in schema.columns)
+            Expanded(
+              child: Text(
+                '${c.name}${c.type == nc.ColumnType.title ? ' · 标题' : ''}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: colors.text2,
+                ),
+              ),
+            ),
+        ],
       ),
+    );
+  }
+
+  Widget _dataRow(NoteColors colors, nc.DatabaseSchema schema, nc.DatabaseRow row) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.elev,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          for (final c in schema.columns)
+            Expanded(
+              child: _cell(colors, schema, row, c),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(
+    NoteColors colors,
+    nc.DatabaseSchema schema,
+    nc.DatabaseRow row,
+    nc.Column col,
+  ) {
+    final value = row.values[col.name]?.toString() ?? '';
+    if (col.type == nc.ColumnType.title) {
+      return InkWell(
+        onTap: () => _editTitle(row),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          child: Text(
+            value.isEmpty ? '（无标题）' : value,
+            style: TextStyle(fontSize: 14.5, color: colors.text),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
+    if (col.type == nc.ColumnType.select) {
+      return InkWell(
+        onTap: () => _editStatus(row, col),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          child: value.isEmpty
+              ? Text('（点此选择）',
+                  style: TextStyle(fontSize: 13, color: colors.text3))
+              : Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    value,
+                    style: TextStyle(fontSize: 12.5, color: colors.accent2),
+                  ),
+                ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      child: Text(value, style: TextStyle(fontSize: 13.5, color: colors.text)),
     );
   }
 }

@@ -1,33 +1,44 @@
 import 'package:flutter/material.dart';
 
+import 'app_state.dart';
 import 'pages/cards_page.dart';
 import 'pages/docs_page.dart';
 import 'pages/settings_page.dart';
 import 'theme.dart';
 
-void main() {
-  runApp(const NoteCodeApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = AppState();
+  await state.init();
+  runApp(NoteCodeApp(state: state));
 }
 
 class NoteCodeApp extends StatelessWidget {
-  const NoteCodeApp({super.key});
+  const NoteCodeApp({super.key, required this.state});
+
+  final AppState state;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'NoteCode',
-      debugShowCheckedModeBanner: false,
-      theme: NoteTheme.light(),
-      darkTheme: NoteTheme.dark(),
-      themeMode: ThemeMode.system,
-      home: const HomeShell(),
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => MaterialApp(
+        title: 'NoteCode',
+        debugShowCheckedModeBanner: false,
+        theme: NoteTheme.light(),
+        darkTheme: NoteTheme.dark(),
+        themeMode: state.themeMode,
+        home: HomeShell(state: state),
+      ),
     );
   }
 }
 
 /// 主壳：底部三 Tab（文档 / 闪卡 / 设置）。
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, required this.state});
+
+  final AppState state;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -36,18 +47,16 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _pages = [
-    DocsPage(),
-    CardsPage(),
-    SettingsPage(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: _pages,
+        children: [
+          DocsPage(state: widget.state),
+          CardsPage(state: widget.state),
+          SettingsPage(state: widget.state),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
