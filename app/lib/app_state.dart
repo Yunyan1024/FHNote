@@ -463,8 +463,9 @@ class AppState extends ChangeNotifier {
   /// 列出全部附件（相对路径）。
   Future<List<String>> listAttachments() async {
     if (inMemory) {
-      return _files.keys.where((k) => k.startsWith('Attachments/')).toList()
-        ..sort();
+      // 内存模式没有真实磁盘：附件单独记在 _memoryAttachments 里
+      // （_files 是文档虚拟文件系统，不含附件）。
+      return _memoryAttachments.toList()..sort();
     }
     return _ws!.listAttachments();
   }

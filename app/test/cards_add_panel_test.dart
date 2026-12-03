@@ -115,7 +115,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('tag-input')), '英语');
     await tester.tap(find.byKey(const Key('tag-add')));
     await tester.pumpAndSettle();
-    expect(find.text('英语'), findsOneWidget);
+    // 标签同时出现在折叠面板副标题和标签 Chip 上，所以按 Chip 精确定位
+    expect(find.widgetWithText(Chip, '英语'), findsOneWidget);
+    expect(find.text('英语'), findsNWidgets(2));
 
     await selectTemplate(tester, '问答题');
     await tester.tap(find.byKey(const Key('add-card-button')));
