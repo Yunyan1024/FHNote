@@ -84,10 +84,10 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: accent ? colors.accent.withOpacity(0.16) : colors.elev,
+        color: accent ? colors.accent.withValues(alpha: 0.16) : colors.elev,
         borderRadius: BorderRadius.circular(99),
         border: Border.all(
-          color: accent ? colors.accent.withOpacity(0.5) : colors.border,
+          color: accent ? colors.accent.withValues(alpha: 0.5) : colors.border,
         ),
       ),
       child: Text(

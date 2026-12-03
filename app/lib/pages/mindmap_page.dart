@@ -98,10 +98,10 @@ class _ModeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       decoration: BoxDecoration(
-        color: selected ? colors.accent.withOpacity(0.16) : colors.elev,
+        color: selected ? colors.accent.withValues(alpha: 0.16) : colors.elev,
         borderRadius: BorderRadius.circular(99),
         border: Border.all(
-          color: selected ? colors.accent.withOpacity(0.5) : colors.border,
+          color: selected ? colors.accent.withValues(alpha: 0.5) : colors.border,
         ),
       ),
       child: Text(
