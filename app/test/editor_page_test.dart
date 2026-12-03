@@ -67,7 +67,8 @@ void main() {
     await tester.tap(find.text('加粗'));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView).last, const Offset(0, 600));
+    // 点模态屏障关闭底部面板
+    await tester.tapAt(const Offset(400, 40));
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.format_bold), findsNothing);
