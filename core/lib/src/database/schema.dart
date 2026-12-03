@@ -66,10 +66,17 @@ class Column {
 }
 
 /// 视图类型。
-enum ViewType { table, board }
+enum ViewType { table, board, gallery }
 
 /// 视图类型解析。
-ViewType viewTypeFromString(String s) => s == 'board' ? ViewType.board : ViewType.table;
+ViewType viewTypeFromString(String s) {
+  if (s == 'board') return ViewType.board;
+  if (s == 'gallery') return ViewType.gallery;
+  return ViewType.table;
+}
+
+/// 把视图类型转为字符串。
+String viewTypeToString(ViewType t) => t.name;
 
 /// 一个视图。
 class View {
@@ -83,7 +90,7 @@ class View {
 
   Map<String, dynamic> toJson() => {
         'name': name,
-        'type': type == ViewType.board ? 'board' : 'table',
+        'type': viewTypeToString(type),
         if (groupBy != null) 'groupBy': groupBy,
       };
 
@@ -359,6 +366,26 @@ List<DatabaseRow> sortRows(
     return ascending ? cmp : -cmp;
   });
   return sorted;
+}
+
+/// 按某列过滤行。
+///
+/// [value] 为 null 或空字符串时，返回该列为空（null / 空串）的行；
+/// 否则返回该列值字符串等于 [value] 的行。
+List<DatabaseRow> filterRows(
+  List<DatabaseRow> rows,
+  Column column,
+  String? value,
+) {
+  if (value == null || value.isEmpty) {
+    return rows.where((r) {
+      final v = r.values[column.name];
+      return v == null || v.toString().isEmpty;
+    }).toList();
+  }
+  return rows
+      .where((r) => r.values[column.name]?.toString() == value)
+      .toList();
 }
 
 int _compareValues(dynamic a, dynamic b, ColumnType type) {
