@@ -141,6 +141,9 @@ class _LiveImageState extends State<LiveImage> {
 
     return GestureDetector(
       key: const Key('live-image'),
+      // 图片本身可能不吸手势（空的占位 / 透明区域），这里整块接管，
+      // 保证长按一定生效。
+      behavior: HitTestBehavior.opaque,
       onLongPressStart: (_) => _start(),
       onLongPressEnd: (_) => _stop(),
       onLongPressCancel: _stop,

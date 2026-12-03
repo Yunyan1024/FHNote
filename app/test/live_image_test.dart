@@ -164,13 +164,10 @@ void main() {
 
     await tester.pumpWidget(
       host(
-        SingleChildScrollView(
-          child: EditorPreview(
-            state: state,
-            markdown:
-                '![](Attachments/live.jpg)\n\n![](Attachments/plain.jpg)\n',
-            liveVideos: const {'Attachments/live.jpg': 'Attachments/live.mp4'},
-          ),
+        EditorPreview(
+          state: state,
+          markdown: '![](Attachments/live.jpg)\n\n![](Attachments/plain.jpg)\n',
+          liveVideos: const {'Attachments/live.jpg': 'Attachments/live.mp4'},
         ),
       ),
     );
