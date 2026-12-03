@@ -46,6 +46,7 @@ void main() {
             state: state,
             markdown: markdown,
             mediaWidths: widths,
+            showResizeHandle: showResizeHandle,
             onOpenVideo: onOpenVideo,
             onMediaLongPress: onMediaLongPress,
           ),
@@ -101,10 +102,15 @@ void main() {
       findsOneWidget,
     );
 
-    final sized = tester.widget<FractionallySizedBox>(
-      find.byType(FractionallySizedBox),
-    );
-    expect(sized.widthFactor, 0.5);
+    final block = tester.widget<MediaBlock>(find.byType(MediaBlock));
+    expect(block.widthFactor, 0.5);
+
+    // 宽度实际生效：占预览宽度的一半
+    final previewWidth = tester.getSize(find.byType(EditorPreview)).width;
+    final imgWidth = tester
+        .getSize(find.byKey(const Key('media-image-Attachments/a.png')))
+        .width;
+    expect(imgWidth, closeTo((previewWidth - 32) / 2, 2));
 
     final img = tester.widget<Image>(
       find.byKey(const Key('media-image-Attachments/a.png')),
@@ -114,10 +120,8 @@ void main() {
 
   testWidgets('没有侧车宽度时铺满（1.0）', (tester) async {
     await pumpPreview(tester, '![](Attachments/a.png)');
-    final sized = tester.widget<FractionallySizedBox>(
-      find.byType(FractionallySizedBox),
-    );
-    expect(sized.widthFactor, 1.0);
+    final block = tester.widget<MediaBlock>(find.byType(MediaBlock));
+    expect(block.widthFactor, 1.0);
   });
 
   testWidgets('视频块渲染封面 + 文件名，点击回调 url', (tester) async {
