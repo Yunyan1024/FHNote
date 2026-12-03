@@ -135,30 +135,36 @@ class _MediaBlockState extends State<MediaBlock> {
         ? NoteTheme.darkColors
         : NoteTheme.lightColors;
 
-    Widget content = widget.isVideo ? _videoCover(colors) : _image(colors);
-
-    if (widget.isLive) {
-      content = GestureDetector(
-        onLongPressStart: widget.onLivePlay == null
-            ? null
-            : (_) => widget.onLivePlay!(),
-        onLongPressEnd: widget.onLiveStop == null
-            ? null
-            : (_) => widget.onLiveStop!(),
-        child: Stack(
-          children: [
-            content,
-            const Positioned(top: 8, left: 8, child: LiveBadge()),
-          ],
-        ),
-      );
-    }
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.of(context).size.width;
+        final blockWidth = (maxWidth * _factor)
+            .clamp(24.0, maxWidth)
+            .toDouble();
+
+        Widget content = widget.isVideo
+            ? _videoCover(colors, blockWidth)
+            : _image(colors, blockWidth);
+
+        if (widget.isLive) {
+          content = GestureDetector(
+            onLongPressStart: widget.onLivePlay == null
+                ? null
+                : (_) => widget.onLivePlay!(),
+            onLongPressEnd: widget.onLiveStop == null
+                ? null
+                : (_) => widget.onLiveStop!(),
+            child: Stack(
+              children: [
+                content,
+                const Positioned(top: 8, left: 8, child: LiveBadge()),
+              ],
+            ),
+          );
+        }
+
         return GestureDetector(
           onTap: widget.onTap,
           onLongPressStart: widget.onLongPressStart == null
@@ -166,7 +172,7 @@ class _MediaBlockState extends State<MediaBlock> {
               : (details) => widget.onLongPressStart!(details.globalPosition),
           child: SizedBox(
             key: _boxKey,
-            width: (maxWidth * _factor).clamp(24.0, maxWidth).toDouble(),
+            width: blockWidth,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -222,12 +228,13 @@ class _MediaBlockState extends State<MediaBlock> {
     );
   }
 
-  Widget _image(NoteColors colors) {
+  /// [width] 显式指定图片宽度，保证「宽度比例」一定作用到真正的图片上。
+  Widget _image(NoteColors colors, double? width) {
     return Image.file(
       File(widget.absPath),
       key: Key('media-image-${widget.url}'),
       fit: BoxFit.fitWidth,
-      width: double.infinity,
+      width: width ?? double.infinity,
       errorBuilder: (context, error, stack) =>
           _fallback(colors, Icons.broken_image_outlined),
       frameBuilder: (context, child, frame, wasSync) {
@@ -237,46 +244,49 @@ class _MediaBlockState extends State<MediaBlock> {
     );
   }
 
-  Widget _videoCover(NoteColors colors) {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Container(
-        key: Key('media-video-${widget.url}'),
-        color: colors.side,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      shape: BoxShape.circle,
+  Widget _videoCover(NoteColors colors, double width) {
+    return SizedBox(
+      width: width,
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Container(
+          key: Key('media-video-${widget.url}'),
+          color: colors.side,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.play_arrow,
+                        color: Colors.white,
+                        size: 30,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.play_arrow,
-                      color: Colors.white,
-                      size: 30,
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        widget.url.split('/').last,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: colors.text3),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      widget.url.split('/').last,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: colors.text3),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
