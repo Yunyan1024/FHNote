@@ -7,11 +7,12 @@ import 'package:notecode_app/pages/cards_page.dart';
 
 void main() {
   testWidgets('新建卡组：点 + 输入名字后出现在列表', (tester) async {
-    final dir = await Directory.systemTemp.createTemp('notecode_deck_test');
-    addTearDown(() => dir.delete(recursive: true));
-
-    final state = AppState(rootOverride: dir.path);
-    await state.init();
+    late AppState state;
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('notecode_deck_test');
+      state = AppState(rootOverride: dir.path);
+      await state.init();
+    });
 
     await tester.pumpWidget(MaterialApp(home: CardsPage(state: state)));
     await tester.pumpAndSettle();
@@ -28,17 +29,22 @@ void main() {
     await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();
 
+    // createDeck 内含文件持久化（真实 IO），用 runAsync 等它完成
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+
     // 卡组出现在列表，且计数为 0
     expect(find.text('英语'), findsOneWidget);
     expect(find.textContaining('新 0'), findsOneWidget);
   });
 
   testWidgets('新建卡组：取消不产生卡组', (tester) async {
-    final dir = await Directory.systemTemp.createTemp('notecode_deck_test2');
-    addTearDown(() => dir.delete(recursive: true));
-
-    final state = AppState(rootOverride: dir.path);
-    await state.init();
+    late AppState state;
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('notecode_deck_test2');
+      state = AppState(rootOverride: dir.path);
+      await state.init();
+    });
 
     await tester.pumpWidget(MaterialApp(home: CardsPage(state: state)));
     await tester.pumpAndSettle();

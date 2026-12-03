@@ -210,4 +210,18 @@ class AppState extends ChangeNotifier {
             : 'system';
     await writePrefs(prefs);
   }
+
+  // ── 工具栏配置 ─────────────────────────────
+  Future<Set<String>> loadHiddenToolbarKeys() async {
+    final prefs = await readPrefs();
+    final list =
+        (prefs['toolbarHidden'] as List?)?.cast<String>() ?? const <String>[];
+    return list.toSet();
+  }
+
+  Future<void> saveHiddenToolbarKeys(Set<String> keys) async {
+    final prefs = await readPrefs();
+    prefs['toolbarHidden'] = keys.toList();
+    await writePrefs(prefs);
+  }
 }
