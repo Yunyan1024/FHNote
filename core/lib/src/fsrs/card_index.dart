@@ -205,12 +205,16 @@ class DeckStats {
 
 /// 卡片索引：管理所有卡片与绑定关系。
 class CardIndex {
-  CardIndex({List<CardInfo>? cards, List<CardBinding>? bindings})
+  CardIndex({List<CardInfo>? cards, List<CardBinding>? bindings, List<String>? decks})
       : cards = cards ?? [],
-        bindings = bindings ?? [];
+        bindings = bindings ?? [],
+        decks = decks ?? [];
 
   final List<CardInfo> cards;
   final List<CardBinding> bindings;
+
+  /// 空卡组登记表（用于支持「新建卡组」；卡组名也可由卡片反推）。
+  final List<String> decks;
 
   /// 添加一张卡。
   void addCard(CardInfo card) => cards.add(card);
@@ -241,10 +245,23 @@ class CardIndex {
     return result;
   }
 
-  /// 所有卡组名（去重，按名称排序）。
+  /// 所有卡组名（登记表 ∪ 卡片反推，去重，按名称排序）。
   List<String> deckNames() {
-    final names = cards.map((c) => c.deck).toSet().toList()..sort();
-    return names;
+    final names = <String>{...decks, ...cards.map((c) => c.deck)};
+    return names.toList()..sort();
+  }
+
+  /// 新建一个空卡组（仅登记，不建卡）。空名或重名返回 false。
+  bool addDeck(String name) {
+    if (name.trim().isEmpty) return false;
+    if (decks.contains(name) || cards.any((c) => c.deck == name)) return false;
+    decks.add(name);
+    return true;
+  }
+
+  /// 删除卡组登记（不删除组内卡片；组内卡片仍会通过反推显示该组名）。
+  void removeDeck(String name) {
+    decks.remove(name);
   }
 
   /// 某卡组的统计（新 / 学习 / 复习）。
@@ -317,6 +334,7 @@ class CardIndex {
   Map<String, dynamic> toJson() => {
         'cards': cards.map((c) => c.toJson()).toList(),
         'bindings': bindings.map((b) => b.toJson()).toList(),
+        'decks': decks,
       };
 
   /// 从 cards.json 结构解析。
@@ -329,7 +347,8 @@ class CardIndex {
             ?.map((e) => CardBinding.fromJson(e as Map<String, dynamic>))
             .toList() ??
         [];
-    return CardIndex(cards: cards, bindings: bindings);
+    final decks = (json['decks'] as List?)?.cast<String>() ?? const [];
+    return CardIndex(cards: cards, bindings: bindings, decks: decks);
   }
 
   /// 序列化为 JSON 字符串。

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
+import '../util.dart';
 import 'review_page.dart';
 
 /// 闪卡页 —— 卡组列表（对齐 Anki 的卡组首页）。
@@ -15,6 +16,23 @@ class CardsPage extends StatefulWidget {
 }
 
 class _CardsPageState extends State<CardsPage> {
+  Future<void> _createDeck() async {
+    final name = await promptText(context, title: '新建卡组', hint: '卡组名称');
+    if (name == null) return; // 取消
+    if (name.isEmpty) {
+      toast(context, '卡组名称不能为空');
+      return;
+    }
+    final ok = await widget.state.createDeck(name);
+    if (!mounted) return;
+    if (ok) {
+      setState(() {});
+      toast(context, '已创建卡组「$name」');
+    } else {
+      toast(context, '卡组「$name」已存在');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
@@ -23,7 +41,16 @@ class _CardsPageState extends State<CardsPage> {
     final decks = widget.state.cardIndex.deckNames();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('闪卡')),
+      appBar: AppBar(
+        title: const Text('闪卡'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: '新建卡组',
+            onPressed: _createDeck,
+          ),
+        ],
+      ),
       body: decks.isEmpty
           ? Center(
               child: Padding(

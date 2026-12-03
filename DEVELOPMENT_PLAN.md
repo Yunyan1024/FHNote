@@ -1,258 +1,232 @@
-# NoteCode 开发计划（可直接执行）
+# NoteCode 开发计划（v1.1）
 
-> 依据：PRD.md v1.0　·　日期：2026-12-04　·　状态：待执行
-> 目标：第一版可安装到 iQOO 15 的 Android APK
-
----
-
-## 0. 总体策略
-
-采用**里程碑式交付**，每个里程碑结束都有「可运行 + 可验收」的产物，逐步叠加功能，避免一次性大爆炸。
-
-```
-M0 环境验证与骨架  →  M1 笔记核心  →  M2 多维表格  →  M3 闪卡 FSRS
-     →  M4 思维导图  →  M5 S3 备份  →  M6 打磨与发布
-```
-
-**两条铁律（来自 PRD）：**
-1. 数据永远是纯 Markdown + 配套小文件，任何功能不得把正文写进私有数据库。
-2. 核心逻辑（`core/`）与 UI（`app/`）分离，为桌面版预留。
+> 依据：PRD.md v1.1（2026-12-04 已确认）
+> 状态：可直接执行 · 每阶段产出可安装 APK，可随时中断/续做
 
 ---
 
-## 1. 技术选型
+## 0. 现状基线（已完成，不再重做）
 
-| 类别 | 选型 | 说明 |
-|------|------|------|
-| SDK | Flutter stable（3.x）、Dart 3 | 一套代码出 Android + 未来桌面 |
-| 状态管理 | Riverpod 2.x | 与 UI 解耦，便于单元测试核心逻辑 |
-| 路由 | go_router | 利于未来桌面端窗口/面板化 |
-| Markdown 渲染 | markdown + flutter_markdown | 预览用 |
-| Frontmatter | yaml | 解析 md 头部属性 |
-| 路径/文件 | path、path_provider、file_picker（SAF） | 公开目录访问 |
-| 拖拽排序 | ReorderableListView（内置） | 文件树、表格行 |
-| 双向滚动表格 | two_dimensional_scrollables | 多维表格 |
-| S3/OSS | minio（Dart，S3 兼容协议） | OSS 兼容 S3 API，配 endpoint |
-| 时间 | intl | 日期/调度 |
-| 测试 | flutter_test + 纯 Dart 单元测试 | FSRS 必须配测试 |
+| 模块 | 状态 |
+|------|------|
+| `core/`（纯 Dart 核心包 notecode_core） | ✅ 132 项测试通过：笔记/frontmatter、Markdown 解析（双向链接/标签/高亮/代码/引用/待办）、文件树 Workspace、多维表格 schema、FSRS-5、卡片索引、思维导图大纲模型、备份（CloudStorage 抽象） |
+| `app/` UI 层 | ✅ v0.2.0 已接 core：文档树真实读写、编辑器读写+高亮制卡、卡组列表+FSRS 复习、多维表格（建表/加行/改标题与单选）、导图（大纲文本编辑+制卡）、设置（主题/OSS 备份恢复） |
+| CI | ✅ GitHub Actions 每次 push 自动打包 APK，固定下载链接 |
 
-**关键风险点（后文详述）：** Markdown 所见即所得编辑器、FSRS 移植、Android 公开目录权限（SAF）、本机构建环境。
+**说明**：本计划只覆盖 PRD v1.1 新增/变更的部分，不重复已完成的。
 
 ---
 
-## 2. 架构与目录结构
+## 1. 阶段总览（按依赖排序）
 
-```
-NoteCode/
-├── PRD.md
-├── DEVELOPMENT_PLAN.md
-├── preview/                    # UI 原型（已存在，作为视觉基准）
-├── pubspec.yaml
-├── lib/
-│   ├── main.dart
-│   ├── core/                   # ★ 核心逻辑：无 Flutter UI 依赖，可复用到桌面
-│   │   ├── fsrs/               #   FSRS-5 调度算法（纯 Dart + 测试）
-│   │   ├── markdown/           #   Markdown 解析 + 扩展语法（挖空/制卡标记）
-│   │   ├── models/             #   数据模型（Note/Card/Database/...）
-│   │   ├── storage/            #   工作区文件读写、路径管理
-│   │   ├── database/           #   多维表格模型（列/行/视图/排序）
-│   │   └── sync/               #   备份/同步抽象（第一版只做备份）
-│   ├── services/
-│   │   └── oss/                #   阿里云 OSS（S3 兼容客户端封装）
-│   └── app/                    # ★ UI 层
-│       ├── theme/              #   Obsidian 主题（深/浅色、色值来自 PRD）
-│       ├── pages/
-│       │   ├── docs/           #   文件树主页
-│       │   ├── editor/         #   笔记编辑
-│       │   ├── database/       #   多维表格
-│       │   ├── cards/          #   闪卡（卡组列表）
-│       │   ├── review/         #   复习
-│       │   ├── mindmap/        #   思维导图
-│       │   └── settings/       #   设置
-│       └── widgets/            #   通用组件
-└── test/
-    ├── core/fsrs/              # FSRS 算法测试（重点）
-    └── core/markdown/          # 扩展语法解析测试
-```
+| 阶段 | 内容 | 工作量 | 依赖 |
+|------|------|--------|------|
+| P1 | 闪卡「新建卡组」 | S | 无 |
+| P2 | 笔记编辑器工具栏（悬浮+自定义） | M | 无 |
+| P3 | 自定义本地存储文件夹 | M | 无 |
+| P4 | 多维表格增强（画廊/筛选/排序/类型） | M | 无 |
+| P5 | 设置 → 更新记录 | S | 无 |
+| P6 | 思维导图自由画布（无边记式） | L | 无 |
+| P7 | 回归 + 打包交付 | S | P1–P6 |
+
+> 阶段间相互独立，可并行推进；建议先做 S 级（P1、P5）快速见效，再攻 L 级（P6）。
 
 ---
 
-## 3. 数据模型（文件格式定义，实施前最终敲定）
+## 2. 阶段详细任务
 
-### 3.1 工作区目录结构（用户可选公开目录，如 `Documents/NoteCode`）
-```
-NoteCode/
-├── .notecode/                  # 配套元数据（不污染 Markdown）
-│   ├── config.json             # 工作区配置
-│   ├── cards.json              # 卡片索引（含 FSRS 状态）
-│   └── views.json              # 多维表格视图配置
-├── Notes/                      # 普通笔记
-│   └── 学习笔记/Flutter状态管理.md
-├── Databases/                  # 多维表格
-│   └── 读书清单/
-│       ├── _schema.md          # 列定义（frontmatter）
-│       └── 设计中的设计.md      # 每行 = 一个 md（frontmatter 存列值）
-└── Mindmaps/
-    └── 产品知识.md
-```
+### P1 闪卡「新建卡组」（S）
 
-### 3.2 Markdown 扩展语法（提案，实施前定稿）
-- **挖空（cloze）**：`==被挖空的文字==`（复用 Obsidian 高亮语法，预览渲染为遮挡块）。
-- **问答卡（basic）**：段落级标记，通过 `cards.json` 记录「来源笔记 + 锚点 + 正/背面」；卡内容仍写在正文，改正文即改卡。
-- 卡片状态（FSRS 进度、卡型、绑定关系）只存 `cards.json`，不写入 md。
+**核心模型改动**：`CardIndex` 目前卡组名由卡片反推（`deckNames()` 遍历 cards），空卡组无法存在。需引入**卡组登记表**。
 
-### 3.3 cards.json 结构（草案）
-```json
-{ "cards": [ {
-  "id": "uuid", "type": "basic|cloze|mindmap", "deck": "卡组名",
-  "source": "Notes/xxx.md", "anchor": "段落锚点或挖空序号",
-  "fsrs": { "state": "new|learning|review", "due": "ISO时间",
-            "stability": 0, "difficulty": 0, "reps": 0, "lapses": 0 },
-  "bindings": [ { "type": "group|link|merge", "cardIds": ["..."] } ]
-} ] }
-```
+**任务清单**：
+1. `core/lib/src/fsrs/card_index.dart`
+   - 新增字段 `List<String> decks`（卡组名登记表，去重）。
+   - `toJson()/fromJson()` 增加 `decks` 字段（兼容旧数据：缺省为空表）。
+   - 新增 `addDeck(String name)`（重名返回 false/抛错）、`removeDeck(String name)`。
+   - `deckNames()` 改为「登记表 ∪ 卡片反推」的并集，保证旧数据仍能显示。
+   - `deckStats(deck)` 对空卡组返回全 0。
+2. `core/lib/src/fsrs/card_service.dart`
+   - 新增 `addDeck(String name)` / `deckNames()` 透传（或直接经 index）。
+3. `core/test/fsrs/card_index_test.dart`（或新增 `deck_test.dart`）
+   - 新增用例：建空卡组→deckNames 含它且 stats=0；重名报错；删除卡组；旧 cards.json 无 decks 字段仍正常读。
+4. `app/lib/app_state.dart`
+   - 新增 `createDeck(String name)`（调 cardService，持久化 `persistCards()`）。
+5. `app/lib/pages/cards_page.dart`
+   - AppBar 加「＋ 新建卡组」按钮 → `promptText` 输入名 → `createDeck` → 刷新列表 → `toast`。
+   - 空卡组卡片显示「新 0 · 学 0 · 复 0」。
 
-### 3.4 多维表格 schema（`_schema.md` frontmatter）
-```yaml
----
-type: database
-columns:
-  - { name: 书名, type: title }
-  - { name: 状态, type: select, options: [在读, 已读, 想读] }
-  - { name: 评分, type: number }
-views:
-  - { name: 表格, type: table }
-  - { name: 看板, type: board, groupBy: 状态 }
----
-```
+**验收**：闪卡页点 ＋ 建卡组，列表立即出现（0 张）；重名有提示；笔记制卡时下拉能选到该卡组；重启 App 卡组仍在（持久化）。
 
 ---
 
-## 4. 里程碑与任务拆解
+### P2 笔记编辑器工具栏（M）
 
-> 工时按单人、有 Flutter 经验估算，供参考。
+**交互**：编辑器底部悬浮一横条（可左右滑），按钮 = 撤销/重做/小标题/加粗/倾斜/删除线/高亮/行内代码/引用块/插入链接/无序列表/有序列表/待办切换/缩进/取消缩进/分割线；末尾 ⚙ 二级菜单勾选显隐。图标统一灰调。
 
-### M0 — 环境验证与项目骨架（约 2–3 天）
+**任务清单**：
+1. `app/lib/pages/editor_page.dart`
+   - 底部加 `SingleChildScrollView(horizontal)` 工具条，按钮项为 `TextEditingController` 光标处的 Markdown 插入/包裹：
+     - 加粗 `**选中**`、倾斜 `*…*`、删除线 `~~…~~`、高亮 `==…==`、行内代码 `` `…` ``、引用块行首 `> `、链接 `[text](url)`、无序 `- `、有序 `1. `、待办 `- [ ] `、缩进（行首加 `\t`/两个空格）、取消缩进、分割线 `\n---\n`、小标题 `## `。
+   - 选中文字处理：若 `TextSelection` 有选区则包裹选区，否则插光标处。
+   - 撤销/重做：用 Flutter 内置 `UndoHistory`（`UndoHistoryController` 包住 TextField）或维护文本快照栈（工具栏每次操作压栈 + 输入防抖压栈）。
+   - 末尾 ⚙ → 弹出 `showModalBottomSheet`，每项一个 `SwitchListTile`，勾选决定按钮显隐。
+2. `app/lib/app_state.dart`
+   - 新增 `Future<List<String>> loadToolbarConfig()` / `saveToolbarConfig(...)`，存 `.notecode/prefs.json` 的 `toolbar` 键（隐藏按钮的 key 列表）。
+3. `app/lib/util.dart`
+   - 新增 `insertMarkdown(TextEditingController, {before, after, linePrefix, block})` 通用插入函数（减少重复）。
+4. 图标统一灰调：工具条按钮颜色用 `NoteColors.text2`，不用彩色 emoji/黄色。
 
-**目标**：跑通「能构建 APK」的完整链路 + 空壳 App 可装到 iQOO 15。
-
-- [ ] **0.1 环境可行性验证**（最高优先，阻塞项）
-  - 验证本机 proot Ubuntu 能否安装 Flutter SDK + Android SDK + JDK 17（arm64）。
-  - 若本机构建不可行，切换到「电脑构建 APK → 传到手机安装」路径，并固定该流程。
-- [ ] **0.2 初始化项目**：`flutter create`，配好包名、Android 权限声明。
-- [ ] **0.3 主题骨架**：把 PRD 的 Obsidian 深/浅色值落到 `theme/`，顶部标题栏 + 底部三 Tab 空壳。
-- [ ] **0.4 空壳验收**：构建 debug APK，安装到 iQOO 15，三 Tab 可切换。
-
-**验收**：真机可运行、可切 Tab、深/浅主题可切。
-
----
-
-### M1 — 笔记核心（约 5–7 天）
-
-**目标**：文件树主页 + Markdown 笔记读写，这是全 App 地基。
-
-- [ ] **1.1 工作区与目录**：选择/初始化公开目录（SAF 授权），`storage/` 层封装读/写/遍历。
-- [ ] **1.2 文件树主页**：读取目录渲染文件树（文件夹展开/折叠、类型图标、数量标签）。
-- [ ] **1.3 Markdown 编辑**：笔记打开、标题编辑、正文编辑、自动保存（防抖）。
-- [ ] **1.4 Live Preview**：渲染 `[[双向链接]]`、`#标签`、`==高亮==`、引用块、代码块、待办、frontmatter。
-- [ ] **1.5 源码/预览切换**：编辑模式与渲染模式切换。
-- [ ] **1.6 新建/重命名/删除**：笔记与文件夹的增删改（删除需二次确认）。
-
-**验收**：能建目录结构、写笔记、预览渲染正确、重启后数据不丢。
-
-**技术要点/风险：**
-- Android 11+ 公开目录访问必须走 SAF（`ACTION_OPEN_DOCUMENT_TREE` 持久授权），这是「电脑能直读」的关键，M1 先打通。
-- 所见即所得编辑器若太重，M1 先做「源码编辑 + 预览」，WYSIWYG 作为后续优化（见 §5 风险 2）。
+**验收**：每个按钮能在光标处/选区插入正确 Markdown；⚙ 里关掉某按钮 → 工具条即时消失；重启后配置保留；工具条可横向滑动；图标统一灰调。
 
 ---
 
-### M2 — 多维表格（约 5–7 天）
+### P3 自定义本地存储文件夹（M）
 
-**目标**：Notion 式表格 + 看板，行拖动排序。
+**关键技术决策**：采用「所有文件访问」权限（`MANAGE_EXTERNAL_STORAGE`）+ **自研目录浏览器**（用 `dart:io` `Directory.list()`，不引入第三方选择器插件，规避无法本机验证插件的问题）。
 
-- [ ] **2.1 表格模型**：解析 `_schema.md`，列类型（标题/文本/数字/单选/多选/勾选/日期）。
-- [ ] **2.2 表格视图**：双向滚动表格，列头、行、拖动把手。
-- [ ] **2.3 行拖动排序**：ReorderableListView，保存顺序。
-- [ ] **2.4 单元格就地编辑**：不同类型对应不同编辑控件（单选弹菜单、日期弹选择器、勾选切换）。
-- [ ] **2.5 列管理**：新增列、改类型、重命名、排序、隐藏。
-- [ ] **2.6 看板视图**：按单选列分组，卡片跨列拖动。
-- [ ] **2.7 行↔笔记**：点行打开整行笔记，行属性写回 frontmatter。
+**任务清单**：
+1. `app/android` 平台（CI 生成后 sed 注入）
+   - 在 `.github/workflows/build.yml` 的 manifest 注入步骤里，追加：
+     `<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>`
+2. `app/lib/pages/folder_picker_page.dart`（新增）
+   - 目录浏览器：从 `/sdcard` 起，`Directory.list()` 列出子目录；点进子目录、返回上级；顶部显示当前路径 + 「选这里」按钮；支持手动输入路径。
+3. `app/lib/pages/settings_page.dart`
+   - 「存储」组加「存储位置」项 → 显示当前 `state.ws.rootPath` → 点击进 `FolderPickerPage`。
+4. `app/lib/app_state.dart`
+   - 新增 `Future<void> relocateWorkspace(String newRoot)`：校验可写 → 在 `newRoot` 建 `Notes/Databases/Mindmaps/.notecode` → 切换 `workspace` 实例 + 重载 `cardIndex` → `notifyListeners`。
+   - 新增权限判断（用 `dart:io` 试探写 `newRoot/.notecode/.probe`，失败则提示去系统开「所有文件访问」）。
+   - 持久化当前 root 到 `.notecode/prefs.json` 或一个固定位置（注意：root 变了 prefs 位置也变，需处理——见风险 R2）。
+5. 首次进入 App 或首次改路径时，弹提示「请到 设置→应用→NoteCode→所有文件访问 开启」。
 
-**验收**：表格可增删列/行、拖动排序、单元格编辑、看板分组拖动。
-
----
-
-### M3 — 闪卡 + FSRS（约 6–8 天，工作量最大）
-
-**目标**：卡组列表 + 完整复习循环，算法正确。
-
-- [ ] **3.1 FSRS-5 移植**：纯 Dart 实现（调度、可提取性、稳定性递推），配官方参考用例做单元测试。
-- [ ] **3.2 卡片数据层**：`cards.json` 读写、卡组聚合、新/学/复计数。
-- [ ] **3.3 笔记制卡**：选中文字 → 气泡菜单「制作闪卡」→ 选基础卡/挖空卡 → 写入标记 + 索引。
-- [ ] **3.4 制卡标记渲染**：正文里卡片标记高亮（紫虚线）、挖空黄色高亮。
-- [ ] **3.5 闪卡页**：卡组列表（名称 + 三色数字），点卡组进复习。
-- [ ] **3.6 复习循环**：取卡 → 正面 → 显示答案 → 四档评分 → 写回 FSRS 状态 → 下一张。
-- [ ] **3.7 卡片绑定**：卡片库多选 → 组/关联/合并 → 绑定关系可视化 + 解绑。
-
-**验收**：选中制卡成功、复习四档评分后调度日期正确（用测试断言）、绑定三种方式可用。
-
-**技术要点/风险：**
-- FSRS 是核心风险，**必须配单元测试**，对照官方 ts-fsrs / Anki 输出校准。
-- 卡片索引的「锚点」稳定性：笔记被编辑后锚点不能失效，需在 3.3 时设计好锚点方案（段落 ID 而非行号）。
+**验收**：能浏览并选定任意文件夹；选定后新笔记写到新位置（电脑 USB 可直读真实 .md）；未开权限时有明确引导；重启后仍记住所选文件夹。
 
 ---
 
-### M4 — 思维导图（约 4–5 天）
+### P4 多维表格增强（M）
 
-**目标**：幕布式大纲 + 导图视图 + 挖空 + 整图生成闪卡。
+**任务清单**：
+1. `core/lib/src/database/schema.dart`
+   - `ViewType` 增加 `gallery`；`viewTypeFromString` 支持 `'gallery'`。
+   - 新增 `List<DatabaseRow> filterRows(rows, column, predicate)`（或按列值等值过滤 + 空值处理）；`sortRows` 已存在，补 UI 调用。
+2. `app/lib/pages/database_page.dart`
+   - **加列**：表头最右「＋」→ `showModalBottomSheet` 选列类型（单选/多选/日期/文本/数字/勾选）→ 输入列名 → 更新 `_schema.md`（`DatabaseSchema.toFrontmatter()` 写回）。
+   - **加行**：表格最底「＋ 新增行」（去掉顶部独立加行按钮，或保留其一，按 PRD 用表底行）→ 已具备，确认交互位置。
+   - **筛选**：顶部「筛选」入口 → 选列 + 选值 → 过滤行（用 `filterRows`）。
+   - **排序**：顶部「排序」入口 → 选列 + 升/降 → `sortRows`。
+   - **画廊视图**：`ViewType.gallery` 时渲染卡片网格（每行一张卡：标题 + 字段 chip），暂不做封面图。
+   - **单选/多选/日期单元格**：单选/多选点选选项（已部分实现，补多选）；日期用日期选择器 `showDatePicker`。
+3. `core/test/database/schema_test.dart`
+   - 新增：gallery 视图序列化/解析；filterRows 等值过滤/空值处理。
 
-- [ ] **4.1 大纲模式**：缩进列表编辑，回车新建同级、Tab 缩进、Shift+Tab 提升、折叠/展开。
-- [ ] **4.2 导图模式**：中心节点 + 分支连线（CustomPaint 自绘），与大纲同数据互切。
-- [ ] **4.3 节点挖空**：选中节点文字 → 挖空标记 → 遮挡渲染。
-- [ ] **4.4 整图生成闪卡**：一键把整图转成一张卡（挖空变填空），进卡片库走 FSRS。
-
-**验收**：大纲/导图互切、挖空可见、整图成卡可复习。
-
----
-
-### M5 — S3 备份（约 2–3 天）
-
-**目标**：阿里云 OSS 备份 + 恢复。
-
-- [ ] **5.1 OSS 客户端**：minio 封装，配 AccessKey/Bucket/Endpoint。
-- [ ] **5.2 设置页**：凭据输入、测试连接、立即备份、定时备份、恢复。
-- [ ] **5.3 备份执行**：打包工作区目录上传；恢复 = 下载覆盖本地（覆盖前二次确认）。
-- [ ] **5.4 格式预留**：备份结构按「未来可多端同步」组织（带相对路径 + 时间戳）。
-
-**验收**：能备份到 OSS、能恢复、凭据本地保存。
+**验收**：加列可选类型；加行在表底；筛选/排序生效；表格/画廊可切；日期可弹日历选；单选/多选正确。
 
 ---
 
-### M6 — 打磨与发布（约 3–4 天）
+### P5 设置 → 更新记录（S）
 
-- [ ] **6.1 全流程走查**：对照 PRD §8 四条核心流程逐项回归。
-- [ ] **6.2 深/浅色主题补全**、空状态、加载态、错误提示。
-- [ ] **6.3 性能**：大目录、大表格滚动流畅；文件读写防抖。
-- [ ] **6.4 签名打包**：release APK（含签名配置），安装到 iQOO 15 验收。
-- [ ] **6.5 文档**：README（安装、目录说明、备份恢复说明）。
+**任务清单**：
+1. `app/lib/changelog.dart`（新增）：常量 `List<ChangelogEntry>`（版本 + 日期 + 简述数组），从 v0.1.0 到当前版本。
+2. `app/lib/pages/changelog_page.dart`（新增）：按时间倒序列表，每条显示版本/日期/条目。
+3. `app/lib/pages/settings_page.dart`：「关于」组加「更新记录」项（未读时红点）→ 进 `ChangelogPage`。
+4. 未读红点：`prefs.json` 存 `lastSeenVersion`，当前版本 > lastSeen 则显示红点；进过更新记录页后写回。
+5. 每次发版时：更新 `app/pubspec.yaml` 版本号 + 在 `changelog.dart` 顶部插一条新记录。
 
-**验收**：release APK 安装成功，PRD 第一版范围全部可用。
-
----
-
-## 5. 风险与决策点
-
-1. **本机构建环境（M0 阻塞项）**：手机 proot 内能否装 Flutter+Android SDK 未知。→ M0 第一天先验证，不行则电脑构建 + 手机安装，不影响代码本身。
-2. **所见即所得编辑器**：成品级 WYSIWYG 复杂。→ 建议 M1 先用「源码编辑 + 预览」落地，后续再引入编辑器组件；若必须一步到位，需提前调研 appflowy_editor / super_editor 并追加 3–5 天。
-3. **FSRS 正确性**：必须移植官方算法并配测试，不手写近似公式。
-4. **卡片锚点失效**：笔记编辑后卡片指向不能断，需用段落 ID 方案。
-5. **SAF 目录权限**：Android 公开目录读写是地基，M1 必须打通，否则「电脑直读」不成立。
-6. **开放问题（PRD §11）**：评分档位、新建入口、多媒体卡片——不阻塞，按默认先做，实现时再定。
+**验收**：设置页出现「更新记录」；有未读时红点；点开是倒序公告；看过后红点消失。
 
 ---
 
-## 6. 建议执行顺序与验收节奏
+### P6 思维导图自由画布（L，最大）
 
-按 M0 → M6 顺序执行；每个里程碑结束时在真机验收并更新本文档对应勾选项。建议以 **M1 笔记核心** 和 **M3 闪卡 FSRS** 为两个关键节点，优先保证质量，其余可适度并行（M4 思维导图可与 M5 备份并行）。
+**交互**（PRD 5.6）：无限画布双指缩放/单指平移；气泡可拖、点选编辑；选中气泡浮出文字工具栏；右下角 🎨 样式（颜色/形状二级菜单）+ 大纲⇄画布切换；平滑连线不被裁剪；默认有骨架。
 
-**下一步**：从 M0.1「环境可行性验证」开始。
+**关键技术决策**：
+- 画布：Flutter `InteractiveViewer`（内置缩放/平移），内部 `Stack` + `Positioned` 放气泡。
+- 连线：`CustomPainter` 画平滑贝塞尔，随气泡位置实时重绘。
+- 位置持久化：节点坐标存配套文件 `.notecode/mindmaps/<name>.json`（保持 Markdown 纯净，符合「配套小文件」原则）；Markdown 正文仍存大纲文本（`- ` 缩进），供大纲模式用。
+
+**任务清单（拆 4 个子步骤）**：
+1. **P6a 数据模型**（core）
+   - `core/lib/src/models/mindmap.dart`：`MindNode` 增加 `double x, y`（可选，缺省 0）；`MindMap` 增加 `Map<String,(double,double)> positions` 或节点内联坐标；`toJson/fromJson` 供侧车文件存取；兼容旧大纲文本（无坐标→自动布局兜底）。
+   - 新增 `core/test/models/mindmap_test.dart`：坐标序列化/解析/兜底。
+2. **P6b 画布与气泡**（app）
+   - `app/lib/pages/mindmap_page.dart` 重写：`InteractiveViewer` + `Stack`，气泡 = `Positioned(left:x,top:y)` 的可编辑小部件（`GestureDetector` 拖动 + `TextField`/`EditableText` 点选编辑）。
+   - 双指缩放/单指平移由 `InteractiveViewer` 提供；单指拖动气泡用 `GestureDetector.onPanUpdate` 更新 x/y。
+3. **P6c 连线 + 样式菜单 + 工具栏**
+   - `CustomPainter` 画连线（平滑曲线，坐标直接使用，缩放由 InteractiveViewer 处理，不裁剪）。
+   - 选中气泡 → 顶部/旁浮出文字工具栏（复用 P2 的部分按钮逻辑：加粗/倾斜/删除线/高亮/字号/删除）。
+   - 右下角 🎨 → 二级菜单（气泡颜色色块 + 形状圆角/胶囊/方形），作用于选中气泡或全部。
+   - 右下角「大纲⇄画布」切换圆钮。
+4. **P6d 默认骨架 + 制卡 + 持久化**
+   - 打开导图时若无坐标 → 自动布局生成骨架（左→右树布局，叶子占位、父居中）。
+   - 整图生成闪卡（复用现有 `makeClozeFromMindmap`）。
+   - 拖动/编辑/换色后写入侧车 JSON 持久化。
+
+**验收**：可缩放/平移；气泡可拖、点选改字；选中出工具栏；样式菜单换颜色/形状；连线平滑不裁剪；大纲/画布可切且数据互通；重启后位置/颜色保留；整图制卡正常。
+
+---
+
+### P7 回归 + 打包交付（S）
+
+1. `core`：`dart analyze` 0 error + `dart test` 全绿（含新增用例）。
+2. `app`：push 触发 CI，看 `flutter analyze` 与 `flutter build apk`。
+3. 按 PRD 逐条手测清单（见 §4），有问题回对应阶段修。
+4. 更新 `changelog.dart` + 版本号，发布到固定下载链接。
+
+---
+
+## 3. 关键技术决策汇总
+
+| 决策点 | 选择 | 理由 |
+|--------|------|------|
+| 存储权限 | `MANAGE_EXTERNAL_STORAGE` | 满足「电脑 USB 直读真实 Markdown」 |
+| 文件夹选择 | 自研目录浏览器（dart:io） | 不引入无法本机验证的插件，规避 CI 风险 |
+| 卡组登记 | `CardIndex.decks` 列表持久化 | 兼容旧 cards.json（并集反推） |
+| 导图位置 | 侧车 JSON（`.notecode/mindmaps/<name>.json`） | 保持 Markdown 纯净，符合「配套小文件」原则 |
+| 画布 | Flutter `InteractiveViewer` | 内置缩放/平移，避免自研手势 |
+| 连线 | `CustomPainter` 贝塞尔 | 平滑、随位置实时重绘 |
+| 撤销/重做 | `UndoHistory` / 快照栈 | 内置，无第三方依赖 |
+| 更新记录 | 内置常量 + 版本比对 | 简单可靠，随打包更新 |
+
+---
+
+## 4. 测试与验证策略
+
+- **自动化**：core 全部改动配 `dart test`（本机 `/opt/dart-arm64/dart-sdk/bin/dart test`）。
+- **UI 编译**：本机 arm64 无法出 APK，每次改完 `git push` → GitHub Actions（3–6 分钟）→ 看 `flutter analyze` / `build` 结果，报错即改。
+- **手测清单**（每阶段验收 = 上表验收 + 此清单对应项）：
+  1. 新建笔记→写 `==高亮==`→制卡→复习。
+  2. 工具栏每个按钮插入正确、⚙ 自定义生效。
+  3. 换存储文件夹后新笔记出现在目标目录、电脑可读。
+  4. 建空卡组、制卡选该卡组。
+  5. 多维表加列/加行/筛选/排序/画廊切换。
+  6. 导图缩放/拖气泡/改字/换样式/大纲切换/整图制卡。
+  7. 更新记录红点出现与消除。
+
+---
+
+## 5. 风险与依赖
+
+| # | 风险 | 缓解 |
+|---|------|------|
+| R1 | 本机无法编译验证 Flutter UI | 每次改动只做小步 + 立即 CI 验证；UI 尽量用标准 API |
+| R2 | 切换存储根后 prefs/卡片索引路径跟着变 | 把「当前 workspace root」存到 App 私有固定位置（`getExternalStorageDirectory()` 下的 app 目录），再据此找 prefs；卡片索引随 workspace 走 |
+| R3 | `MANAGE_EXTERNAL_STORAGE` 需用户手动开系统开关 | 首次进入/改路径时给出图文引导 |
+| R4 | `InteractiveViewer` 手势与气泡拖动冲突 | 气泡用 `GestureDetector`（子级优先），空白处平移交给 InteractiveViewer |
+| R5 | 旧数据（app 私有目录）未迁移 | 第一版不自动迁移，PRD 已列「暂缓」；可后续加「导入旧数据」 |
+
+---
+
+## 6. 交付清单
+
+- [ ] `core`：新增/修改用例全部通过，`dart analyze` 无 error
+- [ ] `app`：7 个阶段功能全部实现并通过 CI 编译
+- [ ] 更新 `PRD.md` 若有偏差则同步
+- [ ] `changelog.dart` + `pubspec.yaml` 版本号更新
+- [ ] APK 发布到固定链接，用户可覆盖安装
+- [ ] 本计划勾选完成项
+
+---
+
+> 执行顺序建议：P1 → P2 → P5（快速见效）→ P3 → P4 → P6（攻坚）→ P7。
+> 每完成一个阶段 push 一次出 APK，让用户随时可测。

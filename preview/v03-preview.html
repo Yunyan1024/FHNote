@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NoteCode · 新功能 UI 样品</title>
+<style>
+  :root{--bg:#1e1e1e;--card:#262626;--line:#3c3c3c;--text:#dcdcdc;--text2:#a6a6a6;--text3:#7a7a7a;--accent:#8b5cf6;--accent2:#a78bfa;--good:#4caf7d;--warn:#e0a82e;--bad:#e06c6c}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:#111;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC",sans-serif;color:var(--text);display:flex;justify-content:center}
+  .phone{width:100%;max-width:400px;height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .screen{flex:1;overflow:hidden;display:none;flex-direction:column;position:relative}
+  .screen.on{display:flex}
+
+  .bar{display:flex;align-items:center;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none;background:var(--bg)}
+  .bar .t{flex:1;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .ico{width:34px;height:34px;display:grid;place-items:center;border-radius:6px;color:var(--text2);font-size:18px;cursor:pointer}
+  .bar .ico:active{background:#2f2f2f}
+  .body{flex:1;overflow:auto;padding:14px}
+
+  .tree-row{display:flex;align-items:center;gap:9px;padding:11px 10px;border-radius:7px;cursor:pointer}
+  .tree-row:active{background:#2a2a2a}
+  .tree-row .arr{width:15px;color:var(--text3);font-size:14px}
+  .tree-row .ic{font-size:17px}.tree-row .nm{flex:1;font-size:14.5px}
+  .tree-row .tg{font-size:11px;color:var(--text3)}
+  .tree-row.lv1{padding-left:24px}.tree-row.lv2{padding-left:48px}
+  .tree-row .nm.hi{color:var(--accent2)}
+
+  .toolbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;overflow-x:auto;padding:8px;border-radius:18px;background:rgba(38,38,38,.96);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:6;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  .toolbar::-webkit-scrollbar{display:none}
+  .tb{min-width:40px;height:40px;padding:0 9px;border-radius:9px;background:#1e1e1e;border:1px solid var(--line);color:var(--text2);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;flex:none}
+  .tb:active{background:#2f2f2f}
+  .tb.b{font-weight:700}.tb.i{font-style:italic;font-family:Georgia,serif}.tb.s{text-decoration:line-through}
+  .tb.hl{background:rgba(139,92,246,.24);color:var(--accent2);border-color:var(--accent)}
+  .tb.c{font-family:monospace}
+  .tb.sep{width:1px;min-width:1px;padding:0;background:var(--line);border:none;margin:0 2px}
+  .tb-settings{position:absolute;left:12px;right:12px;bottom:66px;z-index:9;background:#1e1e1e;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 8px 26px rgba(0,0,0,.65);display:none}
+  .tb-settings .tbs-t{font-size:12px;color:var(--text3);margin-bottom:10px}
+  .tb-settings .tbs-list{display:flex;flex-wrap:wrap;gap:8px;max-height:220px;overflow:auto}
+  .tb-settings .tbs-item{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--text2);cursor:pointer;user-select:none}
+  .tb-settings .tbs-item .dot{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--text3);display:grid;place-items:center;font-size:10px;color:transparent}
+  .tb-settings .tbs-item.on .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tb-settings .tbs-item.off{opacity:.42}
+
+  .md{font-size:15px;line-height:1.8;color:var(--text);white-space:pre-wrap}
+  .md h2{font-size:20px;margin:8px 0 4px}.md b{color:#fff}.md del{color:var(--text3)}
+  .md mark{background:rgba(139,92,246,.28);color:var(--accent2);border-radius:3px;padding:0 2px}
+  .md code{font-family:monospace;background:#1b1b1b;border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:13px}
+  .md .q{border-left:3px solid var(--accent);padding:2px 0 2px 10px;color:var(--text2);margin:6px 0}
+  .md a{color:var(--accent2)}
+  .cursor{display:inline-block;width:2px;height:1.2em;background:var(--accent);vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ===== 自由画布（无边记式） ===== */
+  .vp{position:relative;flex:1;overflow:hidden;background:#161616;touch-action:none;background-image:radial-gradient(#242424 1px, transparent 1px);background-size:22px 22px}
+  .cv{position:absolute;left:0;top:0;width:2600px;height:1800px;transform-origin:0 0}
+  .cv svg{position:absolute;left:0;top:0;width:2600px;height:1800px;pointer-events:none;overflow:visible}
+  .bubble{position:absolute;min-width:72px;max-width:220px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:9px 15px;font-size:14px;color:var(--text);cursor:pointer;user-select:none;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.4);white-space:nowrap}
+  .bubble.root{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .bubble:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(139,92,246,.4)}
+  .bubble.sel{outline:2px solid var(--accent);outline-offset:2px}
+  .bubble mark{background:rgba(255,235,59,.35);color:inherit;border-radius:3px;padding:0 2px}
+
+  .fmt-bar{position:absolute;z-index:9;display:none;align-items:center;gap:2px;padding:5px;border-radius:12px;background:rgba(30,30,30,.98);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.6)}
+  .fmt-bar .fb{min-width:30px;height:30px;padding:0 4px;border-radius:7px;display:grid;place-items:center;font-size:14px;color:var(--text2);cursor:pointer;background:transparent;border:none}
+  .fmt-bar .fb:active{background:#2f2f2f}
+  .fmt-bar .fb.b{font-weight:700}.fmt-bar .fb.i{font-style:italic;font-family:Georgia,serif}.fmt-bar .fb.s{text-decoration:line-through}
+  .fmt-bar .fb.hl{color:var(--warn)}
+  .fmt-bar .fb.on{background:var(--accent);color:#fff}
+  .fmt-bar .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+
+  .style-menu{position:absolute;right:16px;bottom:150px;z-index:9;background:#1e1e1e;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 8px 26px rgba(0,0,0,.65);display:none;width:216px}
+  .style-menu .sm-t{font-size:11px;color:var(--text3);margin:8px 0 8px}
+  .style-menu .sm-t:first-child{margin-top:0}
+  .style-menu .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .style-menu .sw{width:30px;height:30px;border-radius:9px;cursor:pointer;border:2px solid transparent}
+  .style-menu .sw.on{border-color:#fff}
+  .style-menu .shapes{display:flex;gap:8px;flex-wrap:wrap}
+  .style-menu .shape{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text2);font-size:12px;cursor:pointer;display:grid;place-items:center}
+  .style-menu .shape.sq{border-radius:4px}.style-menu .shape.pill{border-radius:999px}
+
+  .zoombar{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:6}
+  .zb{width:38px;height:38px;border-radius:10px;background:rgba(38,38,38,.96);border:1px solid var(--line);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:18px}
+
+  .fab-circle{position:absolute;right:16px;bottom:16px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(139,92,246,.5);z-index:7}
+  .fab-circle .big{font-size:20px;line-height:1}
+  .fab-circle .small{font-size:9px;opacity:.9;margin-top:2px}
+  .fab-style{position:absolute;right:16px;bottom:86px;width:56px;height:56px;border-radius:50%;background:var(--card);color:var(--accent2);border:1px solid var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);z-index:7}
+  .fab-style .big{font-size:19px;line-height:1}
+  .fab-style .small{font-size:9px;opacity:.9;margin-top:2px}
+
+  .outline{font-family:monospace;font-size:14px;line-height:2.1}
+  .outline .l{padding-left:12px;color:var(--text)}
+  .outline .lv2{padding-left:36px}.outline .lv3{padding-left:60px}
+  .outline .dot{color:var(--accent);margin-right:6px}
+  .outline mark{background:rgba(139,92,246,.28);color:var(--accent2);border-radius:3px;padding:0 2px}
+
+  /* ===== 多维表格 ===== */
+  .view-tabs{display:flex;gap:8px;margin-bottom:12px}
+  .view-tabs .vt{font-size:13px;padding:6px 14px;border-radius:6px;color:var(--text3);border:1px solid var(--line);cursor:pointer}
+  .view-tabs .vt.on{color:var(--accent2);border-color:var(--accent);background:rgba(139,92,246,.1)}
+  .toolrow{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .chip{font-size:12px;padding:5px 10px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px}
+  .chip.on{color:var(--accent2);border-color:var(--accent)}
+  .tbl-wrap{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th{text-align:left;padding:8px;color:var(--text2);border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap;background:#202020}
+  .tbl th .type{font-size:10px;color:var(--text3);font-weight:400;margin-left:4px}
+  .tbl td{padding:9px 8px;border-bottom:1px solid #2a2a2a;vertical-align:top}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl th.addcol{width:40px;color:var(--accent2);text-align:center;font-size:18px;cursor:pointer}
+  .tbl td.addcol{border-left:1px solid #2a2a2a}
+  .tbl .addrow td{text-align:center;color:var(--accent2);cursor:pointer;padding:11px;border-top:1px dashed var(--line)}
+  .tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:4px;margin:1px 2px}
+  .tag.p{background:rgba(139,92,246,.16);color:var(--accent2)}
+  .tag.g{background:rgba(76,175,125,.16);color:#7fd7a8}
+  .tag.o{background:rgba(224,168,46,.16);color:#ecc25a}
+  .tag.r{background:rgba(224,108,108,.16);color:#ef9292}
+  .date{font-family:monospace;font-size:12px;color:var(--text2)}
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .gcard .cover{height:64px;background:linear-gradient(135deg,#2a2440,#1f1f2e);display:grid;place-items:center;font-size:26px}
+  .gcard .info{padding:10px}
+  .gcard .info .nm{font-size:14px;font-weight:600;margin-bottom:6px}
+  .gcard .info .tg{display:flex;gap:4px;flex-wrap:wrap}
+
+  .foot{height:56px;border-top:1px solid var(--line);display:flex;flex:none;background:#191919}
+  .foot .f{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--text3);font-size:10px}
+  .foot .f.on{color:var(--accent)}.foot .f .i{font-size:20px}
+  .fab{position:absolute;right:18px;bottom:72px;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;font-size:26px;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 12px rgba(139,92,246,.4)}
+  .toolbar{filter:grayscale(1)}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="screen on" id="home">
+    <div class="bar"><div class="t">NoteCode</div><div class="ico">🔍</div></div>
+    <div class="body" style="padding:10px">
+      <div class="tree-row"><div class="arr">▾</div><div class="ic">📁</div><div class="nm">NoteCode</div></div>
+      <div class="tree-row lv1"><div class="arr">▾</div><div class="ic">📁</div><div class="nm">学习笔记</div></div>
+      <div class="tree-row lv2" onclick="show('note')"><div class="arr"></div><div class="ic">📄</div><div class="nm hi">Flutter 状态管理</div></div>
+      <div class="tree-row lv1"><div class="arr">▸</div><div class="ic">📁</div><div class="nm">生活</div></div>
+      <div class="tree-row lv1" onclick="show('table')"><div class="arr"></div><div class="ic">▦</div><div class="nm hi">读书清单</div><div class="tg">表格</div></div>
+      <div class="tree-row lv1" onclick="show('mindmap')"><div class="arr"></div><div class="ic">🧠</div><div class="nm hi">产品知识</div><div class="tg">导图</div></div>
+    </div>
+    <div class="fab" title="新建">＋</div>
+    <div class="foot">
+      <div class="f on"><span class="i">📁</span>文档</div>
+      <div class="f"><span class="i">🃏</span>闪卡</div>
+      <div class="f"><span class="i">⚙️</span>设置</div>
+    </div>
+  </div>
+
+  <div class="screen" id="note">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">Flutter 状态管理</div>
+      <div class="ico" title="制卡">✨</div>
+      <div class="ico" title="保存">✓</div>
+    </div>
+    <div class="body" style="padding-bottom:84px">
+      <div class="md">
+## 状态管理对比
+
+用 <mark>==Provider==</mark> 管理跨组件状态，配合 <b>ChangeNotifier</b> 和 <i>ListenableBuilder</i>。<del>不用 setState 到处传</del>
+
+<code>final state = AppState();</code>
+
+<div class="q">一句话：状态放全局，界面订阅它。</div>
+
+- 无依赖、够轻量
+  - 适合本项目
+
+- [ ] 写状态层
+- [x] 接 UI 层
+
+更多见 <a href="#">Flutter 官方文档</a><span class="cursor"></span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="tb" data-key="undo" title="撤销">↺</div><div class="tb" data-key="redo" title="重做">↻</div>
+      <div class="tb" data-key="h2" title="小标题">H₂</div><div class="tb b" data-key="bold" title="加粗">B</div><div class="tb i" data-key="italic" title="倾斜">I</div>
+      <div class="tb s" data-key="strike" title="删除线">S</div><div class="tb" data-key="highlight" title="高亮"><span style="background:rgba(255,255,255,.16);border-radius:3px;padding:0 4px;line-height:1.3">A</span></div><div class="tb c" data-key="code" title="行内代码">&lt;/&gt;</div>
+      <div class="tb" data-key="quote" title="引用块">❝</div><div class="tb" data-key="link" title="插入链接">🔗</div>
+      <div class="tb" data-key="ul" title="无序列表">•≡</div><div class="tb" data-key="ol" title="有序列表">1≡</div><div class="tb" data-key="todo" title="待办">☑</div>
+      <div class="tb" data-key="indent" title="缩进">⋙</div><div class="tb" data-key="outdent" title="取消缩进">⋘</div><div class="tb" data-key="hr" title="分割线">—</div>
+      <div class="tb" id="tbSettings" title="工具栏设置">⚙</div>
+    </div>
+    <div class="tb-settings" id="tbSettingsMenu">
+      <div class="tbs-t">自定义工具栏（点一下显示 / 隐藏）</div>
+      <div class="tbs-list" id="tbsList"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="mindmap">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">产品知识 · 导图</div>
+      <div class="ico" title="整图制卡">✨</div>
+      <div class="ico" id="addBubbleBtn" title="添加气泡">＋</div>
+    </div>
+
+    <div class="vp" id="vp">
+      <div class="cv" id="cv">
+        <svg id="edges"></svg>
+        <div class="bubble root" id="b1" style="left:80px;top:140px">产品知识</div>
+        <div class="bubble" id="b2" style="left:320px;top:60px">需求分析</div>
+        <div class="bubble" id="b3" style="left:320px;top:170px">产品设计</div>
+        <div class="bubble" id="b4" style="left:320px;top:280px">上线运营</div>
+        <div class="bubble" id="b5" style="left:570px;top:60px">用户访谈</div>
+        <div class="bubble" id="b6" style="left:570px;top:160px">竞品分析</div>
+      </div>
+
+      <div class="fmt-bar" id="fmtBar">
+        <div class="fb b" data-fmt="b" title="加粗">B</div>
+        <div class="fb i" data-fmt="i" title="倾斜">I</div>
+        <div class="fb s" data-fmt="s" title="删除线">S</div>
+        <div class="fb hl" data-fmt="hl" title="高亮">⌬</div>
+        <div class="sep"></div>
+        <div class="fb" data-fmt="a-" title="缩小">A−</div>
+        <div class="fb" data-fmt="a+" title="放大">A＋</div>
+        <div class="sep"></div>
+        <div class="fb" data-fmt="del" title="删除" style="color:var(--bad)">🗑</div>
+      </div>
+    </div>
+
+    <div class="style-menu" id="styleMenu">
+      <div class="sm-t">气泡颜色</div>
+      <div class="swatches" id="colorSwatches">
+        <div class="sw" data-color="#8b5cf6" style="background:#8b5cf6"></div>
+        <div class="sw" data-color="#58a6ff" style="background:#58a6ff"></div>
+        <div class="sw" data-color="#4caf7d" style="background:#4caf7d"></div>
+        <div class="sw" data-color="#e0a82e" style="background:#e0a82e"></div>
+        <div class="sw" data-color="#e06c6c" style="background:#e06c6c"></div>
+        <div class="sw" data-color="#5a5a5a" style="background:#5a5a5a"></div>
+      </div>
+      <div class="sm-t">气泡形状</div>
+      <div class="shapes">
+        <div class="shape" data-radius="15px">圆角</div>
+        <div class="shape pill" data-radius="999px">胶囊</div>
+        <div class="shape sq" data-radius="4px">方形</div>
+      </div>
+    </div>
+
+    <div class="body" id="mm-outline-view" style="display:none">
+      <div class="outline">
+        <div class="l"><span class="dot">•</span>产品知识</div>
+        <div class="l lv2"><span class="dot">•</span>需求分析</div>
+        <div class="l lv3"><span class="dot">•</span><mark>==用户访谈==</mark></div>
+        <div class="l lv3"><span class="dot">•</span>竞品分析</div>
+        <div class="l lv2"><span class="dot">•</span>产品设计</div>
+        <div class="l lv3"><span class="dot">•</span><mark>==原型图==</mark></div>
+        <div class="l lv2"><span class="dot">•</span>上线运营</div>
+      </div>
+    </div>
+
+    <div class="zoombar">
+      <div class="zb" id="zoomIn">＋</div>
+      <div class="zb" id="zoomOut">－</div>
+      <div class="zb" id="zoomFit">⛶</div>
+    </div>
+    <div class="fab-style" id="fabStyle" title="更改样式">
+      <span class="big">🎨</span><span class="small">样式</span>
+    </div>
+    <div class="fab-circle" id="mm-fab" title="切换大纲/画布">
+      <span class="big" id="mm-fab-ico">☰</span><span class="small" id="mm-fab-txt">大纲</span>
+    </div>
+  </div>
+
+  <div class="screen" id="table">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">读书清单</div>
+      <div class="ico">⚙️</div>
+    </div>
+    <div class="body">
+      <div class="view-tabs">
+        <div class="vt on" id="tb-table">表格视图</div>
+        <div class="vt" id="tb-gallery">画廊视图</div>
+      </div>
+      <div class="toolrow">
+        <div class="chip">⇅ 排序：截止日期</div>
+        <div class="chip on">⏳ 筛选：未读完</div>
+      </div>
+      <div id="table-view">
+        <div class="tbl-wrap"><table class="tbl">
+          <tr>
+            <th>名称<span class="type">标题</span></th>
+            <th>状态<span class="type">单选</span></th>
+            <th>标签<span class="type">多选</span></th>
+            <th>截止<span class="type">日期</span></th>
+            <th class="addcol" title="添加列">＋</th>
+          </tr>
+          <tr><td>《金字塔原理》</td><td><span class="tag g">读完</span></td><td><span class="tag p">思维</span><span class="tag o">方法</span></td><td class="date">2026-12-01</td><td class="addcol"></td></tr>
+          <tr><td>《设计中的设计》</td><td><span class="tag o">在读</span></td><td><span class="tag p">设计</span></td><td class="date">2026-12-15</td><td class="addcol"></td></tr>
+          <tr><td>《人类简史》</td><td><span class="tag r">未开始</span></td><td><span class="tag p">历史</span></td><td class="date">2026-12-20</td><td class="addcol"></td></tr>
+          <tr class="addrow"><td colspan="5" title="添加行">＋ 新增行</td></tr>
+        </table></div>
+      </div>
+      <div id="gallery-view" style="display:none">
+        <div class="gallery">
+          <div class="gcard"><div class="cover">📚</div><div class="info"><div class="nm">《金字塔原理》</div><div class="tg"><span class="tag g">读完</span><span class="tag p">思维</span></div></div></div>
+          <div class="gcard"><div class="cover">🎨</div><div class="info"><div class="nm">《设计中的设计》</div><div class="tg"><span class="tag o">在读</span><span class="tag p">设计</span></div></div></div>
+          <div class="gcard"><div class="cover">🌍</div><div class="info"><div class="nm">《人类简史》</div><div class="tg"><span class="tag r">未开始</span><span class="tag p">历史</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function show(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+    document.getElementById(id).classList.add('on');
+    // 导图屏显示后再画线（否则隐藏时气泡尺寸为 0，线会画丢）
+    if(id==='mindmap'){ requestAnimationFrame(()=>updateEdges()); }
+  }
+
+  // ===== 自由画布 =====
+  const vp=document.getElementById('vp');
+  const cv=document.getElementById('cv');
+  const edgesSvg=document.getElementById('edges');
+  const fmtBar=document.getElementById('fmtBar');
+  let scale=1, tx=0, ty=0;
+  let edges=[['b1','b2'],['b1','b3'],['b1','b4'],['b2','b5'],['b2','b6']];
+  let selected=null;
+
+  function applyTransform(){ cv.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`; positionFmtBar(); }
+  function updateEdges(){
+    let h='';
+    for(const [a,b] of edges){
+      const ea=document.getElementById(a), eb=document.getElementById(b);
+      if(!ea||!eb) continue;
+      h+=`<line x1="${ea.offsetLeft+ea.offsetWidth/2}" y1="${ea.offsetTop+ea.offsetHeight/2}" x2="${eb.offsetLeft+eb.offsetWidth/2}" y2="${eb.offsetTop+eb.offsetHeight/2}" stroke="#6b6b6b" stroke-width="2"/>`;
+    }
+    edgesSvg.innerHTML=h;
+  }
+  function zoomAt(ns, px, py){
+    ns=Math.max(0.25, Math.min(3, ns));
+    const k=ns/scale;
+    tx=px-k*(px-tx); ty=py-k*(py-ty); scale=ns; applyTransform();
+  }
+  updateEdges();
+
+  function selectBubble(id){
+    selected=id;
+    document.querySelectorAll('.bubble').forEach(x=>x.classList.toggle('sel', x.id===id));
+    if(id){ fmtBar.style.display='flex'; positionFmtBar(); }
+    else { fmtBar.style.display='none'; }
+  }
+  function positionFmtBar(){
+    if(!selected) return;
+    const b=document.getElementById(selected);
+    if(!b) return;
+    const x=b.offsetLeft*scale+tx, y=b.offsetTop*scale+ty;
+    let left=x+b.offsetWidth*scale/2-fmtBar.offsetWidth/2;
+    let top=y-fmtBar.offsetHeight-8;
+    left=Math.max(8, Math.min(vp.clientWidth-fmtBar.offsetWidth-8, left));
+    if(top<8) top=y+b.offsetHeight*scale+8;
+    fmtBar.style.left=left+'px';
+    fmtBar.style.top=top+'px';
+  }
+
+  function attachBubble(b){
+    let drag=null, moved=false;
+    b.addEventListener('pointerdown', e=>{
+      e.stopPropagation();
+      b.setPointerCapture(e.pointerId);
+      drag={x:e.clientX, y:e.clientY, l:b.offsetLeft, t:b.offsetTop};
+      moved=false;
+      selectBubble(b.id);
+    });
+    b.addEventListener('pointermove', e=>{
+      if(!drag) return;
+      const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+      if(Math.abs(dx)+Math.abs(dy)>4) moved=true;
+      if(moved){
+        e.preventDefault();
+        b.style.left=(drag.l+dx/scale)+'px';
+        b.style.top=(drag.t+dy/scale)+'px';
+        updateEdges(); positionFmtBar();
+      }
+    });
+    b.addEventListener('pointerup', ()=>{
+      if(drag && !moved){ b.focus(); }
+      drag=null;
+    });
+  }
+  document.querySelectorAll('.bubble').forEach(attachBubble);
+
+  fmtBar.addEventListener('pointerdown', e=>e.stopPropagation());
+  fmtBar.querySelectorAll('.fb').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const b=selected && document.getElementById(selected);
+      if(!b) return;
+      const f=btn.dataset.fmt;
+      if(f==='b'){ btn.classList.toggle('on'); b.style.fontWeight=b.style.fontWeight==='700'?'':'700'; }
+      else if(f==='i'){ btn.classList.toggle('on'); b.style.fontStyle=b.style.fontStyle==='italic'?'':'italic'; }
+      else if(f==='s'){ btn.classList.toggle('on'); b.style.textDecoration=b.style.textDecoration==='line-through'?'':'line-through'; }
+      else if(f==='hl'){ btn.classList.toggle('on'); if(b.querySelector('mark')){ b.textContent=b.textContent; } else { b.innerHTML='<mark>'+b.textContent+'</mark>'; } }
+      else if(f==='a-'){ b.style.fontSize=Math.max(10,(parseFloat(b.style.fontSize)||14)-2)+'px'; }
+      else if(f==='a+'){ b.style.fontSize=((parseFloat(b.style.fontSize)||14)+2)+'px'; }
+      else if(f==='del'){ edges=edges.filter(e=>e[0]!==b.id&&e[1]!==b.id); b.remove(); selected=null; fmtBar.style.display='none'; updateEdges(); }
+    });
+  });
+
+  const styleMenu=document.getElementById('styleMenu');
+  document.getElementById('fabStyle').onclick=()=>{
+    styleMenu.style.display = styleMenu.style.display==='flex'?'none':'flex';
+  };
+  document.getElementById('colorSwatches').querySelectorAll('.sw').forEach(sw=>{
+    sw.onclick=()=>{
+      const target=selected?[document.getElementById(selected)]:[...document.querySelectorAll('.bubble')];
+      target.forEach(b=>{ b.style.background=sw.dataset.color; b.style.borderColor=sw.dataset.color; b.style.color='#fff'; });
+      styleMenu.style.display='none';
+    };
+  });
+  document.querySelectorAll('.style-menu .shape').forEach(sh=>{
+    sh.onclick=()=>{
+      const target=selected?[document.getElementById(selected)]:[...document.querySelectorAll('.bubble')];
+      target.forEach(b=>{ b.style.borderRadius=sh.dataset.radius; });
+      styleMenu.style.display='none';
+    };
+  });
+
+  document.getElementById('addBubbleBtn').onclick=()=>{
+    const id='b'+(Date.now()%100000);
+    const b=document.createElement('div');
+    b.className='bubble'; b.id=id; b.contentEditable='true'; b.textContent='新气泡';
+    const cx=(vp.clientWidth/2-tx)/scale, cy=(vp.clientHeight/2-ty)/scale;
+    b.style.left=(cx-40)+'px'; b.style.top=(cy-20)+'px';
+    cv.appendChild(b); attachBubble(b); selectBubble(id);
+  };
+
+  document.getElementById('zoomIn').onclick=()=>zoomAt(scale*1.25, vp.clientWidth/2, vp.clientHeight/2);
+  document.getElementById('zoomOut').onclick=()=>zoomAt(scale/1.25, vp.clientWidth/2, vp.clientHeight/2);
+  document.getElementById('zoomFit').onclick=()=>{scale=1;tx=0;ty=0;applyTransform();};
+  vp.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const r=vp.getBoundingClientRect();
+    zoomAt(scale*(e.deltaY<0?1.1:0.9), e.clientX-r.left, e.clientY-r.top);
+  }, {passive:false});
+
+  let pointers=new Map(), panStart=null, pinchStart=null;
+  vp.addEventListener('pointerdown', e=>{
+    if(e.target.closest('.bubble')||e.target.closest('.fmt-bar')||e.target.closest('.zoombar')||e.target.closest('.fab-circle')||e.target.closest('.fab-style')||e.target.closest('.style-menu')) return;
+    vp.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){ panStart={x:e.clientX,y:e.clientY,tx,ty}; selectBubble(null); }
+    else if(pointers.size===2){ pinchStart=null; }
+  });
+  vp.addEventListener('pointermove', e=>{
+    if(!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1 && panStart){
+      tx=panStart.tx+(e.clientX-panStart.x); ty=panStart.ty+(e.clientY-panStart.y); applyTransform();
+    } else if(pointers.size===2){
+      const p=[...pointers.values()];
+      const dist=Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y);
+      if(!pinchStart){ pinchStart={dist, scale}; }
+      else { zoomAt(pinchStart.scale*dist/pinchStart.dist, vp.clientWidth/2, vp.clientHeight/2); }
+    }
+  });
+  function endPointer(e){
+    pointers.delete(e.pointerId);
+    if(pointers.size<2) pinchStart=null;
+    if(pointers.size===0) panStart=null;
+  }
+  vp.addEventListener('pointerup', endPointer);
+  vp.addEventListener('pointercancel', endPointer);
+
+  let mmMode='map';
+  const ov=document.getElementById('mm-outline-view'), vpEl=document.getElementById('vp');
+  const fabIco=document.getElementById('mm-fab-ico'), fabTxt=document.getElementById('mm-fab-txt');
+  document.getElementById('mm-fab').onclick=()=>{
+    if(mmMode==='map'){ mmMode='outline'; vpEl.style.display='none'; ov.style.display=''; fabIco.textContent='🗺️'; fabTxt.textContent='导图'; }
+    else{ mmMode='map'; vpEl.style.display=''; ov.style.display='none'; fabIco.textContent='☰'; fabTxt.textContent='大纲'; }
+  };
+
+  const tt=document.getElementById('tb-table'), tg=document.getElementById('tb-gallery');
+  const tv=document.getElementById('table-view'), gv=document.getElementById('gallery-view');
+  tt.onclick=()=>{tt.classList.add('on');tg.classList.remove('on');tv.style.display='';gv.style.display='none';};
+  tg.onclick=()=>{tg.classList.add('on');tt.classList.remove('on');gv.style.display='';tv.style.display='none';};
+
+  // 文档工具栏设置（二级菜单调整按钮显隐）
+  const tbDefs=[
+    ['undo','撤销'],['redo','重做'],['h2','小标题'],['bold','加粗'],['italic','倾斜'],
+    ['strike','删除线'],['highlight','高亮'],['code','行内代码'],['quote','引用块'],
+    ['link','插入链接'],['ul','无序列表'],['ol','有序列表'],['todo','待办事项'],
+    ['indent','缩进'],['outdent','取消缩进'],['hr','分割线']
+  ];
+  const hiddenKeys=new Set();
+  const tbsList=document.getElementById('tbsList');
+  tbDefs.forEach(([key,label])=>{
+    const it=document.createElement('div');
+    it.className='tbs-item on';
+    it.innerHTML='<span class="dot">✓</span>'+label;
+    it.onclick=()=>{
+      if(hiddenKeys.has(key)){ hiddenKeys.delete(key); it.classList.add('on'); it.classList.remove('off'); }
+      else { hiddenKeys.add(key); it.classList.remove('on'); it.classList.add('off'); }
+      document.querySelectorAll('.toolbar .tb[data-key="'+key+'"]').forEach(b=>{
+        b.style.display = hiddenKeys.has(key) ? 'none' : 'flex';
+      });
+    };
+    tbsList.appendChild(it);
+  });
+  document.getElementById('tbSettings').onclick=(e)=>{
+    e.stopPropagation();
+    const m=document.getElementById('tbSettingsMenu');
+    m.style.display = m.style.display==='block' ? 'none' : 'block';
+  };
+</script>
+</body>
+</html>

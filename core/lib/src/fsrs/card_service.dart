@@ -79,6 +79,12 @@ class CardService {
   /// 某卡组的统计（新/学习/复习）。
   DeckStats deckStats(String deck) => index.deckStats(deck);
 
+  /// 新建一个空卡组。空名或重名返回 false。
+  bool addDeck(String name) => index.addDeck(name);
+
+  /// 删除卡组登记。
+  void removeDeck(String name) => index.removeDeck(name);
+
   /// 绑定卡片（组/关联/合并）。
   void bind(BindingType type, List<String> cardIds, {String? name}) {
     index.bind(type, cardIds, name: name);

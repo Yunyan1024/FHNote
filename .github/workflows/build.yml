@@ -38,6 +38,10 @@ jobs:
         working-directory: core
         run: dart test
 
+      - name: 运行 UI 测试（widget 测试）
+        working-directory: app
+        run: flutter test
+
       - name: 静态检查（失败不拦路）
         working-directory: app
         continue-on-error: true

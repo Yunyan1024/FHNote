@@ -8,6 +8,11 @@ import 'package:path_provider/path_provider.dart';
 ///
 /// 用一个 [ChangeNotifier] 贯穿各页，避免引入第三方状态管理库。
 class AppState extends ChangeNotifier {
+  AppState({this.rootOverride});
+
+  /// 测试用：覆盖工作区根目录（绕过 path_provider）。
+  final String? rootOverride;
+
   nc.Workspace? _ws;
   nc.CardIndex cardIndex = nc.CardIndex();
   nc.CardService? cardService;
@@ -19,9 +24,14 @@ class AppState extends ChangeNotifier {
 
   /// 初始化：定位可写目录并建好工作区骨架。
   Future<void> init() async {
-    final Directory? ext = await getExternalStorageDirectory();
-    final base = ext ?? await getApplicationDocumentsDirectory();
-    final root = '${base.path}/NoteCode';
+    final String root;
+    if (rootOverride != null) {
+      root = rootOverride!;
+    } else {
+      final Directory? ext = await getExternalStorageDirectory();
+      final base = ext ?? await getApplicationDocumentsDirectory();
+      root = '${base.path}/NoteCode';
+    }
     _ws = nc.Workspace(root);
     await Directory(root).create(recursive: true);
     await Directory('$root/Notes').create(recursive: true);
@@ -58,6 +68,13 @@ class AppState extends ChangeNotifier {
 
   // ── 闪卡 ──────────────────────────────────────
   Future<void> persistCards() => _ws!.writeCardIndex(cardIndex);
+
+  /// 新建一个空卡组。空名/重名返回 false；成功后立即持久化。
+  Future<bool> createDeck(String name) async {
+    final ok = cardService!.addDeck(name);
+    if (ok) await persistCards();
+    return ok;
+  }
 
   /// 从正文里的 `==高亮==` 生成挖空卡。返回本次生成的卡数。
   int makeClozeCards({
