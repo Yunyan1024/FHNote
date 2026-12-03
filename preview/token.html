@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>生成 GitHub 访问令牌 · 傻瓜教学</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--sub:#8b949e;--accent:#58a6ff;--red:#f85149;--green:#238636}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding-bottom:40px}
+  .top{padding:20px 16px 8px;text-align:center}
+  .top h1{font-size:22px}.top p{color:var(--sub);font-size:14px;margin-top:6px}
+  .step{margin:20px 14px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .step-head{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+  .num{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+  .step-head .t{font-size:17px;font-weight:700}
+  .step-body{padding:16px}
+  .step-body p{font-size:15px;margin-bottom:12px}
+  .step-body b{color:var(--accent)}
+  .screen{border:2px solid var(--line);border-radius:10px;background:#010409;padding:14px;margin:0 auto 10px}
+  .screen .bar{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+  .screen .bar .dot{width:10px;height:10px;border-radius:50%;background:#30363d}
+  .screen .bar .url{flex:1;background:#161b22;border:1px solid var(--line);border-radius:99px;font-size:11px;color:var(--sub);padding:4px 12px;overflow:hidden;white-space:nowrap}
+  .hot{outline:3px solid var(--red);border-radius:6px;position:relative;display:inline-block}
+  .hot::after{content:"👆";position:absolute;top:-14px;right:-10px;font-size:18px}
+  .arrow{text-align:center;color:var(--red);font-size:18px;font-weight:700;margin:4px 0}
+  .gh-btn{display:inline-block;background:var(--green);color:#fff;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:600}
+  .gh-btn.gray{background:#21262d;border:1px solid var(--line)}
+  .menu-item{padding:10px 14px;font-size:14px;border-bottom:1px solid var(--line)}
+  .menu-item.hot-item{background:rgba(88,166,255,.08)}
+  .radio{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+  .radio .cb{width:16px;height:16px;border:2px solid var(--accent);border-radius:4px;flex:none}
+  .radio .cb.on{background:var(--accent);position:relative}
+  .radio .cb.on::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:11px}
+  .tip-box{background:#1c2128;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;color:var(--sub);margin-top:12px}
+  .tip-box b{color:#e3b341}
+  .token{font-family:monospace;background:#0d1117;border:1px dashed var(--green);border-radius:6px;padding:8px;font-size:12px;word-break:break-all;color:#3fb950;margin:8px 0}
+  .hl{color:#f85149;font-weight:700}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🔑 生成 GitHub 访问令牌</h1>
+  <p>共 5 步，用手机浏览器操作，全程 3 分钟</p>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="num">0</div><div><div class="t">先切换到「桌面版网站」</div><div class="d">重要，不切的话找不到按钮</div></div></div>
+  <div class="step-body">
+    <p>手机浏览器打开 <b>github.com</b>，点右上角菜单（⋮ 或 ☰），勾选 <b>「桌面版网站」</b>（Desktop site）。这一步很关键！</p>
+    <div class="tip-box"><b>不切桌面版的话，下面的设置项很多都藏起来了。</b></div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="num">1</div><div><div class="t">进入设置</div><div class="d">头像 → Settings</div></div></div>
+  <div class="step-body">
+    <p>点右上角你的 <b>头像</b>，在菜单里点 <b>Settings</b>（设置）。</p>
+    <div class="screen">
+      <div class="menu-item">👤 Your profile</div>
+      <div class="menu-item">⭐ Your stars</div>
+      <div class="menu-item hot-item hot">⚙️ <b>Settings</b></div>
+    </div>
+    <div class="arrow">↑ 点 Settings</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="num">2</div><div><div class="t">找到 Developer settings</div><div class="d">在页面最下面</div></div></div>
+  <div class="step-body">
+    <p>在设置页<b>往下滚到底部</b>，左边栏最后一项是 <b>Developer settings</b>（开发者设置），点它。</p>
+    <div class="screen">
+      <div class="menu-item">🔔 Notifications</div>
+      <div class="menu-item">📱 Accessibility</div>
+      <div class="menu-item hot-item hot">🔧 <b>Developer settings</b></div>
+    </div>
+    <div class="arrow">↑ 点最下面这个</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="num">3</div><div><div class="t">生成令牌</div><div class="d">三个点连起来点</div></div></div>
+  <div class="step-body">
+    <p>依次点：<b>Personal access tokens</b> → <b>Tokens (classic)</b> → <b>Generate new token (classic)</b>。</p>
+    <div class="screen">
+      <div class="menu-item">🔑 <b>Personal access tokens</b></div>
+      <div class="menu-item" style="padding-left:28px">Tokens (classic)</div>
+      <div class="menu-item" style="padding-left:28px">Fine-grained tokens</div>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="num">4</div><div><div class="t">勾选权限 + 生成</div><div class="d">只勾一个就行</div></div></div>
+  <div class="step-body">
+    <p>① Note（备注）随便填，比如 <b>notecode</b>；② 过期时间选 <b>No expiration</b>（不过期）；③ 在权限列表里，<span class="hl">勾选 <b>repo</b> 和紧接着的 <b>workflow</b> 这两个大项</span>（点大项旁边的方框，会把它下面一整组自动勾上）；④ 拉到最底点绿色 <b>Generate token</b>。</p>
+    <div class="screen">
+      <div class="radio"><span class="cb on"></span><b>repo</b> <span style="color:var(--sub)">Full control of private repositories</span></div>
+      <div class="radio"><span class="cb on"></span><b>workflow</b> <span style="color:var(--sub)">Update GitHub Action workflows</span></div>
+      <div class="radio"><span class="cb"></span>write:packages</div>
+    </div>
+    <div class="arrow">↑ 这两个都要勾上（repo 和 workflow）</div>
+    <div class="tip-box">为什么要 <b>workflow</b>？因为要上传自动打包的配置文件，少了这个权限会被 GitHub 拦下报错，前面就白填了。</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="num">5</div><div><div class="t">复制令牌</div><div class="d">这串字符只能看这一次</div></div></div>
+  <div class="step-body">
+    <p>生成后，屏幕上会显示一串 <b>ghp_ 开头</b>的字符。点旁边的复制图标复制它。</p>
+    <div class="token">ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</div>
+    <p>⚠️ <span class="hl">这串字符离开这个页面就再也看不到了</span>，一定要马上复制保存好。</p>
+    <p>然后把这串字符，连同你的 <b>GitHub 用户名</b>，一起发给我。</p>
+    <div class="tip-box"><b>用户名在哪看？</b> 点右上角头像，菜单最上面「Signed in as <b>某某某</b>」那个就是你的用户名。</div>
+  </div>
+</div>
+
+<div style="text-align:center;margin-top:24px;color:var(--sub);font-size:13px">
+  拿到「用户名 + 令牌」后，一起发给我，我立刻帮你传上去
+</div>
+</body>
+</html>

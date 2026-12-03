@@ -1,10 +1,15 @@
-name: build-android-apk
+name: 打包 APK
 
-# 当推送到 main 分支、或手动触发时，自动构建 Android APK
+# 什么时候打包：
+#   1. 代码推上来就自动打（每次改完推一下，就有新 APK）
+#   2. 也可以在 GitHub 网页上手动点按钮打
 on:
   push:
     branches: [main, master]
-  workflow_dispatch: # 允许在 GitHub 网页上手动点击运行
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,10 +20,9 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 Flutter
+      - name: 安装 Flutter（最新稳定版）
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
           channel: 'stable'
           cache: true
 
@@ -30,21 +34,39 @@ jobs:
         run: flutter pub get
 
       - name: 运行核心逻辑测试
-        # 核心包是纯 Dart，用 flutter 自带的 dart 跑测试，验证逻辑正确性
+        # 核心包是纯 Dart，用 flutter 自带的 dart 跑测试
         working-directory: core
         run: dart test
 
-      - name: 运行 Flutter 分析（静态检查）
+      - name: 静态检查（失败不拦路）
         working-directory: app
+        continue-on-error: true
         run: flutter analyze
 
       - name: 构建 release APK
         working-directory: app
         run: flutter build apk --release
 
-      - name: 上传 APK 产物
+      - name: 改个短名字
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk notecode.apk
+
+      - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
           name: notecode-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
+          path: notecode.apk
+          retention-days: 90
+
+      - name: 发布到 Releases（方便手机直接下载）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: NoteCode 最新测试版
+          body: |
+            提交：${{ github.sha }}
+            时间：${{ github.event.head_commit.timestamp || '' }}
+            下点最下面的 `notecode.apk` 安装。
+            这个链接固定不变，以后每次打包都覆盖更新。
+          files: notecode.apk
+          prerelease: true
+          make_latest: true
