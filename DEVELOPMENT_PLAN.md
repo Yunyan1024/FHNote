@@ -1,7 +1,7 @@
 # NoteCode 开发计划（v1.1）
 
 > 依据：PRD.md v1.1（2026-12-04 已确认）
-> 状态：可直接执行 · 每阶段产出可安装 APK，可随时中断/续做
+> 状态：✅ P1–P7 已全部完成（2026-12-04），152 项 core 测试 + 13 项 widget 测试全绿，APK 已发布到 apk-latest 固定链接
 
 ---
 
@@ -219,12 +219,12 @@
 
 ## 6. 交付清单
 
-- [ ] `core`：新增/修改用例全部通过，`dart analyze` 无 error
-- [ ] `app`：7 个阶段功能全部实现并通过 CI 编译
-- [ ] 更新 `PRD.md` 若有偏差则同步
-- [ ] `changelog.dart` + `pubspec.yaml` 版本号更新
-- [ ] APK 发布到固定链接，用户可覆盖安装
-- [ ] 本计划勾选完成项
+- [x] `core`：新增/修改用例全部通过，`dart analyze` 无 error（152 项测试全绿，0 问题）
+- [x] `app`：7 个阶段功能全部实现并通过 CI 编译（13 项 widget 测试 + flutter analyze + build apk 全绿）
+- [x] 更新 `PRD.md` 若有偏差则同步（无偏差，无需改动）
+- [x] `changelog.dart` + `pubspec.yaml` 版本号更新（v0.4.0+1）
+- [x] APK 发布到固定链接，用户可覆盖安装：https://github.com/Yunyan1024/NoteCode/releases/download/apk-latest/notecode.apk
+- [x] 本计划勾选完成项
 
 ---
 
