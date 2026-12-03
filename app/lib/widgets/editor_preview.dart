@@ -262,6 +262,7 @@ class EditorPreview extends StatelessWidget {
       isVideo: isVideo,
       widthFactor: mediaWidths[url] ?? 1.0,
       isLive: liveVideo != null,
+      liveVideoAbsPath: liveVideo == null ? null : state.absPathFor(liveVideo),
       showResizeHandle: showResizeHandle && !sortMode,
       onTap: isVideo && onOpenVideo != null ? () => onOpenVideo!(url) : null,
       onLongPressStart: onMediaLongPress == null

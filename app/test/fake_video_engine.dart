@@ -34,12 +34,12 @@ class FakeVideoEngine extends VideoEngine {
   }
 
   VideoProgress _copy({bool? isPlaying}) => VideoProgress(
-        position: _value.position,
-        duration: _value.duration,
-        isPlaying: isPlaying ?? _value.isPlaying,
-        idle: _value.idle,
-        error: _value.error,
-      );
+    position: _value.position,
+    duration: _value.duration,
+    isPlaying: isPlaying ?? _value.isPlaying,
+    idle: _value.idle,
+    error: _value.error,
+  );
 
   @override
   Future<void> initialize() async {
@@ -89,8 +89,19 @@ class FakeVideoEngine extends VideoEngine {
   }
 
   @override
-  Widget buildView() =>
-      const Center(child: SizedBox(key: Key('fake-video-view'), width: 100, height: 100));
+  Future<void> setLooping(bool looping) async {
+    calls.add('looping:$looping');
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    calls.add('volume:$volume');
+  }
+
+  @override
+  Widget buildView() => const Center(
+    child: SizedBox(key: Key('fake-video-view'), width: 100, height: 100),
+  );
 
   @override
   Future<void> close() async {

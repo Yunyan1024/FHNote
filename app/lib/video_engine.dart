@@ -44,6 +44,12 @@ abstract class VideoEngine extends ChangeNotifier {
   Future<void> seekTo(Duration position);
   Future<void> setPlaybackSpeed(double speed);
 
+  /// 是否循环播放（Live 实况照片用）。
+  Future<void> setLooping(bool looping);
+
+  /// 设置音量 0–1（Live 实况照片静音播放）。
+  Future<void> setVolume(double volume);
+
   /// 渲染视频画面。
   Widget buildView();
 
@@ -117,6 +123,16 @@ class FileVideoEngine extends VideoEngine {
   @override
   Future<void> setPlaybackSpeed(double speed) async {
     await _controller?.setPlaybackSpeed(speed);
+  }
+
+  @override
+  Future<void> setLooping(bool looping) async {
+    await _controller?.setLooping(looping);
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    await _controller?.setVolume(volume.clamp(0.0, 1.0));
   }
 
   @override

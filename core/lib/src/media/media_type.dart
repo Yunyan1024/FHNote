@@ -65,3 +65,41 @@ bool isLivePair(String imagePath, String videoPath) {
 
 /// 未识别媒体时的兜底显示名。
 String mediaDisplayName(String path) => p.basename(path);
+
+/// Live 配对视频的候选扩展名（同名不同扩展名，按优先级）。
+const List<String> liveVideoExtensions = ['.mp4', '.mov', '.m4v'];
+
+/// Live 实况照片识别器（可注入文件探测，便于纯 Dart 测试）。
+///
+/// 第一版只做「同名图片 + 视频配对」的通用方案（见 DEVELOPMENT_PLAN 决策 D5）；
+/// 厂商私有格式（Google XMP 微视频、三星 Motion Photo）留待第二版。
+class LiveDetector {
+  const LiveDetector({required this.exists});
+
+  /// 文件是否存在（真实实现传 `File(path).existsSync`）。
+  final bool Function(String path) exists;
+
+  /// 找 [imagePath] 的同名配对视频；没有返回 null。
+  String? pairedVideoOf(String imagePath) {
+    if (!isImagePath(imagePath)) return null;
+    final dir = p.dirname(imagePath);
+    final base = p.basenameWithoutExtension(imagePath);
+    for (final ext in liveVideoExtensions) {
+      for (final candidate in [base + ext, base + ext.toUpperCase()]) {
+        final path = dir == '.' || dir.isEmpty ? candidate : '$dir/$candidate';
+        if (exists(path)) return path;
+      }
+    }
+    return null;
+  }
+
+  /// 是否 Live 实况照片。
+  bool isLive(String imagePath) => pairedVideoOf(imagePath) != null;
+}
+
+/// 便捷函数：用 [exists] 探测 [imagePath] 的配对视频。
+String? findLivePairVideo(
+  String imagePath, {
+  required bool Function(String path) exists,
+}) =>
+    LiveDetector(exists: exists).pairedVideoOf(imagePath);

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
@@ -156,8 +158,32 @@ class _EditorPageState extends State<EditorPage> {
       toast(context, '添加失败：读不到文件或没有写入权限');
       return;
     }
+
+    // Live 实况照片：同目录下若有同名视频，一起复制进附件目录并记住配对关系。
+    var live = false;
+    if (!video) {
+      final pair = nc.findLivePairVideo(
+        picked.path,
+        exists: (path) => File(path).existsSync(),
+      );
+      if (pair != null) {
+        final videoRel = await widget.state.attachMedia(pair);
+        if (!mounted) return;
+        if (videoRel != null) {
+          _mediaIndex.setLiveVideo(rel, videoRel);
+          await _persistMedia();
+          if (!mounted) return;
+          live = true;
+        }
+      }
+    }
+
     _insertMedia(rel);
-    toast(context, '已插入 ${video ? '视频' : '图片'}：${rel.split('/').last}');
+    if (live) {
+      toast(context, '已插入 Live 实况照片：${rel.split('/').last}');
+    } else {
+      toast(context, '已插入 ${video ? '视频' : '图片'}：${rel.split('/').last}');
+    }
   }
 
   /// 在光标处插入 `![](相对路径)`（独占一行，预览时成为媒体块）。

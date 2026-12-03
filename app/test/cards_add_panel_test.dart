@@ -152,15 +152,13 @@ void main() {
 
     expect(find.text('选一张图片'), findsOneWidget);
     await tester.tap(find.text('Attachments/pic.png'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
     expect(find.byType(OcclusionPage), findsOneWidget);
 
-    // 退出（避免页面里的加载动画一直转）
+    // 退出框选页，回到卡片页
     await tester.pageBack();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
     expect(find.byType(OcclusionPage), findsNothing);
   });
 

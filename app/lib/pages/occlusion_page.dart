@@ -182,89 +182,83 @@ class _OcclusionPageState extends State<OcclusionPage> {
           ),
           Expanded(
             child: Center(
-              child: _aspect == null
-                  ? const CircularProgressIndicator()
-                  : AspectRatio(
-                      aspectRatio: _aspect!,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final size = Size(
-                            constraints.maxWidth,
-                            constraints.maxHeight,
-                          );
-                          return Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (_loadFailed)
-                                Container(
-                                  color: colors.elev,
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    Icons.broken_image_outlined,
-                                    color: colors.text3,
-                                  ),
-                                )
-                              else
-                                Image.file(
-                                  File(
-                                    widget.state.absPathFor(widget.imageUrl),
-                                  ),
-                                  key: const Key('occlusion-image'),
-                                  fit: BoxFit.fill,
-                                  errorBuilder: (context, error, stack) =>
-                                      Container(
-                                        color: colors.elev,
-                                        alignment: Alignment.center,
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          color: colors.text3,
-                                        ),
-                                      ),
-                                ),
-                              // 已选遮挡框
-                              for (var i = 0; i < _boxes.length; i++)
-                                Positioned(
-                                  left: _boxes[i].x * size.width,
-                                  top: _boxes[i].y * size.height,
-                                  width: _boxes[i].w * size.width,
-                                  height: _boxes[i].h * size.height,
-                                  child: _boxOverlay(colors, index: i + 1),
-                                ),
-                              if (_draft != null)
-                                Positioned.fromRect(
-                                  rect: _draft!,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: colors.warn.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      border: Border.all(
-                                        color: colors.warn,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              // 手势层：用 Listener 直接吃原始指针事件。
-                              // 不用 onPan*：拖动框选不需要 18px 的触摸容差，
-                              // 手指按下就起框，体验更接近画布。
-                              Positioned.fill(
-                                child: Listener(
-                                  key: const Key('occlusion-canvas'),
-                                  behavior: HitTestBehavior.opaque,
-                                  onPointerDown: (e) =>
-                                      _startDrag(e.localPosition),
-                                  onPointerMove: (e) =>
-                                      _updateDrag(e.localPosition, size),
-                                  onPointerUp: (_) => _endDrag(size),
-                                  onPointerCancel: (_) => _endDrag(size),
+              // 宽高比还没读出来时先用 4:3 占位（不挡一个转圈动画，
+              // 读到了再换成真实比例）。图片本身也带 errorBuilder 兜底。
+              child: AspectRatio(
+                aspectRatio: _aspect ?? 4 / 3,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final size = Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    );
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (_loadFailed)
+                          Container(
+                            color: colors.elev,
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: colors.text3,
+                            ),
+                          )
+                        else
+                          Image.file(
+                            File(widget.state.absPathFor(widget.imageUrl)),
+                            key: const Key('occlusion-image'),
+                            fit: BoxFit.fill,
+                            errorBuilder: (context, error, stack) => Container(
+                              color: colors.elev,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                color: colors.text3,
+                              ),
+                            ),
+                          ),
+                        // 已选遮挡框
+                        for (var i = 0; i < _boxes.length; i++)
+                          Positioned(
+                            left: _boxes[i].x * size.width,
+                            top: _boxes[i].y * size.height,
+                            width: _boxes[i].w * size.width,
+                            height: _boxes[i].h * size.height,
+                            child: _boxOverlay(colors, index: i + 1),
+                          ),
+                        if (_draft != null)
+                          Positioned.fromRect(
+                            rect: _draft!,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: colors.warn.withValues(alpha: 0.35),
+                                border: Border.all(
+                                  color: colors.warn,
+                                  width: 1.5,
                                 ),
                               ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+                            ),
+                          ),
+                        // 手势层：用 Listener 直接吃原始指针事件。
+                        // 不用 onPan*：拖动框选不需要 18px 的触摸容差，
+                        // 手指按下就起框，体验更接近画布。
+                        Positioned.fill(
+                          child: Listener(
+                            key: const Key('occlusion-canvas'),
+                            behavior: HitTestBehavior.opaque,
+                            onPointerDown: (e) => _startDrag(e.localPosition),
+                            onPointerMove: (e) =>
+                                _updateDrag(e.localPosition, size),
+                            onPointerUp: (_) => _endDrag(size),
+                            onPointerCancel: (_) => _endDrag(size),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
             ),
           ),
           SafeArea(

@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../video_engine.dart';
+import 'live_image.dart';
 
 /// 媒体块（预览 / 复习卡里显示图片或视频封面）。
 ///
@@ -25,8 +27,8 @@ class MediaBlock extends StatefulWidget {
     this.onTap,
     this.onLongPressStart,
     this.isLive = false,
-    this.onLivePlay,
-    this.onLiveStop,
+    this.liveVideoAbsPath,
+    this.liveEngine,
     this.onWidthChanged,
     this.onWidthChangeEnd,
     this.showResizeHandle = true,
@@ -52,9 +54,11 @@ class MediaBlock extends StatefulWidget {
   /// 是否 Live 实况照片（显示 LIVE 角标）。
   final bool isLive;
 
-  /// Live 图长按播放 / 松手停止。
-  final VoidCallback? onLivePlay;
-  final VoidCallback? onLiveStop;
+  /// Live 配对视频的绝对路径；为 null 时只显示角标、不做长按播放。
+  final String? liveVideoAbsPath;
+
+  /// Live 播放引擎（测试注入）；为 null 时由 [LiveImage] 自己建。
+  final VideoEngine? liveEngine;
 
   /// 拖角缩放过程中回调（用于实时改宽度）。
   final ValueChanged<double>? onWidthChanged;
@@ -138,20 +142,20 @@ class _MediaBlockState extends State<MediaBlock> {
 
     Widget content = widget.isVideo ? _videoCover(colors) : _image(colors);
 
-    if (widget.isLive) {
-      content = GestureDetector(
-        onLongPressStart: widget.onLivePlay == null
-            ? null
-            : (_) => widget.onLivePlay!(),
-        onLongPressEnd: widget.onLiveStop == null
-            ? null
-            : (_) => widget.onLiveStop!(),
-        child: Stack(
-          children: [
-            content,
-            const Positioned(top: 8, left: 8, child: LiveBadge()),
-          ],
-        ),
+    final livePath = widget.liveVideoAbsPath;
+    if (widget.isLive && livePath != null) {
+      // Live 图：长按播放配对视频（静音循环），松手回图片；长按不再走工具栏。
+      content = LiveImage(
+        image: content,
+        videoAbsPath: livePath,
+        engine: widget.liveEngine,
+      );
+    } else if (widget.isLive) {
+      content = Stack(
+        children: [
+          content,
+          const Positioned(top: 8, left: 8, child: LiveBadge()),
+        ],
       );
     }
 
@@ -191,12 +195,12 @@ class _MediaBlockState extends State<MediaBlock> {
       gestures: <Type, GestureRecognizerFactory>{
         ImmediateMultiDragGestureRecognizer:
             GestureRecognizerFactoryWithHandlers<
-                ImmediateMultiDragGestureRecognizer>(
-          () => ImmediateMultiDragGestureRecognizer(debugOwner: this),
-          (instance) {
-            instance.onStart = _onHandleDown;
-          },
-        ),
+              ImmediateMultiDragGestureRecognizer
+            >(() => ImmediateMultiDragGestureRecognizer(debugOwner: this), (
+              instance,
+            ) {
+              instance.onStart = _onHandleDown;
+            }),
       },
       child: SizedBox(
         width: 48,
@@ -212,11 +216,7 @@ class _MediaBlockState extends State<MediaBlock> {
                   : Colors.black.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(
-              Icons.drag_handle,
-              size: 16,
-              color: Colors.white,
-            ),
+            child: const Icon(Icons.drag_handle, size: 16, color: Colors.white),
           ),
         ),
       ),
@@ -332,37 +332,5 @@ class _MediaResizeDrag extends Drag {
   @override
   void cancel() {
     block._onHandleEnd();
-  }
-}
-
-/// LIVE 角标（Live 实况照片）。
-class LiveBadge extends StatelessWidget {
-  const LiveBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.motion_photos_on, size: 11, color: Colors.white),
-          SizedBox(width: 3),
-          Text(
-            'LIVE',
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
