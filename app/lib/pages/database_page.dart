@@ -102,16 +102,18 @@ class _DatabasePageState extends State<DatabasePage> {
     return showModalBottomSheet<nc.ColumnType>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (t, label) in types)
-              ListTile(
-                leading: Icon(_iconForType(t)),
-                title: Text(label),
-                onTap: () => Navigator.pop(ctx, t),
-              ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (t, label) in types)
+                ListTile(
+                  leading: Icon(_iconForType(t)),
+                  title: Text(label),
+                  onTap: () => Navigator.pop(ctx, t),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -156,16 +158,19 @@ class _DatabasePageState extends State<DatabasePage> {
     final col = await showModalBottomSheet<nc.Column>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final c in _schema!.columns)
-              ListTile(title: Text(c.name), onTap: () => Navigator.pop(ctx, c)),
-            ListTile(
-              title: const Text('清除筛选'),
-              onTap: () => Navigator.pop(ctx, const nc.Column(name: '', type: nc.ColumnType.text)),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final c in _schema!.columns)
+                ListTile(title: Text(c.name), onTap: () => Navigator.pop(ctx, c)),
+              ListTile(
+                title: const Text('清除筛选'),
+                onTap: () => Navigator.pop(
+                    ctx, const nc.Column(name: '', type: nc.ColumnType.text)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -190,12 +195,14 @@ class _DatabasePageState extends State<DatabasePage> {
     final col = await showModalBottomSheet<nc.Column>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final c in _schema!.columns)
-              ListTile(title: Text(c.name), onTap: () => Navigator.pop(ctx, c)),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final c in _schema!.columns)
+                ListTile(title: Text(c.name), onTap: () => Navigator.pop(ctx, c)),
+            ],
+          ),
         ),
       ),
     );
@@ -236,17 +243,19 @@ class _DatabasePageState extends State<DatabasePage> {
     final opt = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final o in col.options)
-              ListTile(
-                title: Text(o),
-                trailing: o == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(ctx, o),
-              ),
-            ListTile(title: const Text('清空'), onTap: () => Navigator.pop(ctx, '')),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final o in col.options)
+                ListTile(
+                  title: Text(o),
+                  trailing: o == current ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.pop(ctx, o),
+                ),
+              ListTile(title: const Text('清空'), onTap: () => Navigator.pop(ctx, '')),
+            ],
+          ),
         ),
       ),
     );
@@ -268,27 +277,29 @@ class _DatabasePageState extends State<DatabasePage> {
         builder: (ctx, setModalState) {
           final selected = Set<String>.from(current);
           return SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final o in col.options)
-                  CheckboxListTile(
-                    title: Text(o),
-                    value: selected.contains(o),
-                    onChanged: (on) => setModalState(() {
-                      if (on == true) {
-                        selected.add(o);
-                      } else {
-                        selected.remove(o);
-                      }
-                    }),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final o in col.options)
+                    CheckboxListTile(
+                      title: Text(o),
+                      value: selected.contains(o),
+                      onChanged: (on) => setModalState(() {
+                        if (on == true) {
+                          selected.add(o);
+                        } else {
+                          selected.remove(o);
+                        }
+                      }),
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.check),
+                    title: const Text('确定'),
+                    onTap: () => Navigator.pop(ctx, selected.toList()),
                   ),
-                ListTile(
-                  leading: const Icon(Icons.check),
-                  title: const Text('确定'),
-                  onTap: () => Navigator.pop(ctx, selected.toList()),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

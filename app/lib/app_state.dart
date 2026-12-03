@@ -395,7 +395,9 @@ class AppState extends ChangeNotifier {
   ) => _writeMeta('mindmaps/$name.json', data);
 
   // ── 偏好 ──────────────────────────────────────
-  Future<Map<String, dynamic>> readPrefs() => _readMeta('prefs.json');
+  // 返回可变副本：调用方（setTheme / 工具栏 / 更新记录）会就地改后再写回。
+  Future<Map<String, dynamic>> readPrefs() async =>
+      Map<String, dynamic>.from(await _readMeta('prefs.json'));
 
   Future<void> writePrefs(Map<String, dynamic> prefs) =>
       _writeMeta('prefs.json', prefs);

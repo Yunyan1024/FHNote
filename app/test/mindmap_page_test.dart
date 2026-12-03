@@ -24,8 +24,9 @@ void main() {
 
     await tester.tap(find.text('中心主题'));
     await tester.pump();
-    expect(find.text('改字'), findsOneWidget);
-    expect(find.text('删除'), findsOneWidget);
+    // 工具栏按钮是 IconButton（tooltip 不渲染为文本），按图标断言
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
   });
 
   testWidgets('导图：画布⇄大纲切换且数据互通', (tester) async {
