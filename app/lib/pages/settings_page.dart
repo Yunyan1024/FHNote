@@ -1,17 +1,74 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../changelog.dart';
 import '../theme.dart';
 import '../util.dart';
+import 'changelog_page.dart';
+import 'folder_picker_page.dart';
 import 'oss_settings_page.dart';
 
 /// 设置页。
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.state});
 
   final AppState state;
 
-  String get _themeLabel => switch (state.themeMode) {
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _hasUnread = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUnread();
+  }
+
+  Future<void> _loadUnread() async {
+    final prefs = await widget.state.readPrefs();
+    final seen = prefs['lastSeenVersion'] as String?;
+    if (!mounted) return;
+    setState(() {
+      _hasUnread = seen != latestChangelogVersion;
+    });
+  }
+
+  Future<void> _openChangelog() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ChangelogPage()),
+    );
+    final prefs = await widget.state.readPrefs();
+    prefs['lastSeenVersion'] = latestChangelogVersion;
+    await widget.state.writePrefs(prefs);
+    if (mounted) setState(() => _hasUnread = false);
+  }
+
+  Future<void> _pickStorage() async {
+    final state = widget.state;
+    final path = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) =>
+            FolderPickerPage(state: state, initialPath: state.ws.rootPath),
+      ),
+    );
+    if (path == null || path == state.ws.rootPath) return;
+    try {
+      await state.relocateWorkspace(path);
+      if (mounted) toast(context, '存储位置已切换到：$path');
+    } catch (_) {
+      if (mounted) {
+        toast(
+          context,
+          '无法写入该位置。请到 系统设置 → 应用 → NoteCode → 权限 开启「所有文件访问」。',
+        );
+      }
+    }
+  }
+
+  String get _themeLabel => switch (widget.state.themeMode) {
         ThemeMode.dark => '深色',
         ThemeMode.light => '浅色',
         ThemeMode.system => '跟随系统',
@@ -22,6 +79,7 @@ class SettingsPage extends StatelessWidget {
     final colors = Theme.of(context).brightness == Brightness.dark
         ? NoteTheme.darkColors
         : NoteTheme.lightColors;
+    final state = widget.state;
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
       body: ListView(
@@ -42,6 +100,16 @@ class SettingsPage extends StatelessWidget {
                         : ThemeMode.system;
                 state.setTheme(next);
               },
+            ),
+          ]),
+          _SectionTitle('存储', colors: colors),
+          _SettingsCard(colors: colors, children: [
+            _SettingsItem(
+              colors: colors,
+              icon: Icons.folder_open_outlined,
+              title: '存储位置',
+              value: state.ws.rootPath,
+              onTap: _pickStorage,
             ),
           ]),
           _SectionTitle('云存储', colors: colors),
@@ -86,13 +154,14 @@ class SettingsPage extends StatelessWidget {
               colors: colors,
               icon: Icons.info_outline,
               title: '版本',
-              value: 'v0.2.0',
+              value: 'v0.4.0',
             ),
             _SettingsItem(
               colors: colors,
-              icon: Icons.folder_open_outlined,
-              title: '数据文件夹',
-              value: state.ws.rootPath,
+              icon: Icons.campaign_outlined,
+              title: '更新记录',
+              showBadge: _hasUnread,
+              onTap: _openChangelog,
             ),
           ]),
         ],
@@ -148,6 +217,7 @@ class _SettingsItem extends StatelessWidget {
     required this.title,
     this.value,
     this.onTap,
+    this.showBadge = false,
   });
 
   final NoteColors colors;
@@ -155,6 +225,7 @@ class _SettingsItem extends StatelessWidget {
   final String title;
   final String? value;
   final VoidCallback? onTap;
+  final bool showBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +252,17 @@ class _SettingsItem extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+            if (showBadge) ...[
+              const SizedBox(width: 6),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE06C6C),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
             if (onTap != null) ...[
               const SizedBox(width: 4),
               Icon(Icons.chevron_right, size: 18, color: colors.text3),

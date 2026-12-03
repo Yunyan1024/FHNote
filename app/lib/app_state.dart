@@ -31,6 +31,9 @@ class AppState extends ChangeNotifier {
   final Map<String, String> _files = {}; // 相对路径 -> 内容
   final Map<String, String> _meta = {}; // meta 文件名 -> JSON 内容
 
+  // 自定义存储根目录（缓存 / inMemory 持久化）
+  String? _customRoot;
+
   nc.Workspace get ws => _ws!;
 
   String get _rootPath => inMemory ? '/mem' : _ws!.rootPath;
@@ -42,7 +45,8 @@ class AppState extends ChangeNotifier {
     } else {
       final Directory? ext = await getExternalStorageDirectory();
       final base = ext ?? await getApplicationDocumentsDirectory();
-      final root = rootOverride ?? '${base.path}/NoteCode';
+      final saved = await loadCustomRoot();
+      final root = rootOverride ?? saved ?? '${base.path}/NoteCode';
       _ws = nc.Workspace(root);
       await Directory(root).create(recursive: true);
       await Directory('$root/Notes').create(recursive: true);
@@ -168,6 +172,73 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> createFolder(String rel) => _mkdir(rel);
+
+  // ── 存储位置 ──────────────────────────────────
+  /// 读取已保存的自定义存储根（固定存到 App 私有目录，避免根目录变更后丢失）。
+  Future<String?> loadCustomRoot() async {
+    if (inMemory) return _customRoot;
+    final dir = await getExternalStorageDirectory() ??
+        await getApplicationDocumentsDirectory();
+    final f = File('${dir.path}/.notecode_root');
+    if (!await f.exists()) return null;
+    final t = (await f.readAsString()).trim();
+    return t.isEmpty ? null : t;
+  }
+
+  /// 保存自定义存储根到 App 私有目录。
+  Future<void> saveCustomRoot(String root) async {
+    if (inMemory) {
+      _customRoot = root;
+      return;
+    }
+    final dir = await getExternalStorageDirectory() ??
+        await getApplicationDocumentsDirectory();
+    final f = File('${dir.path}/.notecode_root');
+    await f.writeAsString(root);
+  }
+
+  /// 把工作区切换到新的根目录（建好骨架并探测可写性；不可写抛异常）。
+  Future<void> relocateWorkspace(String newRoot) async {
+    if (inMemory) {
+      _ws = nc.Workspace(newRoot);
+      _customRoot = newRoot;
+      cardIndex = await readCardIndex();
+      cardService = nc.CardService(index: cardIndex);
+      notifyListeners();
+      return;
+    }
+    await Directory(newRoot).create(recursive: true);
+    await Directory('$newRoot/Notes').create(recursive: true);
+    await Directory('$newRoot/Databases').create(recursive: true);
+    await Directory('$newRoot/Mindmaps').create(recursive: true);
+    // 可写性探针：写不进说明没开「所有文件访问」权限
+    final probe = File('$newRoot/.notecode/.probe');
+    await probe.parent.create(recursive: true);
+    await probe.writeAsString('ok');
+    await probe.delete();
+    _ws = nc.Workspace(newRoot);
+    cardIndex = await readCardIndex();
+    cardService = nc.CardService(index: cardIndex);
+    await saveCustomRoot(newRoot);
+    notifyListeners();
+  }
+
+  /// 列出目录下的子目录绝对路径（供文件夹选择器浏览）。
+  Future<List<String>> listDirectories(String path) async {
+    if (inMemory) return const [];
+    final dir = Directory(path);
+    if (!await dir.exists()) return const [];
+    final out = <String>[];
+    await for (final e in dir.list()) {
+      if (e is Directory) {
+        final name = e.path.split('/').last;
+        if (name.startsWith('.')) continue; // 隐藏目录不展示
+        out.add(e.path);
+      }
+    }
+    out.sort();
+    return out;
+  }
 
   // ── 闪卡 ──────────────────────────────────────
   Future<void> persistCards() async {
@@ -305,6 +376,23 @@ class AppState extends ChangeNotifier {
   Future<void> writeMindmap(String name, String body) async {
     await writeNote(nc.Note(path: 'Mindmaps/$name.md', body: body));
   }
+
+  /// 读取导图侧车 JSON（节点坐标/颜色/形状）。不存在返回 null。
+  Future<Map<String, dynamic>?> readMindmapSidecar(String name) async {
+    if (inMemory) {
+      final t = _meta['mindmaps/$name.json'];
+      if (t == null || t.trim().isEmpty) return null;
+      return jsonDecode(t) as Map<String, dynamic>;
+    }
+    final m = await _ws!.readMetaJson('mindmaps/$name.json');
+    return m.isEmpty ? null : m;
+  }
+
+  /// 写导图侧车 JSON（节点坐标/颜色/形状）。
+  Future<void> writeMindmapSidecar(
+    String name,
+    Map<String, dynamic> data,
+  ) => _writeMeta('mindmaps/$name.json', data);
 
   // ── 偏好 ──────────────────────────────────────
   Future<Map<String, dynamic>> readPrefs() => _readMeta('prefs.json');

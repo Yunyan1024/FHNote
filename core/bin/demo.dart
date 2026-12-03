@@ -11,7 +11,6 @@ library;
 import 'dart:io';
 
 import 'package:notecode_core/notecode_core.dart';
-import 'package:path/path.dart' as p;
 
 /// 内存版云存储（演示备份用，不真实联网）。
 class _MemoryCloud implements CloudStorage {
@@ -34,7 +33,7 @@ class _MemoryCloud implements CloudStorage {
 void _title(String s) {
   print('\n${'=' * 56}');
   print('  $s');
-  print('${'=' * 56}');
+  print('=' * 56);
 }
 
 Future<void> main(List<String> args) async {

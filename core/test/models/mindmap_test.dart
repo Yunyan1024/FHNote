@@ -85,4 +85,74 @@ void main() {
       expect(texts, ['a', 'b', 'c', 'd']);
     });
   });
+
+  group('坐标 / 样式序列化', () {
+    test('MindNode toJson/fromJson 往返保留坐标/颜色/形状', () {
+      final node = MindNode(
+        text: '节点',
+        level: 1,
+        x: 12.5,
+        y: 30.0,
+        color: '#8B5CF6',
+        shape: MindNodeShape.capsule,
+        children: [MindNode(text: '子', x: 1, y: 2)],
+      );
+      final restored = MindNode.fromJson(node.toJson());
+      expect(restored.text, '节点');
+      expect(restored.level, 1);
+      expect(restored.x, 12.5);
+      expect(restored.y, 30.0);
+      expect(restored.color, '#8B5CF6');
+      expect(restored.shape, MindNodeShape.capsule);
+      expect(restored.children.single.text, '子');
+    });
+
+    test('MindNode.fromJson 旧数据（缺坐标/颜色/形状）回落默认值', () {
+      final node = MindNode.fromJson(<String, dynamic>{'text': '旧节点'});
+      expect(node.x, 0);
+      expect(node.y, 0);
+      expect(node.color, isNull);
+      expect(node.shape, MindNodeShape.rounded);
+    });
+
+    test('MindMap toSidecarJson/fromSidecarJson 往返一致', () {
+      final map = MindMap.parse('产品', '- 根\n  - 子1\n  - 子2');
+      map.autoLayout();
+      final restored = MindMap.fromSidecarJson(map.toSidecarJson());
+      expect(restored.title, '产品');
+      expect(restored.nodes.length, 3);
+      expect(restored.nodes[0].text, '根');
+      expect(restored.nodes[0].x, map.nodes[0].x);
+      expect(restored.nodes[0].y, map.nodes[0].y);
+    });
+  });
+
+  group('autoLayout / applyLayout', () {
+    test('autoLayout 生成左→右树布局且父子不重叠', () {
+      final map = MindMap.parse('x', '- 根\n  - 子1\n  - 子2\n    - 孙');
+      map.autoLayout();
+      final root = map.nodes[0];
+      final child1 = map.nodes[1];
+      final child2 = map.nodes[2];
+      final grand = map.nodes[3];
+      // 父在左，子/孙依次向右
+      expect(root.x, lessThan(child1.x));
+      expect(child1.x, lessThan(grand.x));
+      // 同级兄弟 y 不同
+      expect(child1.y, isNot(equals(child2.y)));
+    });
+
+    test('applyLayout 按 DFS 顺序覆盖坐标/颜色/形状，文字保留', () {
+      final mine = MindMap.parse('x', '- a\n  - b\n  - c');
+      final layout = MindMap.parse('x', '- a\n  - b\n  - c');
+      layout.autoLayout();
+      final before = layout.nodes[1].text;
+      expect(before, 'b');
+      mine.applyLayout(layout);
+      expect(mine.nodes[0].text, 'a');
+      expect(mine.nodes[0].x, layout.nodes[0].x);
+      expect(mine.nodes[1].x, layout.nodes[1].x);
+      expect(mine.nodes[2].x, layout.nodes[2].x);
+    });
+  });
 }

@@ -53,7 +53,7 @@ void main() {
 
     test('连续复习后稳定性增长、间隔变大', () {
       final service = CardService(index: CardIndex());
-      final card = service.createCard(
+      service.createCard(
         type: CardType.basic,
         deck: '英语',
         source: 'x',
