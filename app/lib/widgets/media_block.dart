@@ -165,6 +165,7 @@ class _MediaBlockState extends State<MediaBlock> {
               ? null
               : (details) => widget.onLongPressStart!(details.globalPosition),
           child: SizedBox(
+            key: _boxKey,
             width: (maxWidth * _factor).clamp(24.0, maxWidth).toDouble(),
             child: Stack(
               clipBehavior: Clip.none,

@@ -148,11 +148,16 @@ void main() {
     expect(find.byType(ReorderableListView), findsOneWidget);
     expect(find.byIcon(Icons.drag_indicator), findsNWidgets(3));
 
-    // 把第一块往下拖到第二块之后
-    await tester.drag(
-      find.byIcon(Icons.drag_indicator).first,
-      const Offset(0, 160),
+    // 把第一块往下拖（分多步移动，模拟真实拖动）
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.drag_indicator).first),
     );
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(const Offset(0, 90));
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    await gesture.up();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('完成'));

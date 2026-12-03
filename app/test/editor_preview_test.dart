@@ -140,12 +140,16 @@ void main() {
     expect(opened, 'Attachments/v.mp4');
   });
 
-  testWidgets('长按媒体块回调 url', (tester) async {
+  testWidgets('长按媒体块回调 url 与坐标', (tester) async {
     String? pressed;
+    Offset? pressedAt;
     await pumpPreview(
       tester,
       '![](Attachments/a.png)',
-      onMediaLongPress: (url) => pressed = url,
+      onMediaLongPress: (url, pos) {
+        pressed = url;
+        pressedAt = pos;
+      },
     );
 
     await tester.longPress(
@@ -153,6 +157,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(pressed, 'Attachments/a.png');
+    expect(pressedAt, isNotNull);
   });
 
   testWidgets('行内图片与文字混排', (tester) async {
