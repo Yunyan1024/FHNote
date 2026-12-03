@@ -13,9 +13,7 @@ const List<double> kVideoSpeeds = [0.5, 0.75, 1.0, 1.5, 2.0, 3.0];
 
 /// 倍速文案：`0.5x` / `1x` / `1.5x`。
 String speedLabel(double speed) {
-  final text = speed
-      .toStringAsFixed(2)
-      .replaceAll(RegExp(r'\.?0+$'), '');
+  final text = speed.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '');
   return '${text}x';
 }
 
@@ -149,35 +147,37 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
     final picked = await showModalBottomSheet<double>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '播放速度',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '播放速度',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
-            ),
-            for (final s in kVideoSpeeds)
-              ListTile(
-                leading: Icon(
-                  Icons.speed,
-                  color: (s - _speed).abs() < 0.01
-                      ? colors.accent
-                      : colors.text3,
+              for (final s in kVideoSpeeds)
+                ListTile(
+                  leading: Icon(
+                    Icons.speed,
+                    color: (s - _speed).abs() < 0.01
+                        ? colors.accent
+                        : colors.text3,
+                  ),
+                  title: Text(speedLabel(s)),
+                  trailing: (s - _speed).abs() < 0.01
+                      ? Icon(Icons.check, color: colors.accent)
+                      : null,
+                  onTap: () => Navigator.of(ctx).pop(s),
                 ),
-                title: Text(speedLabel(s)),
-                trailing: (s - _speed).abs() < 0.01
-                    ? Icon(Icons.check, color: colors.accent)
-                    : null,
-                onTap: () => Navigator.of(ctx).pop(s),
-              ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -233,8 +233,8 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
 
   NoteColors _colors(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-          ? NoteTheme.darkColors
-          : NoteTheme.lightColors;
+      ? NoteTheme.darkColors
+      : NoteTheme.lightColors;
 
   @override
   Widget build(BuildContext context) {
@@ -328,23 +328,24 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
             gestures: <Type, GestureRecognizerFactory>{
               TapGestureRecognizer:
                   GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                () => TapGestureRecognizer(),
-                (instance) => instance.onTap = () {
-                  setState(() => _controlsVisible = !_controlsVisible);
-                },
-              ),
+                    () => TapGestureRecognizer(),
+                    (instance) => instance.onTap = () {
+                      setState(() => _controlsVisible = !_controlsVisible);
+                    },
+                  ),
               LongPressGestureRecognizer:
                   GestureRecognizerFactoryWithHandlers<
-                      LongPressGestureRecognizer>(
-                () => LongPressGestureRecognizer(
-                  duration: const Duration(seconds: 1),
-                ),
-                (instance) {
-                  instance.onLongPressStart = (_) => _startHold2x();
-                  instance.onLongPressEnd = (_) => _endHold2x();
-                  instance.onLongPressCancel = _endHold2x;
-                },
-              ),
+                    LongPressGestureRecognizer
+                  >(
+                    () => LongPressGestureRecognizer(
+                      duration: const Duration(seconds: 1),
+                    ),
+                    (instance) {
+                      instance.onLongPressStart = (_) => _startHold2x();
+                      instance.onLongPressEnd = (_) => _endHold2x();
+                      instance.onLongPressCancel = _endHold2x;
+                    },
+                  ),
             },
           ),
         ),
@@ -462,7 +463,8 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
 
   Widget _bookmarkPanel(NoteColors colors) {
     final list = _bookmarks.forUrl(widget.url);
-    return Container(
+    // Material 而不是带背景色的 Container：书签列表用 ListTile，水波纹要画在 Material 上。
+    return Material(
       color: const Color(0xFF141414),
       child: Column(
         children: [
@@ -526,15 +528,21 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
                           children: [
                             IconButton(
                               key: Key('bookmark-rename-$i'),
-                              icon: const Icon(Icons.edit_outlined,
-                                  size: 16, color: Colors.white54),
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 16,
+                                color: Colors.white54,
+                              ),
                               tooltip: '重命名',
                               onPressed: () => _renameBookmark(i),
                             ),
                             IconButton(
                               key: Key('bookmark-delete-$i'),
-                              icon: const Icon(Icons.close,
-                                  size: 16, color: Colors.white54),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 16,
+                                color: Colors.white54,
+                              ),
                               tooltip: '删除',
                               onPressed: () => _deleteBookmark(i),
                             ),

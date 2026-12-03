@@ -245,16 +245,19 @@ class _OcclusionPageState extends State<OcclusionPage> {
                                     ),
                                   ),
                                 ),
-                              // 手势层
+                              // 手势层：用 Listener 直接吃原始指针事件。
+                              // 不用 onPan*：拖动框选不需要 18px 的触摸容差，
+                              // 手指按下就起框，体验更接近画布。
                               Positioned.fill(
-                                child: GestureDetector(
+                                child: Listener(
                                   key: const Key('occlusion-canvas'),
                                   behavior: HitTestBehavior.opaque,
-                                  onPanStart: (d) =>
-                                      _startDrag(d.localPosition),
-                                  onPanUpdate: (d) =>
-                                      _updateDrag(d.localPosition, size),
-                                  onPanEnd: (_) => _endDrag(size),
+                                  onPointerDown: (e) =>
+                                      _startDrag(e.localPosition),
+                                  onPointerMove: (e) =>
+                                      _updateDrag(e.localPosition, size),
+                                  onPointerUp: (_) => _endDrag(size),
+                                  onPointerCancel: (_) => _endDrag(size),
                                 ),
                               ),
                             ],

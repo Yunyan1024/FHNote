@@ -264,11 +264,14 @@ class _CardsPageState extends State<CardsPage> {
 
   // ── 添加卡片折叠面板 ─────────────────────────
   Widget _buildAddPanel(NoteColors colors, List<String> decks) {
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.elev,
+    // 用 Material 而不是带背景色的 Container：ListTile 的水波纹要画在 Material 上，
+    // 否则 Flutter 会报「ListTile background color or ink splashes may be invisible」。
+    return Material(
+      color: colors.elev,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: colors.border),
+        side: BorderSide(color: colors.border),
       ),
       child: Column(
         children: [
