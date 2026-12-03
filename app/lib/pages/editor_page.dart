@@ -14,8 +14,8 @@ class EditorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.dark
-        : NoteTheme.light;
+        ? NoteTheme.darkColors
+        : NoteTheme.lightColors;
     return Scaffold(
       appBar: AppBar(
         title: Text(title),

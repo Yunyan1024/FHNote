@@ -43,6 +43,16 @@ jobs:
         continue-on-error: true
         run: flutter analyze
 
+      - name: 补齐 Android 平台文件
+        # 项目里没有 android/ 目录（本机无法生成），这里用 Flutter 官方模板现场生成
+        working-directory: app
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org com.notecode --project-name notecode_app /tmp/androidgen
+            cp -r /tmp/androidgen/android ./android
+          fi
+          ls android/
+
       - name: 构建 release APK
         working-directory: app
         run: flutter build apk --release

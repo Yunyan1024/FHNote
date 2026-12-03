@@ -13,8 +13,8 @@ class DocsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.dark
-        : NoteTheme.light;
+        ? NoteTheme.darkColors
+        : NoteTheme.lightColors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('NoteCode'),
@@ -158,8 +158,8 @@ class _TreeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.dark
-        : NoteTheme.light;
+        ? NoteTheme.darkColors
+        : NoteTheme.lightColors;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),

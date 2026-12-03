@@ -105,7 +105,7 @@ class NoteTheme {
   }
 
   /// Obsidian 深色主题色值（供自定义 widget 使用）。
-  static const dark = NoteColors(
+  static const darkColors = NoteColors(
     bg: Color(0xFF1E1E1E),
     side: Color(0xFF161616),
     elev: Color(0xFF262626),
@@ -122,7 +122,7 @@ class NoteTheme {
   );
 
   /// Obsidian 浅色主题色值。
-  static const light = NoteColors(
+  static const lightColors = NoteColors(
     bg: Color(0xFFFFFFFF),
     side: Color(0xFFF6F6F6),
     elev: Color(0xFFFAFAFA),

@@ -11,8 +11,8 @@ class DatabasePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.dark
-        : NoteTheme.light;
+        ? NoteTheme.darkColors
+        : NoteTheme.lightColors;
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
@@ -147,8 +147,8 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.dark
-        : NoteTheme.light;
+        ? NoteTheme.darkColors
+        : NoteTheme.lightColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
       decoration: BoxDecoration(
