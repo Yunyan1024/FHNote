@@ -499,7 +499,7 @@ class _CardManagerPageState extends State<CardManagerPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
             child: Text(
-              _summary(cards),
+              _summary(_visible),
               key: const Key('cm-summary'),
               style: TextStyle(fontSize: 11, color: colors.text3),
             ),
