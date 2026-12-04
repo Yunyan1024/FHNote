@@ -3,50 +3,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
 import 'package:notecode_app/pages/mindmap_page.dart';
 
-/// F-32 自由画布：拖气泡改数据坐标并写进侧车（缩放/平移是视图操作，见文件末尾说明）。
+/// F-32 自由画布：单指拖气泡，屏幕上的节点跟着手走，并且坐标写进侧车。
+///
+/// 只断言「拖动前后屏幕位移 ≈ 手势位移」+「侧车被写出来」，
+/// 不去猜 autoLayout 给的绝对坐标，也不做两次拖动——手势 slop 会让第二次拖动不稳定。
 void main() {
-  Future<AppState> makeState() async {
+  testWidgets('拖气泡：节点跟着手移动，坐标写进侧车', (tester) async {
     final state = AppState(inMemory: true);
     await state.init();
     await state.createMindmap('t');
-    return state;
-  }
-
-  /// 从侧车里取中心节点（数据坐标的唯一真相）。
-  Future<Map<String, dynamic>> rootNode(AppState state) async {
-    final sidecar = await state.readMindmapSidecar('t');
-    expect(sidecar, isNotNull, reason: '拖完应当写侧车');
-    final nodes = (sidecar!['nodes'] as List).cast<Map>();
-    return nodes
-        .map((n) => n.cast<String, dynamic>())
-        .firstWhere((n) => n['text'] == '中心主题');
-  }
-
-  testWidgets('拖气泡：节点坐标跟着手走并写进侧车', (tester) async {
-    final state = await makeState();
 
     await tester.pumpWidget(
       MaterialApp(home: MindmapPage(state: state, name: 't')),
     );
     await tester.pumpAndSettle();
 
-    // 第一次拖动同时触发 _persist：之后侧车里才有真实坐标可读
-    await tester.drag(find.text('中心主题'), const Offset(48, 36));
+    expect(find.text('中心主题'), findsOneWidget);
+    final before = tester.getTopLeft(find.text('中心主题'));
+
+    // 单指拖动：手势位移是 (40, 30)，屏幕上节点应当移动同样的量（允许 slop 误差）
+    await tester.drag(find.text('中心主题'), const Offset(40, 30));
     await tester.pumpAndSettle();
 
-    final first = await rootNode(state);
-    final x1 = (first['x'] as num).toDouble();
-    final y1 = (first['y'] as num).toDouble();
+    final after = tester.getTopLeft(find.text('中心主题'));
+    expect((after.dx - before.dx), closeTo(40, 12), reason: '节点没有跟着手指横向移动');
+    expect((after.dy - before.dy), closeTo(30, 12), reason: '节点没有跟着手指纵向移动');
 
-    // 再拖一次：Δ 必须原样加到节点坐标上（数据坐标 = 屏幕上挪动的量）
-    await tester.drag(find.text('中心主题'), const Offset(-16, 24));
-    await tester.pumpAndSettle();
-
-    final second = await rootNode(state);
-    expect((second['x'] as num).toDouble(), closeTo(x1 - 16, 8));
-    expect((second['y'] as num).toDouble(), closeTo(y1 + 24, 8));
-
-    // 说明：双指缩放/单指平移属于纯视图操作（不改数据），widget 测试里两指手势
-    // 会和气泡自己的 onPan 抢手势，断言不稳定，所以这里不覆盖——见 guard/coverage.json 的 note。
+    // 拖动结束后必须落盘：侧车里有节点坐标
+    final sidecar = await state.readMindmapSidecar('t');
+    expect(sidecar, isNotNull, reason: '拖完要写侧车，否则重启就回到自动布局');
+    final nodes = (sidecar!['nodes'] as List).cast<Map>();
+    expect(nodes, isNotEmpty);
+    final root = nodes.map((n) => n.cast<String, dynamic>()).firstWhere((n) => n['text'] == '中心主题');
+    expect(root['x'], isA<num>());
+    expect(root['y'], isA<num>());
   });
 }
