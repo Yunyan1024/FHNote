@@ -72,18 +72,26 @@ for path in sorted((ROOT / "app" / "java").rglob("*.java")):
     if len(lines) > MAX_FILE:
         stats["longFiles"].append(f"{rel}:{len(lines)}")
 
-    # 方法长度：从 `返回类型 名字(` 起算大括号深度，超过 MAX_METHOD 记一笔
-    for m in re.finditer(r"\n    (?:public|private|protected|static|final|void|int|String|boolean)[^\n{;]*\([^;]*\)[^\n{;]*\{", text):
-        start = text[: m.start()].count("\n")
+    # 方法长度：从签名行开始算大括号深度，遇到深度归零结束
+    for idx, line in enumerate(lines):
+        if not re.match(r"^    (public|private|protected)\b", line):
+            continue
+        if " class " in line or " interface " in line or " enum " in line:
+            continue
+        if "(" not in line or not line.rstrip().endswith("{"):
+            continue
         depth = 0
-        end = start
-        for i in range(start, len(lines)):
-            depth += clean_lines[i].count("{") - clean_lines[i].count("}")
-            if depth <= 0 and i > start:
-                end = i
+        seen = False
+        end = idx
+        for j in range(idx, len(lines)):
+            depth += clean_lines[j].count("{") - clean_lines[j].count("}")
+            if "{" in clean_lines[j]:
+                seen = True
+            if seen and depth <= 0:
+                end = j
                 break
-        if end - start > MAX_METHOD:
-            stats["longMethods"].append(f"{rel}:{start + 1}({end - start}行)")
+        if end - idx > MAX_METHOD:
+            stats["longMethods"].append(f"{rel}:{idx + 1}({end - idx + 1}行)")
 
     stats["todo"] += len(re.findall(r"\b(TODO|FIXME)\b", text))
 

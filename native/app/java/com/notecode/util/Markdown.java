@@ -43,94 +43,97 @@ public final class Markdown {
         String[] lines = source.replace("\r\n", "\n").split("\n", -1);
         int i = 0;
         while (i < lines.length) {
-            String raw = lines[i];
-            String t = raw.trim();
+            String t = lines[i].trim();
             if (t.isEmpty()) {
                 i++;
                 continue;
             }
-
-            // 代码块
-            if (t.startsWith("```")) {
-                StringBuilder sb = new StringBuilder();
-                i++;
-                while (i < lines.length && !lines[i].trim().startsWith("```")) {
-                    sb.append(lines[i]);
-                    if (i + 1 < lines.length) sb.append('\n');
-                    i++;
-                }
-                if (i < lines.length) i++;
-                out.add(new Block(Kind.CODE, 0, sb.toString(), false, null, false));
-                continue;
-            }
-
-            // 标题
-            int hashes = 0;
-            while (hashes < t.length() && t.charAt(hashes) == '#') hashes++;
-            if (hashes >= 1 && hashes <= 6 && hashes < t.length() && t.charAt(hashes) == ' ') {
-                out.add(new Block(Kind.HEADING, hashes, t.substring(hashes + 1).trim(),
-                        false, null, false));
-                i++;
-                continue;
-            }
-
-            // 分割线
-            if (t.matches("-{3,}|\\*{3,}|_{3,}")) {
-                out.add(new Block(Kind.HR, 0, "", false, null, false));
-                i++;
-                continue;
-            }
-
-            // Obsidian 嵌入 / 普通图片
-            String embed = embedUrl(t);
-            if (embed != null) {
-                out.add(new Block(Kind.MEDIA, 0, embed, false, embed, false));
-                i++;
-                continue;
-            }
-
-            // 引用
-            if (t.startsWith(">")) {
-                StringBuilder sb = new StringBuilder();
-                while (i < lines.length && lines[i].trim().startsWith(">")) {
-                    String q = lines[i].trim().substring(1).trim();
-                    if (sb.length() > 0) sb.append(' ');
-                    sb.append(q);
-                    i++;
-                }
-                out.add(new Block(Kind.QUOTE, 0, sb.toString(), false, null, false));
-                continue;
-            }
-
-            // 待办
-            if (t.matches("^[-*+]\\s+\\[[ xX]\\].*")) {
-                boolean checked = t.matches("^[-*+]\\s+\\[[xX]\\].*");
-                String body = t.replaceFirst("^[-*+]\\s+\\[[ xX]\\]\\s*", "");
-                out.add(new Block(Kind.TODO, 0, body, checked, null, false));
-                i++;
-                continue;
-            }
-
-            // 列表
-            if (t.matches("^([-*+]|\\d+\\.)\\s+.*")) {
-                String body = t.replaceFirst("^([-*+]|\\d+\\.)\\s+", "");
-                out.add(new Block(Kind.LIST, 0, body, false, null, false));
-                i++;
-                continue;
-            }
-
-            // 段落：吃到空行或另一个块开头
-            StringBuilder sb = new StringBuilder(t);
-            i++;
-            while (i < lines.length) {
-                String next = lines[i].trim();
-                if (next.isEmpty() || startsBlock(next)) break;
-                sb.append(' ').append(next);
-                i++;
-            }
-            out.add(new Block(Kind.PARAGRAPH, 0, sb.toString(), false, null, false));
+            int next = handleBlock(out, lines, i, t);
+            i = next > i ? next : i + 1;
         }
         return out;
+    }
+
+    /** 处理一个块，返回下一行下标；认不出返回 -1（按段落处理）。 */
+    private static int handleBlock(List<Block> out, String[] lines, int i, String t) {
+        if (t.startsWith("```")) return codeBlock(out, lines, i);
+        Block heading = heading(t);
+        if (heading != null) {
+            out.add(heading);
+            return i + 1;
+        }
+        if (t.matches("-{3,}|\\*{3,}|_{3,}")) {
+            out.add(new Block(Kind.HR, 0, "", false, null, false));
+            return i + 1;
+        }
+        String embed = embedUrl(t);
+        if (embed != null) {
+            out.add(new Block(Kind.MEDIA, 0, embed, false, embed, false));
+            return i + 1;
+        }
+        if (t.startsWith(">")) return quote(out, lines, i);
+        if (t.matches("^[-*+]\\s+\\[[ xX]\\].*")) return todo(out, t, i);
+        if (t.matches("^([-*+]|\\d+\\.)\\s+.*")) return listItem(out, t, i);
+        return paragraph(out, lines, i, t);
+    }
+
+    private static int codeBlock(List<Block> out, String[] lines, int i) {
+        StringBuilder sb = new StringBuilder();
+        int j = i + 1;
+        while (j < lines.length && !lines[j].trim().startsWith("```")) {
+            sb.append(lines[j]);
+            if (j + 1 < lines.length) sb.append('\n');
+            j++;
+        }
+        out.add(new Block(Kind.CODE, 0, sb.toString(), false, null, false));
+        return j < lines.length ? j + 1 : j;
+    }
+
+    private static Block heading(String t) {
+        int hashes = 0;
+        while (hashes < t.length() && t.charAt(hashes) == '#') hashes++;
+        if (hashes < 1 || hashes > 6) return null;
+        if (hashes >= t.length() || t.charAt(hashes) != ' ') return null;
+        return new Block(Kind.HEADING, hashes, t.substring(hashes + 1).trim(), false, null, false);
+    }
+
+    private static int quote(List<Block> out, String[] lines, int i) {
+        StringBuilder sb = new StringBuilder();
+        int j = i;
+        while (j < lines.length && lines[j].trim().startsWith(">")) {
+            String q = lines[j].trim().substring(1).trim();
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(q);
+            j++;
+        }
+        out.add(new Block(Kind.QUOTE, 0, sb.toString(), false, null, false));
+        return j;
+    }
+
+    private static int todo(List<Block> out, String t, int i) {
+        boolean checked = t.matches("^[-*+]\\s+\\[[xX]\\].*");
+        String body = t.replaceFirst("^[-*+]\\s+\\[[ xX]\\]\\s*", "");
+        out.add(new Block(Kind.TODO, 0, body, checked, null, false));
+        return i + 1;
+    }
+
+    private static int listItem(List<Block> out, String t, int i) {
+        String body = t.replaceFirst("^([-*+]|\\d+\\.)\\s+", "");
+        out.add(new Block(Kind.LIST, 0, body, false, null, false));
+        return i + 1;
+    }
+
+    private static int paragraph(List<Block> out, String[] lines, int i, String t) {
+        StringBuilder sb = new StringBuilder(t);
+        int j = i + 1;
+        while (j < lines.length) {
+            String next = lines[j].trim();
+            if (next.isEmpty() || startsBlock(next)) break;
+            sb.append(' ').append(next);
+            j++;
+        }
+        out.add(new Block(Kind.PARAGRAPH, 0, sb.toString(), false, null, false));
+        return j;
     }
 
     private static boolean startsBlock(String t) {
