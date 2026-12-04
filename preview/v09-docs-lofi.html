@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoteCode · 文档页重做 · 低保真</title>
+<style>
+  :root{
+    --ink:#3f3f46; --ink2:#71717a; --line:#c8c8cf; --box:#ffffff;
+    --note:#c2410c; --bg:#e9e9ee; --fill:#f4f4f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif}
+  header{padding:14px 16px 6px;max-width:760px;margin:0 auto}
+  h1{font-size:17px;margin:0 0 4px}
+  .sub{font-size:12.5px;color:var(--ink2);margin:0}
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;max-width:760px;margin:0 auto}
+  nav button{border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:6px;padding:6px 10px;font-size:12.5px;cursor:pointer}
+  nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  main{max-width:760px;margin:0 auto;padding:0 16px 40px}
+  .screen{display:none}
+  .screen.on{display:block}
+  .phone{width:320px;margin:0 auto;background:var(--box);border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;box-shadow:0 1px 0 #fff inset}
+  .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px dashed var(--line);
+    font-size:12.5px}
+  .grow{flex:1}
+  .chip{border:1px dashed var(--line);border-radius:4px;padding:3px 7px;font-size:11.5px;color:var(--ink2);
+    background:var(--fill)}
+  .searchbar{margin:8px 10px;border:1px dashed var(--line);background:var(--fill);border-radius:8px;
+    padding:8px 10px;font-size:12.5px;color:var(--ink2)}
+  .chips{display:flex;gap:6px;padding:0 10px 8px}
+  .chips .chip.on{background:var(--ink);color:#fff;border-style:solid}
+  .sec{padding:2px 10px 4px;font-size:11px;color:var(--ink2);letter-spacing:.06em}
+  .row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid #f0f0f3;font-size:13px}
+  .ico{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;background:var(--fill);flex:none}
+  .dots{color:var(--ink2);font-size:15px;padding:0 4px}
+  .fold{color:var(--ink2);font-size:11px}
+  .crumb{padding:7px 10px;font-size:11.5px;color:var(--ink2);border-bottom:1px dashed var(--line)}
+  .crumb b{color:var(--ink)}
+  .fab{position:relative;height:0}
+  .fab span{position:absolute;right:12px;top:-46px;width:40px;height:40px;border-radius:50%;
+    background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .sheet{margin-top:8px;border-top:1px dashed var(--line);background:var(--fill);padding:8px 10px 14px}
+  .sheet .tip{font-size:11px;color:var(--ink2);padding-bottom:6px}
+  .note{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--note);background:#fff7ed;
+    color:#7c2d12;font-size:12.5px;border-radius:0 6px 6px 0}
+  .note b{font-weight:600}
+  .flow{max-width:760px;margin:16px auto 0;padding:0 16px}
+  .flow ol{margin:6px 0 0 18px;padding:0;font-size:12.5px;color:var(--ink2)}
+  .flow code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11.5px}
+  .legend{display:flex;gap:12px;font-size:11.5px;color:var(--ink2);padding:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>文档页重做 · 低保真线框（v09）</h1>
+  <p class="sub">只看结构、层级和点击路径，不看颜色和字体。灰框=内容占位，橙字=说明。手机上点上面按钮换屏。</p>
+  <div class="legend"><span>▢ 元素占位</span><span>— — 分隔</span><span>● 主操作</span></div>
+</header>
+
+<nav id="nav">
+  <button data-s="s1" class="on">1 首页</button>
+  <button data-s="s2">2 空首页</button>
+  <button data-s="s3">3 文件夹子页</button>
+  <button data-s="s4">4 搜索</button>
+  <button data-s="s5">5 排序模式</button>
+  <button data-s="s6">6 新建菜单</button>
+  <button data-s="s7">7 编辑器</button>
+  <button data-s="s8">8 流程</button>
+</nav>
+
+<main>
+  <!-- 1 首页 -->
+  <section class="screen on" id="s1">
+    <div class="phone">
+      <div class="bar"><b>NoteCode</b><span class="grow"></span>
+        <span class="chip">⇅ 排序</span><span class="chip">⌕ 搜索</span></div>
+      <div class="searchbar">搜索笔记标题和正文…</div>
+      <div class="chips"><span class="chip on">全部</span><span class="chip">笔记</span>
+        <span class="chip">表格</span><span class="chip">导图</span></div>
+      <div class="sec">最近打开</div>
+      <div style="display:flex;gap:8px;padding:0 10px 10px">
+        <div style="flex:1;height:44px;border:1px dashed var(--line);background:var(--fill)"></div>
+        <div style="flex:1;height:44px;border:1px dashed var(--line);background:var(--fill)"></div>
+        <div style="flex:1;height:44px;border:1px dashed var(--line);background:var(--fill)"></div>
+      </div>
+      <div class="sec">全部（默认按最近修改）</div>
+      <div class="row"><span class="fold">›</span><span class="ico"></span>语文<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="ico"></span>数学错题整理<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="ico"></span>读书清单 ▦<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="ico"></span>英语单词<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="fab"><span>＋</span></div>
+    </div>
+    <p class="note"><b>改这里：</b>默认「最近修改」排序；搜索框常驻顶部；类型筛选 chip；最近打开最多 5 条（没有就整块不显示）。
+      行内点文件夹 → 进子页面；点笔记 → 打开编辑。</p>
+  </section>
+
+  <!-- 2 空首页 -->
+  <section class="screen" id="s2">
+    <div class="phone">
+      <div class="bar"><b>NoteCode</b><span class="grow"></span><span class="chip">⌕ 搜索</span></div>
+      <div style="padding:52px 24px 12px;text-align:center">
+        <div style="width:72px;height:72px;margin:0 auto 14px;border:1px dashed var(--line);background:var(--fill);border-radius:12px"></div>
+        <div style="font-size:13.5px">还没有内容</div>
+        <div style="font-size:12px;color:var(--ink2);margin-top:4px">新建一条笔记就能开始</div>
+        <div style="margin-top:16px;display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:9px 18px;font-size:13px">新建笔记</div>
+      </div>
+      <div class="fab"><span>＋</span></div>
+    </div>
+    <p class="note"><b>改这里：</b>空状态给一个真的主按钮，不只靠右下角 ＋。原来那句提示文字保留为副标题。</p>
+  </section>
+
+  <!-- 3 文件夹子页 -->
+  <section class="screen" id="s3">
+    <div class="phone">
+      <div class="bar"><span class="chip">←</span><b>语文</b><span class="grow"></span><span class="chip">⋮</span></div>
+      <div class="crumb">NoteCode / <b>语文</b></div>
+      <div class="row"><span class="fold">›</span><span class="ico"></span>古诗<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="fold">›</span><span class="ico"></span>文言文<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="ico"></span>阅读笔记<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="ico"></span>作文素材<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="fab"><span>＋</span></div>
+    </div>
+    <p class="note"><b>改这里：</b>点文件夹不再原地展开，而是推进一层子页面；面包屑永远可点（深了就省略中间，只留根 + 当前）。
+      子条目和首页一样有 ⋮（打开/重命名/复制/删除）。新建落在<b>当前文件夹</b>。右上 ⋮ 管这个文件夹本身。</p>
+  </section>
+
+  <!-- 4 搜索 -->
+  <section class="screen" id="s4">
+    <div class="phone">
+      <div class="bar"><span style="border:1px dashed var(--line);background:var(--fill);border-radius:6px;padding:5px 8px;font-size:12px">古诗 <span style="color:var(--ink2)">|</span></span>
+        <span class="grow"></span><span class="chip">取消</span></div>
+      <div class="sec">3 条结果</div>
+      <div class="row" style="align-items:flex-start"><span class="ico"></span>
+        <div><div>唐诗汇总</div><div style="font-size:11.5px;color:var(--ink2)">…背《<b>古诗</b>》三百首的建议顺序…</div>
+        <div style="font-size:10.5px;color:var(--ink2)">语文 / 古诗</div></div></div>
+      <div class="row" style="align-items:flex-start"><span class="ico"></span>
+        <div><div>静夜思</div><div style="font-size:11.5px;color:var(--ink2)">…床前明月光（<b>古诗</b>必背第 3 首）…</div>
+        <div style="font-size:10.5px;color:var(--ink2)">语文 / 古诗</div></div></div>
+      <div class="row" style="align-items:flex-start"><span class="ico"></span>
+        <div><div>美文摘抄</div><div style="font-size:11.5px;color:var(--ink2)">…<b>古诗</b>里的意象整理…</div>
+        <div style="font-size:10.5px;color:var(--ink2)">（根目录）</div></div></div>
+    </div>
+    <p class="note"><b>改这里：</b>标题 + 正文片段，命中的字加粗；每条带所在路径（点结果直接进笔记，面包屑能回到那里）。
+      无结果时给一句「没找到，换个词试试」，不做模糊纠错。</p>
+  </section>
+
+  <!-- 5 排序模式 -->
+  <section class="screen" id="s5">
+    <div class="phone">
+      <div class="bar"><span class="chip">取消</span><b class="grow" style="text-align:center">排序</b><span class="chip on">完成</span></div>
+      <div class="row" style="background:#fafafa"><span class="dots">⠿</span><span class="ico"></span>语文<span class="grow"></span></div>
+      <div class="row" style="background:#fafafa"><span class="dots">⠿</span><span class="ico"></span>数学错题整理<span class="grow"></span></div>
+      <div class="row" style="background:#fafafa"><span class="dots">⠿</span><span class="ico"></span>读书清单 ▦<span class="grow"></span></div>
+      <div style="margin:12px 10px;border:1px dashed var(--line);background:var(--fill);border-radius:6px;padding:8px;font-size:12px;color:var(--ink2);text-align:center">
+        拖动 ⠿ 调整顺序，完成后保存</div>
+    </div>
+    <p class="note"><b>改这里：</b>排序从「长按 500ms」改成显式模式（顶栏 ⇅ 进入），进模式后直接拖、不用长按；
+      主排序仍是「最近修改」，只有进这个模式才写 <code>order.json</code>。
+      顺序存在 <code>.notecode/order.json</code>，和现在一样，老数据不用迁。</p>
+  </section>
+
+  <!-- 6 新建菜单 -->
+  <section class="screen" id="s6">
+    <div class="phone">
+      <div class="bar"><span class="chip">←</span><b>语文</b><span class="grow"></span><span class="chip">⋮</span></div>
+      <div class="crumb">NoteCode / <b>语文</b></div>
+      <div class="row"><span class="fold">›</span><span class="ico"></span>古诗<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="row"><span class="ico"></span>阅读笔记<span class="grow"></span><span class="dots">⋮</span></div>
+      <div class="sheet">
+        <div class="tip">位置：语文</div>
+        <div class="row" style="border-top:none"><span class="ico"></span>新建笔记</div>
+        <div class="row"><span class="ico"></span>新建文件夹</div>
+        <div class="row"><span class="ico"></span>新建表格</div>
+        <div class="row"><span class="ico"></span>新建思维导图</div>
+      </div>
+    </div>
+    <p class="note"><b>改这里：</b>弹层顶部那一行写清「建在哪」，避免建完发现放错了。首页新建时显示「位置：NoteCode（根目录）」。</p>
+  </section>
+
+  <!-- 7 编辑器 -->
+  <section class="screen" id="s7">
+    <div class="phone">
+      <div class="bar"><span class="chip">←</span><b class="grow">静夜思</b>
+        <span style="font-size:11px;color:var(--ink2)">已保存</span><span class="chip">👁</span><span class="chip">✨</span></div>
+      <div style="padding:10px">
+        <div style="height:12px;background:var(--fill);margin-bottom:8px;width:70%"></div>
+        <div style="height:12px;background:var(--fill);margin-bottom:8px"></div>
+        <div style="height:12px;background:var(--fill);margin-bottom:8px;width:88%"></div>
+        <div style="height:12px;background:var(--fill);margin-bottom:8px;width:54%"></div>
+      </div>
+      <div style="border-top:1px dashed var(--line);padding:7px 8px;display:flex;gap:5px;flex-wrap:wrap">
+        <span class="chip">↶</span><span class="chip">↷</span><span class="chip">H2</span><span class="chip">B</span>
+        <span class="chip">I</span><span class="chip">==</span><span class="chip">"</span><span class="chip">•</span>
+        <span class="chip">☑</span><span class="chip">🔗</span><span class="chip">⚙</span>
+      </div>
+    </div>
+    <p class="note"><b>改这里：</b>去掉右上角手动 ✓，换成一枚状态文字「保存中… / 已保存」；停止输入 0.8 秒自动落盘，返回时再存一次。
+      工具栏、预览切换、✨ 制卡都不动。</p>
+  </section>
+
+  <!-- 8 流程 -->
+  <section class="screen" id="s8">
+    <div class="flow">
+      <h2 style="font-size:14px">点击路径</h2>
+      <ol>
+        <li>首页行 <code>点文件夹</code> → 进子页面（面包屑 NoteCode / 语文）</li>
+        <li>子页面 <code>点笔记</code> → 编辑器；<code>返回</code> → 回到<b>这个文件夹</b>（不是首页）</li>
+        <li>子页面 <code>＋</code> → 新建菜单，位置显示当前文件夹</li>
+        <li>首页 <code>⌕</code> → 搜索；点结果 → 直接进笔记；返回 → 搜索页（保留关键词）</li>
+        <li>首页 <code>⇅</code> → 排序模式；<code>完成</code> → 回到默认「最近修改」排序，但手排顺序已保存</li>
+        <li>任意行 <code>⋮</code> → 打开 / 重命名 / 复制 / 删除（表格、导图只有打开和删除）</li>
+      </ol>
+      <h2 style="font-size:14px;margin-top:14px">还没定的视觉细节（下一轮高保真再看）</h2>
+      <ol>
+        <li>搜索框是常驻还是点 ⌕ 才出现（低排查暂定常驻）</li>
+        <li>最近打开的三张卡是横滑还是直接三列</li>
+        <li>面包屑超过两级怎么省略</li>
+      </ol>
+    </div>
+    <p class="note"><b>实现备注：</b>「最近修改 / 最近打开」不能靠文件 mtime（网页版没有），统一记在
+      <code>.notecode/recent.json</code>：打开或保存时更新 <code>{路径: 时间戳}</code>，排序读它。</p>
+  </section>
+</main>
+
+<script>
+  const nav = document.getElementById('nav');
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+</script>
+</body>
+</html>

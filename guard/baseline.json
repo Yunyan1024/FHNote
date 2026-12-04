@@ -206,6 +206,9 @@
     "F-85": [],
     "F-87": [
       "core/test/storage/workspace_memory_test.dart"
+    ],
+    "F-88": [
+      "app/test/project_docs_test.dart"
     ]
   },
   "ciFiles": {
@@ -239,6 +242,10 @@
       "app/lib/platform/local_store.dart",
       "app/lib/app_state.dart",
       "core/lib/notecode_core.dart"
+    ],
+    "F-88": [
+      "tool/sync_docs.mjs",
+      "app/pubspec.yaml"
     ]
   },
   "testFiles": {
@@ -262,6 +269,7 @@
     "app/test/mindmap_make_cards_test.dart": 2,
     "app/test/mindmap_page_test.dart": 3,
     "app/test/occlusion_page_test.dart": 6,
+    "app/test/project_docs_test.dart": 6,
     "app/test/review_page_test.dart": 23,
     "app/test/settings_page_test.dart": 1,
     "app/test/settings_theme_test.dart": 2,
@@ -296,8 +304,8 @@
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 54,
-    "testFiles": 52,
-    "cases": 540
+    "features": 55,
+    "testFiles": 53,
+    "cases": 546
   }
 }

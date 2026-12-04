@@ -26,3 +26,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # 项目文档（F-88）：由 tool/sync_docs.mjs 从仓库根复制，App 内只读浏览
+  assets:
+    - assets/docs/

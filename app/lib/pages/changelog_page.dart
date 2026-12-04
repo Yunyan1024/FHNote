@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../changelog.dart';
 import '../theme.dart';
+import 'project_docs_page.dart';
 
-/// 更新记录页：按时间倒序展示公告。
+/// 更新记录页：按时间倒序展示公告，底部是「项目文档」入口（F-88）。
 class ChangelogPage extends StatelessWidget {
-  const ChangelogPage({super.key});
+  const ChangelogPage({super.key, this.loader});
+
+  /// 文档读取方式（测试注入假文档；正式环境走 asset bundle）。
+  final DocLoader? loader;
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +22,18 @@ class ChangelogPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           for (final e in kChangelog) _entry(colors, e),
+          const SizedBox(height: 6),
+          Text(
+            '项目文档',
+            key: const Key('changelog-docs-title'),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colors.text2,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ProjectDocList(colors: colors, loader: loader),
         ],
       ),
     );

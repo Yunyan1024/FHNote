@@ -103,6 +103,11 @@
 | F-85 | 开工模板 | `templates/project-guard/`：三份台账 + 护栏脚本 + CI + 脚手架，新项目照着装一遍就有护栏 |
 | F-87 | Web 版 | 浏览器打开即用（https://yunyan1024.github.io/NoteCode/），数据存 localStorage（`notecode:v1:` 前缀，刷新不丢）；相册/视频/安装更新/附件/存储位置/云备份在网页版降级隐藏；实现见 `app/lib/platform/` 垫片 + core 内存 `Workspace` |
 
+### I. 项目文档（App 内浏览）
+| 编号 | 功能 | 说明 |
+|---|---|---|
+| F-88 | 项目文档只读浏览 | 设置 → 更新记录 → 底部「项目文档」，可看 `PRD.md` 与 `DEVELOPMENT_PLAN.md`：标题分级、表格、代码块、「目录」跳转；内容由 `tool/sync_docs.mjs` 从仓库根单向复制进 `app/assets/docs/`，有测试守住一致性 |
+
 ---
 
 ## 二、已经替换掉的功能（🅿️ 保留记录）

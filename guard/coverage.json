@@ -513,6 +513,28 @@
           ]
         }
       ]
+    },
+    "F-88": {
+      "files": [
+        "app/test/project_docs_test.dart"
+      ],
+      "note": "6 条用例守住：入口在更新记录页底部、点进去标题/正文真渲染（不是源码原文）、表格渲染成单元格、目录能开能跳、资源缺失给错误提示、打包副本与仓库根 PRD/开发计划逐字一致",
+      "ciChecks": [
+        {
+          "file": "tool/sync_docs.mjs",
+          "mustContain": [
+            "PRD.md",
+            "DEVELOPMENT_PLAN.md",
+            "--check"
+          ]
+        },
+        {
+          "file": "app/pubspec.yaml",
+          "mustContain": [
+            "assets/docs/"
+          ]
+        }
+      ]
     }
   }
 }
