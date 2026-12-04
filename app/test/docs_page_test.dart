@@ -36,6 +36,22 @@ void main() {
       }
     });
 
+    testWidgets('[F-99] 空首页有「新建笔记」按钮，点了直接建并进编辑器', (tester) async {
+      await pumpPage(tester);
+
+      final cta = find.byKey(const Key('docs-empty-create'));
+      expect(cta, findsOneWidget);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '第一条');
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditorPage), findsOneWidget);
+      expect(await treePaths(), contains('第一条.md'));
+    });
+
     testWidgets('根目录的笔记直接平铺显示，没有 Notes 父目录', (tester) async {
       await state.createNote('一.md', body: 'x');
       await state.createNote('二.md', body: 'y');
@@ -170,23 +186,32 @@ void main() {
       expect(bY, lessThan(aY));
     });
 
-    testWidgets('长按拖动后顺序写入 order.json', (tester) async {
+    testWidgets('排序模式下直接拖动，顺序写入 order.json（F-97 替换长按拖动）', (
+      tester,
+    ) async {
       await state.createNote('a.md', body: 'x');
       await state.createNote('b.md', body: 'y');
       await pumpPage(tester);
 
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.text('a.md')),
-      );
-      await tester.pump(const Duration(milliseconds: 700));
-      await gesture.moveBy(const Offset(0, 120));
-      await tester.pump(const Duration(milliseconds: 50));
+      // 进排序模式：不用长按，进来就能拖
+      await tester.tap(find.byKey(const Key('docs-sort')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('docs-sort-done')), findsOneWidget);
+
+      final handle = find.byKey(const ValueKey('sort-a.md'));
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump(const Duration(milliseconds: 80));
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(const Offset(0, 20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await gesture.up();
       await tester.pumpAndSettle();
 
       final order = await state.readRootOrder();
       expect(order.first, 'b.md');
       expect(order, contains('a.md'));
+      expect(await state.readSortMode(), 'manual');
     });
   });
 

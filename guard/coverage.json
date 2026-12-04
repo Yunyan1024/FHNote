@@ -14,20 +14,6 @@
       ],
       "note": "「新工作区首页空白」用例断言 docs-empty 出现且四个旧默认文件夹一个都不显示"
     },
-    "F-03": {
-      "files": [
-        "app/test/docs_page_test.dart",
-        "core/test/storage/workspace_flat_test.dart"
-      ],
-      "note": "点 ＋ 新建后断言文件落在根目录（无 Notes/ 前缀），重名时断言自动加序号且旧文件内容不被覆盖"
-    },
-    "F-04": {
-      "files": [
-        "app/test/docs_page_test.dart",
-        "core/test/storage/workspace_flat_test.dart"
-      ],
-      "note": "长按拖动后断言 order.json 里的顺序变化，读写顺序、损坏降级、applyRootOrder 排序各有单测"
-    },
     "F-05": {
       "files": [
         "app/test/docs_page_test.dart"
@@ -535,6 +521,37 @@
           ]
         }
       ]
+    },
+    "F-95": {
+      "files": [
+        "app/test/docs_folder_nav_test.dart"
+      ],
+      "note": "4 条用例：点文件夹进子页面（顶栏返回/面包屑/子条目都在）、两层文件夹可进（旧版只有一层）、面包屑点根回首页、顶栏返回回上一层"
+    },
+    "F-96": {
+      "files": [
+        "app/test/docs_folder_nav_test.dart"
+      ],
+      "note": "3 条用例：子文件夹里新建笔记落在该文件夹（不是根目录）、新建菜单显示当前位置、子文件夹里新建文件夹也在当前层"
+    },
+    "F-97": {
+      "files": [
+        "app/test/docs_sort_mode_test.dart",
+        "core/test/storage/sort_recent_test.dart"
+      ],
+      "note": "默认按最近动过排序（新打开在前、手排过以 order.json 为准）、排序模式拖动写 order.json 并切 manual、写笔记/建文件夹刷新时间；core 3 条守住排序函数（新在前/同刻文件夹优先/不改入参）"
+    },
+    "F-98": {
+      "files": [
+        "app/test/docs_folder_nav_test.dart"
+      ],
+      "note": "2 条用例：文件夹里的笔记能重命名（路径真的变）、能删除（二次确认后消失）"
+    },
+    "F-99": {
+      "files": [
+        "app/test/docs_page_test.dart"
+      ],
+      "note": "空首页出现「新建笔记」主按钮，点了建出根目录笔记并进编辑器"
     }
   }
 }

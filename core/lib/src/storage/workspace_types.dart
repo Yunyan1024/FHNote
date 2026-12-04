@@ -56,6 +56,26 @@ const List<String> internalDirNames = [
 /// 是否是内部目录名（首页不把这类目录当普通文件夹展示）。
 bool isInternalDirName(String name) => internalDirNames.contains(name);
 
+/// 按「最近动过」排序（F-92，文档页默认排序）。
+///
+/// 规则：时间新的在前；没有记录的排在后面；时间相同则文件夹优先，再按名称升序。
+/// 时间戳由 App 层维护（`.notecode/recent.json`），不依赖文件系统 mtime ——
+/// 网页版没有 mtime，两端要一致。
+List<WorkspaceEntry> sortEntriesByRecent(
+  List<WorkspaceEntry> entries,
+  Map<String, int> recent,
+) {
+  final sorted = List<WorkspaceEntry>.of(entries);
+  sorted.sort((a, b) {
+    final ra = recent[a.relativePath] ?? 0;
+    final rb = recent[b.relativePath] ?? 0;
+    if (ra != rb) return rb.compareTo(ra);
+    if (a.isFolder != b.isFolder) return a.isFolder ? -1 : 1;
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  });
+  return sorted;
+}
+
 /// 按保存的顺序排序条目：记录过的按 order 顺序排在前，
 /// 其余条目文件夹在前、名称升序（相等时保持原顺序）。
 List<WorkspaceEntry> sortEntriesByOrder(

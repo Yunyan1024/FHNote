@@ -8,11 +8,14 @@ import 'database_page.dart';
 import 'editor_page.dart';
 import 'mindmap_page.dart';
 
-/// 文档页（v1.4）：工作区根目录平铺列表 + 长按拖动排序 + 每行 ⋮ 菜单。
+/// 文档页（v0.7）：根目录平铺 + 进入文件夹子页面 + 每行 ⋮ + 排序模式。
 ///
-/// - 不再固定显示 Notes / Databases / Mindmaps / Attachments 四个目录；
-/// - 多维表格、思维导图以单行条目出现（图标区分）；
-/// - 新笔记 / 新文件夹直接建在根目录。
+/// - 首页是工作区根目录，条目平铺，不用固定四层目录；
+/// - 点文件夹 **进入子页面**（面包屑逐层进出），子条目一样有 ⋮ 菜单；
+/// - 新建落在**当前所在文件夹**；
+/// - 默认按「最近动过」排序（`.notecode/recent.json`），点右上角 ⇅ 进排序模式可手拖动，
+///   拖过之后以手排顺序为准（写入 `.notecode/order.json`）。
+///
 /// 把工作区文件树整理成首页平铺条目：
 /// - `Attachments/` 不展示；
 /// - `Databases/`、`Mindmaps/` 目录本身不展示，里面的 `.md` 拆成单行条目；
@@ -61,9 +64,24 @@ class DocsPage extends StatefulWidget {
 }
 
 class _DocsPageState extends State<DocsPage> {
-  /// 首页根层级条目（已按保存的顺序排好）。
-  List<nc.WorkspaceEntry> _root = const [];
-  final Set<String> _expanded = {};
+  /// 完整文件树（根条目带 children）。
+  List<nc.WorkspaceEntry> _tree = const [];
+
+  /// 当前所在目录（相对路径，'' = 根目录）。
+  String _dir = '';
+
+  /// 手排顺序（order.json）。
+  List<String> _order = const [];
+
+  /// 最近动过的时间表（recent.json）。
+  Map<String, int> _recent = const {};
+
+  /// 'auto'（默认按最近修改）/ 'manual'（手拖动过）。
+  String _sortMode = 'auto';
+
+  /// 是否处于「排序模式」（点 ⇅ 进入，进来就能直接拖）。
+  bool _sorting = false;
+
   bool _loading = true;
 
   @override
@@ -75,74 +93,344 @@ class _DocsPageState extends State<DocsPage> {
   Future<void> _refresh() async {
     final tree = await widget.state.listTree();
     final order = await widget.state.readRootOrder();
-
-    final root = homeEntriesFromTree(tree);
-
+    final recent = await widget.state.readRecent();
+    final mode = await widget.state.readSortMode();
     if (!mounted) return;
     setState(() {
-      _root = nc.sortEntriesByOrder(root, order);
+      _tree = tree;
+      _order = order;
+      _recent = recent;
+      _sortMode = mode;
       _loading = false;
+      // 当前目录被删掉 / 改名后回到根目录，避免停在不存在的地方
+      if (_dir.isNotEmpty && _findEntry(_tree, _dir) == null) _dir = '';
     });
   }
 
+  // ── 目录与条目 ─────────────────────────────────
+  nc.WorkspaceEntry? _findEntry(List<nc.WorkspaceEntry> list, String rel) {
+    for (final e in list) {
+      if (e.relativePath == rel) return e;
+      final hit = _findEntry(e.children, rel);
+      if (hit != null) return hit;
+    }
+    return null;
+  }
+
+  List<nc.WorkspaceEntry> _entriesAt(String dir) {
+    if (dir.isEmpty) return homeEntriesFromTree(_tree);
+    return _findEntry(_tree, dir)?.children ?? const [];
+  }
+
+  /// 手排过（或选过 manual）就按 order.json；否则按最近动过。
+  bool get _manual => _sortMode == 'manual' || _order.isNotEmpty;
+
+  List<nc.WorkspaceEntry> get _entries {
+    final raw = _entriesAt(_dir);
+    return _manual
+        ? nc.sortEntriesByOrder(raw, _order)
+        : nc.sortEntriesByRecent(raw, _recent);
+  }
+
+  String get _title => _dir.isEmpty ? 'NoteCode' : _dir.split('/').last;
+
+  NoteColors get _colors =>
+      Theme.of(context).brightness == Brightness.dark
+      ? NoteTheme.darkColors
+      : NoteTheme.lightColors;
+
+  void _enter(nc.WorkspaceEntry e) => setState(() => _dir = e.relativePath);
+
+  void _goUp() {
+    if (_dir.isEmpty) return;
+    final i = _dir.lastIndexOf('/');
+    setState(() => _dir = i < 0 ? '' : _dir.substring(0, i));
+  }
+
+  void _goTo(String rel) => setState(() => _dir = rel);
+
+  // ── 界面 ──────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('NoteCode')),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('docs-fab'),
-        onPressed: _showCreateMenu,
-        child: const Icon(Icons.add),
+    final canSort = _dir.isEmpty;
+    return PopScope(
+      canPop: _dir.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goUp();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _dir.isEmpty
+              ? null
+              : IconButton(
+                  key: const Key('docs-up'),
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: '上一层',
+                  onPressed: _goUp,
+                ),
+          title: Text(_title),
+          actions: [
+            if (_sorting)
+              TextButton(
+                key: const Key('docs-sort-done'),
+                onPressed: () => setState(() => _sorting = false),
+                child: const Text('完成'),
+              )
+            else if (canSort)
+              IconButton(
+                key: const Key('docs-sort'),
+                icon: const Icon(Icons.swap_vert),
+                tooltip: '排序',
+                onPressed: () => setState(() => _sorting = true),
+              ),
+          ],
+        ),
+        floatingActionButton: _sorting
+            ? null
+            : FloatingActionButton(
+                key: const Key('docs-fab'),
+                onPressed: _showCreateMenu,
+                child: const Icon(Icons.add),
+              ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  if (_dir.isNotEmpty) _breadcrumb(_colors),
+                  if (_sorting) _sortBar(_colors),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: _refresh,
+                      child: _body(),
+                    ),
+                  ),
+                ],
+              ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _refresh,
-              child: _root.isEmpty ? _empty() : _list(),
+    );
+  }
+
+  Widget _breadcrumb(NoteColors colors) {
+    final segs = <(String rel, String label)>[('', 'NoteCode')];
+    var acc = '';
+    for (final part in _dir.split('/')) {
+      acc = acc.isEmpty ? part : '$acc/$part';
+      segs.add((acc, part));
+    }
+    // 太深就省略中间，只留根 + 上一级 + 当前
+    final shown = segs.length <= 3
+        ? segs
+        : <(String, String)>[segs.first, ('-', '…'), ...segs.sublist(segs.length - 2)];
+
+    return Container(
+      height: 34,
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.border, width: 0.6)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            for (var i = 0; i < shown.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    '/',
+                    style: TextStyle(fontSize: 12, color: colors.text3),
+                  ),
+                ),
+              InkWell(
+                key: Key('crumb-${shown[i].$1}'),
+                onTap: shown[i].$1 == '-' ? null : () => _goTo(shown[i].$1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    shown[i].$2,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: i == shown.length - 1
+                          ? colors.text
+                          : colors.accent2,
+                      fontWeight: i == shown.length - 1
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sortBar(NoteColors colors) {
+    return Material(
+      color: colors.accent.withValues(alpha: 0.14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 7, 10, 7),
+        child: Row(
+          children: [
+            Icon(Icons.swap_vert, size: 16, color: colors.accent2),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '拖动 ⠿ 调整顺序，完成后按这个顺序显示',
+                style: TextStyle(fontSize: 12, color: colors.text2),
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body() {
+    final entries = _entries;
+    if (entries.isEmpty) return _empty();
+    if (_sorting) return _sortable(entries);
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+      itemCount: entries.length,
+      itemBuilder: (context, i) {
+        final e = entries[i];
+        return _row(e, sortable: false);
+      },
     );
   }
 
   Widget _empty() {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? NoteTheme.darkColors
-        : NoteTheme.lightColors;
+    final colors = _colors;
     // 用可滚动容器包住，保证下拉刷新可用。
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 120, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 96, 24, 24),
       children: [
+        Container(
+          width: 72,
+          height: 72,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.elev,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.border),
+          ),
+          child: Icon(
+            Icons.description_outlined,
+            size: 30,
+            color: colors.text3,
+          ),
+        ),
+        const SizedBox(height: 16),
         Text(
-          '还没有内容，点右下角 ＋ 新建',
+          _dir.isEmpty ? '还没有内容' : '这个文件夹是空的',
           key: const Key('docs-empty'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: colors.text2, height: 1.6),
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: colors.text,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '新建一条笔记就能开始',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: colors.text2),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: FilledButton.icon(
+            key: const Key('docs-empty-create'),
+            onPressed: _createNote,
+            icon: const Icon(Icons.note_add_outlined, size: 18),
+            label: const Text('新建笔记'),
+          ),
         ),
       ],
     );
   }
 
-  Widget _list() {
+  Widget _row(nc.WorkspaceEntry e, {required bool sortable}) {
+    final colors = _colors;
+    final isFolder = e.isFolder;
+    final tile = InkWell(
+      key: Key('entry-${e.relativePath}'),
+      onTap: () => isFolder ? _enter(e) : _openEntry(e),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 9, 4, 9),
+        child: Row(
+          children: [
+            Icon(_iconFor(e), size: 18, color: colors.text2),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _displayName(e),
+                style: TextStyle(fontSize: 14.5, color: colors.text),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isFolder)
+              Icon(Icons.chevron_right, size: 18, color: colors.text3),
+            IconButton(
+              key: Key('entry-more-${e.relativePath}'),
+              icon: Icon(Icons.more_vert, size: 18, color: colors.text3),
+              visualDensity: VisualDensity.compact,
+              tooltip: '更多',
+              onPressed: () => _showEntryMenu(e),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!sortable) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 1),
+        child: tile,
+      );
+    }
+    return Material(
+      color: colors.elev,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(
+          children: [
+            const SizedBox(width: 4),
+            Icon(Icons.drag_handle, size: 18, color: colors.text3),
+            const SizedBox(width: 2),
+            Expanded(child: tile),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sortable(List<nc.WorkspaceEntry> entries) {
     return ReorderableListView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-      itemCount: _root.length,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+      itemCount: entries.length,
       buildDefaultDragHandles: false,
       onReorder: _onReorder,
       itemBuilder: (context, i) {
-        final e = _root[i];
-        return ReorderableDelayedDragStartListener(
-          key: ValueKey('root-${e.relativePath}'),
+        final e = entries[i];
+        // ReorderableDragStartListener：进排序模式后直接拖，不用长按
+        return ReorderableDragStartListener(
+          key: ValueKey('sort-${e.relativePath}'),
           index: i,
-          child: _entryTile(e),
+          child: _row(e, sortable: true),
         );
       },
     );
   }
-
-  NoteColors get _colors =>
-      Theme.of(context).brightness == Brightness.dark
-          ? NoteTheme.darkColors
-          : NoteTheme.lightColors;
 
   IconData _iconFor(nc.WorkspaceEntry e) {
     switch (e.type) {
@@ -164,124 +452,22 @@ class _DocsPageState extends State<DocsPage> {
     return e.name;
   }
 
-  Widget _entryTile(nc.WorkspaceEntry e) {
-    final colors = _colors;
-    final expanded = _expanded.contains(e.relativePath);
-    final isFolder = e.isFolder;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          onTap: () {
-            if (isFolder) {
-              setState(() {
-                expanded
-                    ? _expanded.remove(e.relativePath)
-                    : _expanded.add(e.relativePath);
-              });
-            } else {
-              _openEntry(e);
-            }
-          },
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 18,
-                  child: isFolder
-                      ? Icon(
-                          expanded
-                              ? Icons.keyboard_arrow_down
-                              : Icons.keyboard_arrow_right,
-                          size: 16,
-                          color: colors.text3,
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 4),
-                Icon(_iconFor(e), size: 18, color: colors.text2),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    _displayName(e),
-                    style: TextStyle(fontSize: 14.5, color: colors.text),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  key: Key('entry-more-${e.relativePath}'),
-                  icon: Icon(Icons.more_vert, size: 18, color: colors.text3),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: '更多',
-                  onPressed: () => _showEntryMenu(e),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (isFolder && expanded) ..._childTiles(e),
-      ],
-    );
-  }
-
-  List<Widget> _childTiles(nc.WorkspaceEntry folder) {
-    final colors = _colors;
-    return [
-      for (final child in folder.children)
-        InkWell(
-          onTap: () {
-            if (child.isFolder) {
-              setState(() {
-                _expanded.contains(child.relativePath)
-                    ? _expanded.remove(child.relativePath)
-                    : _expanded.add(child.relativePath);
-              });
-            } else {
-              _openEntry(child);
-            }
-          },
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 6, 4, 6),
-            child: Row(
-              children: [
-                Icon(
-                  child.isFolder
-                      ? Icons.folder_outlined
-                      : Icons.description_outlined,
-                  size: 16,
-                  color: colors.text2,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    child.name,
-                    style: TextStyle(fontSize: 14, color: colors.text),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-    ];
+  // ── 排序 ──────────────────────────────────────
+  Future<void> _onReorder(int oldIndex, int newIndex) async {
+    if (newIndex > oldIndex) newIndex -= 1;
+    final list = List<nc.WorkspaceEntry>.of(_entries);
+    final moved = list.removeAt(oldIndex);
+    list.insert(newIndex, moved);
+    final order = list.map((e) => e.relativePath).toList();
+    setState(() {
+      _order = order;
+      _sortMode = 'manual';
+    });
+    await widget.state.writeRootOrder(order);
+    await widget.state.writeSortMode('manual');
   }
 
   // ── 打开 ──────────────────────────────────────
-  Future<void> _onReorder(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex -= 1;
-    final list = List<nc.WorkspaceEntry>.of(_root);
-    final moved = list.removeAt(oldIndex);
-    list.insert(newIndex, moved);
-    setState(() => _root = list);
-    await widget.state.writeRootOrder(
-      list.map((e) => e.relativePath).toList(),
-    );
-  }
-
   void _openEntry(nc.WorkspaceEntry e) {
     switch (e.type) {
       case nc.EntryType.database:
@@ -289,26 +475,27 @@ class _DocsPageState extends State<DocsPage> {
       case nc.EntryType.mindmap:
         _openMindmap(e);
       case nc.EntryType.folder:
-        break;
+        _enter(e);
       default:
         _openNote(e.relativePath);
     }
   }
 
-  void _openNote(String path) {
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute(
-            builder: (_) => EditorPage(state: widget.state, notePath: path),
-          ),
-        )
-        .then((_) => _refresh());
+  Future<void> _openNote(String path) async {
+    await widget.state.touchRecent(path);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EditorPage(state: widget.state, notePath: path),
+      ),
+    );
+    await _refresh();
   }
 
   void _openDatabase(nc.WorkspaceEntry e) {
     final name = _displayName(e);
     Navigator.of(context).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => DatabasePage(state: widget.state, dbName: name),
       ),
     );
@@ -316,7 +503,7 @@ class _DocsPageState extends State<DocsPage> {
 
   void _openMindmap(nc.WorkspaceEntry e) {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => MindmapPage(state: widget.state, name: _displayName(e)),
       ),
     );
@@ -325,7 +512,7 @@ class _DocsPageState extends State<DocsPage> {
   // ── 行内 ⋮ 菜单 ────────────────────────────────
   Future<void> _showEntryMenu(nc.WorkspaceEntry e) async {
     final colors = _colors;
-    final isDoc = !supportsRenameAndCopy(e.type);
+    final noRename = !supportsRenameAndCopy(e.type);
 
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -339,15 +526,17 @@ class _DocsPageState extends State<DocsPage> {
               title: const Text('打开'),
               onTap: () => Navigator.pop(ctx, 'open'),
             ),
-            if (!isDoc)
+            if (!noRename)
               ListTile(
                 key: const Key('entry-rename'),
-                leading: Icon(Icons.drive_file_rename_outline,
-                    color: colors.text2),
+                leading: Icon(
+                  Icons.drive_file_rename_outline,
+                  color: colors.text2,
+                ),
                 title: const Text('重命名'),
                 onTap: () => Navigator.pop(ctx, 'rename'),
               ),
-            if (!isDoc)
+            if (!noRename)
               ListTile(
                 key: const Key('entry-copy'),
                 leading: Icon(Icons.copy_outlined, color: colors.text2),
@@ -392,6 +581,7 @@ class _DocsPageState extends State<DocsPage> {
     try {
       final newRel = await widget.state.renameEntry(e.relativePath, name);
       await _replaceInOrder(e.relativePath, newRel);
+      await widget.state.touchRecent(newRel);
       await _refresh();
       if (mounted) toast(context, '已重命名为「$name」');
     } catch (_) {
@@ -423,7 +613,7 @@ class _DocsPageState extends State<DocsPage> {
     if (mounted) toast(context, '已删除');
   }
 
-  // ── 首页顺序维护 ───────────────────────────────
+  // ── 顺序维护 ───────────────────────────────────
   Future<void> _replaceInOrder(String oldRel, String newRel) async {
     final order = List<String>.of(await widget.state.readRootOrder());
     final idx = order.indexOf(oldRel);
@@ -433,6 +623,8 @@ class _DocsPageState extends State<DocsPage> {
   }
 
   Future<void> _appendToOrder(String rel) async {
+    // 只有已经手排过才追加，自动排序模式下不留 order.json
+    if (!_manual) return;
     final order = List<String>.of(await widget.state.readRootOrder());
     if (!order.contains(rel)) order.add(rel);
     await widget.state.writeRootOrder(order);
@@ -440,19 +632,59 @@ class _DocsPageState extends State<DocsPage> {
 
   Future<void> _removeFromOrder(String rel) async {
     final order = List<String>.of(await widget.state.readRootOrder());
-    if (!order.contains(rel)) return;
-    order.removeWhere((e) => e == rel);
+    if (!order.any((p) => p == rel || p.startsWith('$rel/'))) return;
+    order.removeWhere((p) => p == rel || p.startsWith('$rel/'));
     await widget.state.writeRootOrder(order);
   }
 
-  // ── 新建菜单 ──────────────────────────────────
+  // ── 新建 ──────────────────────────────────────
+  String _join(String dir, String name) => dir.isEmpty ? name : '$dir/$name';
+
+  /// 当前目录里重名时自动加序号（`名字 (2).md`）。
+  String _uniqueName(String desired) {
+    final taken = _entriesAt(_dir).map((e) => e.relativePath).toSet();
+    if (!taken.contains(desired)) return desired;
+    final dot = desired.lastIndexOf('.');
+    final ext = dot > 0 ? desired.substring(dot) : '';
+    final base = ext.isEmpty ? desired : desired.substring(0, dot);
+    var i = 2;
+    while (taken.contains('$base ($i)$ext')) {
+      i++;
+    }
+    return '$base ($i)$ext';
+  }
+
+  Future<void> _createNote() async {
+    final name = await promptText(context, title: '新建笔记', hint: '笔记名称');
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    final rel = _uniqueName(_join(_dir, '${name.trim()}.md'));
+    await widget.state.createNote(rel);
+    await _appendToOrder(rel);
+    await _refresh();
+    if (!mounted) return;
+    _openNote(rel);
+  }
+
   void _showCreateMenu() {
+    final where = _dir.isEmpty ? 'NoteCode（根目录）' : _dir;
     showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Row(
+                children: [
+                  Text(
+                    '位置：$where',
+                    key: const Key('docs-create-where'),
+                    style: TextStyle(fontSize: 11.5, color: _colors.text3),
+                  ),
+                ],
+              ),
+            ),
             ListTile(
               key: const Key('docs-new-note'),
               leading: const Icon(Icons.note_add_outlined),
@@ -481,28 +713,31 @@ class _DocsPageState extends State<DocsPage> {
         ),
       ),
     ).then((kind) async {
-      if (kind == null) return;
+      if (kind == null || !mounted) return;
       switch (kind) {
         case 'note':
-          final name = await promptText(context, title: '新建笔记', hint: '笔记名称');
-          if (name == null || name.trim().isEmpty) return;
-          final rel = _uniqueRootName('${name.trim()}.md');
-          await widget.state.createNote(rel);
-          await _appendToOrder(rel);
-          await _refresh();
-          _openNote(rel);
+          await _createNote();
           break;
         case 'folder':
-          final name = await promptText(context, title: '新建文件夹', hint: '文件夹名称');
-          if (name == null || name.trim().isEmpty) return;
-          final rel = _uniqueRootName(name.trim());
+          final name = await promptText(
+            context,
+            title: '新建文件夹',
+            hint: '文件夹名称',
+          );
+          if (name == null || name.trim().isEmpty || !mounted) return;
+          final rel = _uniqueName(_join(_dir, name.trim()));
           await widget.state.createFolder(rel);
+          await widget.state.touchRecent(rel);
           await _appendToOrder(rel);
           await _refresh();
           break;
         case 'database':
-          final name = await promptText(context, title: '新建多维表格', hint: '表格名称');
-          if (name == null || name.trim().isEmpty) return;
+          final name = await promptText(
+            context,
+            title: '新建多维表格',
+            hint: '表格名称',
+          );
+          if (name == null || name.trim().isEmpty || !mounted) return;
           await widget.state.createDatabase(name.trim());
           await _appendToOrder('Databases/${name.trim()}.md');
           await _refresh();
@@ -515,8 +750,12 @@ class _DocsPageState extends State<DocsPage> {
           );
           break;
         case 'mindmap':
-          final name = await promptText(context, title: '新建思维导图', hint: '导图名称');
-          if (name == null || name.trim().isEmpty) return;
+          final name = await promptText(
+            context,
+            title: '新建思维导图',
+            hint: '导图名称',
+          );
+          if (name == null || name.trim().isEmpty || !mounted) return;
           await widget.state.createMindmap(name.trim());
           await _appendToOrder('Mindmaps/${name.trim()}.md');
           await _refresh();
@@ -530,19 +769,5 @@ class _DocsPageState extends State<DocsPage> {
           break;
       }
     });
-  }
-
-  /// 根目录重名时自动加序号（`名字 (2).md`）。
-  String _uniqueRootName(String desired) {
-    final taken = _root.map((e) => e.relativePath).toSet();
-    if (!taken.contains(desired)) return desired;
-    final dot = desired.lastIndexOf('.');
-    final ext = dot > 0 ? desired.substring(dot) : '';
-    final base = ext.isEmpty ? desired : desired.substring(0, dot);
-    var i = 2;
-    while (taken.contains('$base ($i)$ext')) {
-      i++;
-    }
-    return '$base ($i)$ext';
   }
 }

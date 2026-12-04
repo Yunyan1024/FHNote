@@ -227,8 +227,10 @@ class AppState extends ChangeNotifier {
     return nc.Note.parse(path, content ?? '');
   }
 
-  Future<void> writeNote(nc.Note note) =>
-      _writeFile(note.path, note.toMarkdown());
+  Future<void> writeNote(nc.Note note) async {
+    await _writeFile(note.path, note.toMarkdown());
+    await touchRecent(note.path);
+  }
 
   Future<nc.Note> createNote(String rel, {String body = ''}) async {
     final note = nc.Note(path: rel, body: body);
@@ -392,6 +394,47 @@ class AppState extends ChangeNotifier {
   Future<List<String>> listDirectories(String path) async {
     if (_mem) return const [];
     return listDirPaths(path);
+  }
+
+  // ── 最近动过（文档页默认排序用，F-92）──────────
+  /// 读「最近动过」时间表（相对路径 → 毫秒时间戳）。
+  Future<Map<String, int>> readRecent() async {
+    final raw = await _readMeta('recent.json');
+    final out = <String, int>{};
+    raw.forEach((k, v) {
+      if (v is int) out[k] = v;
+    });
+    return out;
+  }
+
+  /// 记一次「最近动过」（打开 / 保存 / 新建时调用）。
+  ///
+  /// [time] 给测试注入固定时间用；只留最近 200 条，避免元数据无限长。
+  Future<void> touchRecent(String rel, {int? time}) async {
+    if (rel.trim().isEmpty) return;
+    final map = await readRecent();
+    map[rel] = time ?? DateTime.now().millisecondsSinceEpoch;
+    if (map.length > 200) {
+      final keep = map.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      map
+        ..clear()
+        ..addEntries(keep.take(200));
+    }
+    await _writeMeta('recent.json', map);
+  }
+
+  /// 文档页排序方式：`auto`（默认，按最近修改）/ `manual`（手拖动过）。
+  Future<String> readSortMode() async {
+    final prefs = await _readMeta('prefs.json');
+    final mode = prefs['sortMode'];
+    return mode == 'manual' ? 'manual' : 'auto';
+  }
+
+  Future<void> writeSortMode(String mode) async {
+    final prefs = Map<String, dynamic>.from(await _readMeta('prefs.json'));
+    prefs['sortMode'] = mode == 'manual' ? 'manual' : 'auto';
+    await _writeMeta('prefs.json', prefs);
   }
 
   // ── 闪卡 ──────────────────────────────────────

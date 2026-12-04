@@ -162,9 +162,17 @@ git fetch origin && git reset --hard origin/master
 4. 网页版隐藏：插入图片/视频、附件管理、存储位置、云备份、检查更新（`caps.dart` 的四个开关）。
 5. `flutter build web` 只认 `app/web/`（不是仓库根 `web/`）；`kIsWeb` 要显式从 `foundation.dart` 导入。
 
-**下一步候选**
-1. 网页版手测（建笔记 / 编辑 / 复习 / 刷新不丢 / 手机上入口是否都隐藏），有 bug 先修。
-2. 网页版导出/导入（把 `.md` 打包成 zip 下载，换设备时能搬数据）。
-3. 新功能开发（按 `PRD.md` v1.7.1 → 初期 PRD → 设计稿 → 正式 PRD 流程）。
+**在途分支（2026-12-05）**
+- `feature/docs-page`：文档页重做 v0.7.0 第一版（F-95~F-99，PRD v1.8 §18），**不推 master**
+- 演示方式：推分支 → 手动触发 `verify.yml` / `web.yml`（`workflow_dispatch` ref=分支），
+  Pages 直接出分支构建；APK 流水线只认 master，所以不会出新 APK
+- 分支演示前置条件：`github-pages` 环境的部署分支策略要允许 `feature/*`（已加）
 
-**环境提醒**：`git config --local http.proxy` 仍指向 `127.0.0.1:7890`（Clash）。本次推送时 VPN 没开、直连可用，用的是 `git -c http.proxy= push`；要么开 VPN，要么继续加这个参数。
+**下一步（按顺序）**
+1. v0.7.0 演示验收（文件夹子页面 / 面包屑 / 子条目 ⋮ / 新建位置 / 排序模式 / 空首页按钮）
+2. v0.7.1 找得到：首页搜索 + 类型筛选 + 最近打开（这版出高保真设计稿）
+3. v0.7.2 写得安心：自动保存 + 顶栏保存状态
+4. 全部验收后合并 master、一次性升版本号（pubspec + changelog）再推送
+
+**环境提醒**：`git config --local http.proxy` 仍指向 `127.0.0.1:7890`（Clash）。VPN 没开时直连可用，
+用 `git -c http.proxy= push ...` 覆盖即可。

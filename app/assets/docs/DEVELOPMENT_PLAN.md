@@ -794,3 +794,53 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 2. `kIsWeb` 要从 `package:flutter/foundation.dart` 显式导入（`material.dart` 不带出来）。
 3. `ui.instantiateImageCodec` 要 `Uint8List`，垫片的 `readBytes` 不能声明成 `List<int>`。
 4. Page 部署 404 = 仓库没开 Pages，不是 workflow 写错。
+
+---
+
+## 11. v0.7.0 开发计划：文档页交互重做第一版（F-95 ~ F-99）
+
+> 依据 `PRD.md` v1.8 §18。分支：`feature/docs-page`（不推 master，先用网页版演示）。
+
+### 11.1 目标与不做
+
+- 目标：把「进去 / 建在里面 / 改它 / 排序」这四件事补齐，让文档页能正常用。
+- 不做：搜索、自动保存（拆到 v0.7.1 / v0.7.2）；多选批量、拖进文件夹（v0.8.0 待定）。
+
+### 11.2 拆解
+
+| 步 | 任务 | 产出 |
+|---|---|---|
+| 1 | `AppState` 加「最近动过」：`readRecent` / `touchRecent`（`.notecode/recent.json`），`writeNote` 自动记账 | 排序有数据来源 |
+| 2 | `AppState` 加 `readSortMode` / `writeSortMode`（prefs：`auto` / `manual`） | 排序方式可持久 |
+| 3 | core 加 `sortEntriesByRecent`（纯函数，3 条测试） | 两端共用排序规则 |
+| 4 | 首页改成「目录导航」：`_dir` 当前目录 + 面包屑 + 顶栏返回 + `PopScope` 返回上一层 | F-95 |
+| 5 | 子条目复用同一套行组件（含 ⋮ 菜单） | F-98 |
+| 6 | 新建落到 `_dir`，菜单顶部显示位置 | F-96 |
+| 7 | 排序模式：右上角 ⇅ → `ReorderableDragStartListener`（不用长按）→ 写 `order.json` + `manual` | F-97 |
+| 8 | 空状态加「新建笔记」主按钮 | F-99 |
+| 9 | 测试与护栏：2 个新测试文件 + 3 条 core + 1 条首页用例；F-03/F-04 移入已替换 | 564 用例 |
+
+### 11.3 受影响旧功能
+
+| 功能 | 影响 | 处理 |
+|---|---|---|
+| F-03 新建只能在根目录 | **被 F-96 替换** | 已向用户报备并同意；旧用例「新建落到根目录」保留（根目录下行为不变） |
+| F-04 长按拖动排序 | **被 F-97 替换** | 旧用例改写成「排序模式下直接拖」，用例数只增不减 |
+| F-05 每行 ⋮ | 菜单项不变，扩大到子条目 | 旧断言全部保留 |
+| F-01 / F-02 / F-06 / F-07 | 不动 | 旧用例全绿 |
+
+### 11.4 验证
+
+1. core：`dart test` 355 条全绿 + `dart analyze` 无问题（本机已验证）
+2. app：`flutter test` 564 条（CI 验证）
+3. 网页版演示：https://yunyan1024.github.io/NoteCode/（分支构建）
+4. `feature_guard` 全绿（F-95~F-99 登记，F-03/F-04 标 🅿️）
+
+### 11.5 风险与回滚
+
+| 风险 | 处理 |
+|---|---|
+| 首页从「展开」改「进页面」改变老用户习惯 | 面包屑 + 返回键双通道；数据层一行没动 |
+| 默认排序从手排改最近修改导致顺序突变 | `order.json` 非空时仍以手排为准，老用户顺序不变 |
+| 拖动在手机上误触 | 只有进排序模式才可拖，平时是普通列表 |
+| 回滚 | 单分支单提交，`git revert` 或丢弃分支即回到 v0.6.3 行为 |

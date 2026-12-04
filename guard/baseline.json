@@ -8,14 +8,6 @@
     "F-02": [
       "app/test/docs_page_test.dart"
     ],
-    "F-03": [
-      "app/test/docs_page_test.dart",
-      "core/test/storage/workspace_flat_test.dart"
-    ],
-    "F-04": [
-      "app/test/docs_page_test.dart",
-      "core/test/storage/workspace_flat_test.dart"
-    ],
     "F-05": [
       "app/test/docs_page_test.dart"
     ],
@@ -27,6 +19,22 @@
       "app/test/docs_page_test.dart",
       "core/test/storage/workspace_flat_test.dart",
       "core/test/storage/workspace_attachment_test.dart"
+    ],
+    "F-95": [
+      "app/test/docs_folder_nav_test.dart"
+    ],
+    "F-96": [
+      "app/test/docs_folder_nav_test.dart"
+    ],
+    "F-97": [
+      "app/test/docs_sort_mode_test.dart",
+      "core/test/storage/sort_recent_test.dart"
+    ],
+    "F-98": [
+      "app/test/docs_folder_nav_test.dart"
+    ],
+    "F-99": [
+      "app/test/docs_page_test.dart"
     ],
     "F-10": [
       "app/test/editor_page_test.dart",
@@ -255,7 +263,9 @@
     "app/test/cards_page_test.dart": 8,
     "app/test/changelog_page_test.dart": 3,
     "app/test/database_page_test.dart": 2,
-    "app/test/docs_page_test.dart": 16,
+    "app/test/docs_folder_nav_test.dart": 9,
+    "app/test/docs_page_test.dart": 17,
+    "app/test/docs_sort_mode_test.dart": 5,
     "app/test/editor_inline_edit_test.dart": 4,
     "app/test/editor_make_cards_test.dart": 2,
     "app/test/editor_media_test.dart": 8,
@@ -296,6 +306,7 @@
     "core/test/models/mindmap_test.dart": 15,
     "core/test/models/note_test.dart": 13,
     "core/test/smoke_test.dart": 2,
+    "core/test/storage/sort_recent_test.dart": 3,
     "core/test/storage/workspace_attachment_test.dart": 14,
     "core/test/storage/workspace_flat_test.dart": 18,
     "core/test/storage/workspace_memory_test.dart": 11,
@@ -304,8 +315,8 @@
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 55,
-    "testFiles": 53,
-    "cases": 546
+    "features": 58,
+    "testFiles": 56,
+    "cases": 564
   }
 }
