@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
+import 'package:notecode_app/pages/database_page.dart';
 import 'package:notecode_app/pages/docs_page.dart';
 import 'package:notecode_app/pages/editor_page.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
@@ -328,6 +329,46 @@ void main() {
       expect(find.byKey(const Key('entry-rename')), findsNothing);
       expect(find.byKey(const Key('entry-copy')), findsNothing);
       expect(find.byKey(const Key('entry-delete')), findsOneWidget);
+    });
+
+    test('[F-106] Databases 下的文件夹（真机布局）也拆成一行', () {
+      final tree = [
+        nc.WorkspaceEntry(
+          name: 'Databases',
+          type: nc.EntryType.folder,
+          relativePath: 'Databases',
+          children: [
+            nc.WorkspaceEntry(
+              name: '读书清单',
+              type: nc.EntryType.folder,
+              relativePath: 'Databases/读书清单',
+              children: [
+                nc.WorkspaceEntry(
+                  name: '_schema.md',
+                  type: nc.EntryType.note,
+                  relativePath: 'Databases/读书清单/_schema.md',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ];
+
+      final home = homeEntriesFromTree(tree);
+      expect(home.length, 1);
+      expect(home.single.relativePath, 'Databases/读书清单');
+      expect(home.single.type, nc.EntryType.database);
+    });
+
+    testWidgets('[F-106] 真机布局的表格首页可见，点了进表格页', (tester) async {
+      await state.createDatabase('读书清单');
+      await pumpPage(tester);
+
+      expect(find.text('读书清单'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('entry-Databases/读书清单')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatabasePage), findsOneWidget);
     });
   });
 }

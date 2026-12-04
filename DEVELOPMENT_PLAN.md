@@ -864,9 +864,9 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 
 ---
 
-## 13. v0.7.1 开发计划：找得到（F-103 ~ F-105）
+## 13. v0.7.1 开发计划：找得到（F-103 ~ F-106）
 
-> 依据 `PRD.md` v1.10 §20。分支：`feature/fusion-prep`（叠在 v0.7.0 之上，演示期不推 master）。
+> 依据 `PRD.md` v1.10.1 §20。分支：`feature/fusion-prep`（叠在 v0.7.0 之上，演示期不推 master）。
 
 | 步 | 任务 | 产出 |
 |---|---|---|
@@ -875,5 +875,6 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 | 3 | 类型 chips（全部/笔记/表格/导图），同时作用于目录列表与搜索结果 | F-104 |
 | 4 | 最近打开横排（复用 recent.json） | F-105 |
 | 5 | app 6 条 widget 断言 + 护栏登记 + 基线 590 | 验收 |
+| 6 | 修 v0.7.0 遗漏：`Databases/<名字>/` 文件夹也拆成首页一行（F-106），补 2 条断言 | F-106 |
 
 风险：全库读正文在超大工作区可能卡一下 —— 目前先「只读一次 + 内存过滤」，真慢了再加索引文件。

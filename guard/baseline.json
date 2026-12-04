@@ -237,6 +237,9 @@
     ],
     "F-105": [
       "app/test/docs_search_test.dart"
+    ],
+    "F-106": [
+      "app/test/docs_page_test.dart"
     ]
   },
   "ciFiles": {
@@ -284,7 +287,7 @@
     "app/test/changelog_page_test.dart": 3,
     "app/test/database_page_test.dart": 2,
     "app/test/docs_folder_nav_test.dart": 9,
-    "app/test/docs_page_test.dart": 17,
+    "app/test/docs_page_test.dart": 19,
     "app/test/docs_search_test.dart": 6,
     "app/test/docs_sort_mode_test.dart": 5,
     "app/test/editor_inline_edit_test.dart": 4,
@@ -339,8 +342,8 @@
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 64,
+    "features": 65,
     "testFiles": 60,
-    "cases": 590
+    "cases": 592
   }
 }

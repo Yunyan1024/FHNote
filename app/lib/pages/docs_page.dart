@@ -33,7 +33,9 @@ List<nc.WorkspaceEntry> homeEntriesFromTree(List<nc.WorkspaceEntry> tree) {
           ? nc.EntryType.database
           : nc.EntryType.mindmap;
       for (final child in e.children) {
-        if (child.name.endsWith('.md')) {
+        // 真机布局里一个表格是 `Databases/<名字>/_schema.md`（文件夹 + 侧车），
+        // 老布局是 `Databases/<名字>.md`；两种都要在首页占一行（F-106）。
+        if (child.name.endsWith('.md') || child.isFolder) {
           root.add(
             nc.WorkspaceEntry(
               name: child.name,

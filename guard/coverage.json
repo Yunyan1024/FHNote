@@ -590,6 +590,12 @@
         "app/test/docs_search_test.dart"
       ],
       "note": "最近打开区出现、点了直接进编辑器（数据来自 recent.json）"
+    },
+    "F-106": {
+      "files": [
+        "app/test/docs_page_test.dart"
+      ],
+      "note": "真机布局 Databases/<名字>/_schema.md 在首页占一行并能打开；纯函数用例守 folder 展开，widget 用例守点了进表格页"
     }
   }
 }
