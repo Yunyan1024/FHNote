@@ -167,8 +167,10 @@
       "note": "画布⇄大纲互切后断言大纲变输入框、切回还能看到中心主题，解析/序列化 round-trip 保证两态数据互通"
     },
     "F-32": {
-      "files": [],
-      "note": "暂时无自动化守护：画布手势在 widget 测试里跑不通（见 allow-untested.json 的原因与 plan）"
+      "files": [
+        "app/test/mindmap_canvas_test.dart"
+      ],
+      "note": "多次小步拖动气泡：屏幕位移与侧车坐标位移一致（数据=所见），拖动后侧车落盘；双指缩放未覆盖"
     },
     "F-33": {
       "files": [

@@ -96,7 +96,9 @@
       "app/test/mindmap_page_test.dart",
       "core/test/models/mindmap_test.dart"
     ],
-    "F-32": [],
+    "F-32": [
+      "app/test/mindmap_canvas_test.dart"
+    ],
     "F-33": [
       "app/test/mindmap_page_test.dart",
       "core/test/models/mindmap_test.dart"
@@ -246,6 +248,7 @@
     "app/test/folder_picker_test.dart": 3,
     "app/test/live_image_test.dart": 6,
     "app/test/media_block_test.dart": 8,
+    "app/test/mindmap_canvas_test.dart": 1,
     "app/test/mindmap_make_cards_test.dart": 2,
     "app/test/mindmap_page_test.dart": 3,
     "app/test/occlusion_page_test.dart": 6,
@@ -283,7 +286,7 @@
   },
   "totals": {
     "features": 53,
-    "testFiles": 50,
-    "cases": 523
+    "testFiles": 51,
+    "cases": 524
   }
 }

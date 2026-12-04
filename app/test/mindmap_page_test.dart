@@ -71,42 +71,4 @@ void main() {
     final note = await state.readMindmap('t');
     expect(note.body, contains('**中心主题**'));
   });
-
-  // ── 临时诊断（用完删）：拖气泡时模型与屏幕到底变没变 ──
-  testWidgets('诊断：拖气泡时模型与屏幕的变化', (tester) async {
-    final state = await makeState();
-    await state.createMindmap('t');
-    await tester.pumpWidget(
-      MaterialApp(home: MindmapPage(state: state, name: 't')),
-    );
-    await tester.pumpAndSettle();
-
-    final before = tester.getTopLeft(find.text('中心主题'));
-    final side0 = await state.readMindmapSidecar('t');
-    // ignore: avoid_print
-    print('DIAG-1 before=$before sidecar0=$side0');
-
-    final g = await tester.startGesture(tester.getCenter(find.text('中心主题')));
-    await tester.pump();
-    for (var i = 0; i < 6; i++) {
-      await g.moveBy(const Offset(10, 7));
-      await tester.pump();
-    }
-    await g.up();
-    await tester.pumpAndSettle();
-
-    final after = tester.getTopLeft(find.text('中心主题'));
-    final side1 = await state.readMindmapSidecar('t');
-    // ignore: avoid_print
-    print('DIAG-2 after=$after sidecar1=$side1');
-
-    await tester.drag(find.text('中心主题'), const Offset(40, 30));
-    await tester.pumpAndSettle();
-    final after2 = tester.getTopLeft(find.text('中心主题'));
-    final side2 = await state.readMindmapSidecar('t');
-    // ignore: avoid_print
-    print('DIAG-3 after2=$after2 sidecar2=$side2');
-    expect(find.text('中心主题'), findsOneWidget);
-  });
-
 }
