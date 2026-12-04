@@ -58,6 +58,14 @@ public class MindmapActivity extends Activity {
                 addChild();
             }
         });
+        TextView make = Ui.action(this, "✨");
+        make.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                makeCards();
+            }
+        });
+        bar.addView(make);
         TextView save = Ui.action(this, getString(R.string.ne_save));
         save.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -80,6 +88,28 @@ public class MindmapActivity extends Activity {
         if (toast) {
             Toast.makeText(this, R.string.ne_saved, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** 整图制卡：把含 `==高亮==` 的节点各生成一张挖空卡。 */
+    private void makeCards() {
+        int made = 0;
+        com.notecode.data.CardStore store = new com.notecode.data.CardStore(
+                WorkspacePaths.root(this));
+        String source = "Mindmaps/" + name + ".md";
+        for (MindTree.Node n : tree.nodes()) {
+            if (!com.notecode.util.Cloze.hasCloze(n.text)) continue;
+            com.notecode.data.CardInfo card = new com.notecode.data.CardInfo();
+            card.id = "m" + System.currentTimeMillis() + "-" + made;
+            card.type = "cloze";
+            card.deck = getString(R.string.ne_deck_default);
+            card.source = source;
+            card.anchor = n.text;
+            card.state = "newCard";
+            store.save(card);
+            made++;
+        }
+        Toast.makeText(this, made == 0 ? getString(R.string.ne_no_cloze)
+                : getString(R.string.ne_mm_cards_made, made), Toast.LENGTH_SHORT).show();
     }
 
     private void addChild() {

@@ -16,14 +16,14 @@ python3 tool/guard/feature_guard.py --update   # 刷护栏基线
 |---|---|---|---|
 | 文档页层级 / 面包屑 / ⋮ 菜单 / FAB / 多选 | F-01~F-05, F-95~F-99 | `docs/DocsActivity` | ✅ |
 | 编辑器源码 + 预览 + 工具栏 + 自动保存 | F-10, F-11 | `docs/EditorActivity` + `EditorToolbar` | ✅ |
-| 预览媒体渲染 | F-14 | `docs/PreviewView` + `ui/ImageLoader` | 图片 ✅ / 视频 ⏳ |
+| 预览媒体渲染 | F-14 | `docs/PreviewView` + `ui/ImageLoader` + `ui/VideoActivity` | ✅ 图片内联 + 视频播放（1x/1.5x/2x） |
 | 相册插图 / 附件管理 | F-13, F-45 | `ui/AttachmentsActivity` + `AttachmentRepo` | ✅ |
 | 闪卡 + 复习（FSRS-5） | F-46~F-49 | `cards/ReviewActivity` + `util/Fsrs` | ✅ |
 | 复习页激光笔 | F-47 | `cards/LaserView`（2 秒淡出） | ✅ |
 | 卡片管理器 | F-50, F-51 | `cards/CardManagerActivity` | ✅ |
 | 图片遮挡卡 | F-44 | `cards/OcclusionActivity` + `util/Occlusion` | ✅ |
-| 多维表格 | F-21~F-25 | `db/DatabaseActivity` + `DatabaseStore` | 表格+单元格 ✅ / 视图切换·筛选 ⏳ |
-| 思维导图 | F-31~F-35 | `mm/MindmapActivity` + `MindTree` | 拖拽/编辑/加子节点 ✅ / 缩放·制卡 ⏳ |
+| 多维表格 | F-21~F-25 | `db/DatabaseActivity` + `DatabaseStore` + `util/DbQuery` | ✅ 单元格编辑 + 筛选 + 列排序 + 表格/画廊视图 |
+| 思维导图 | F-31~F-35 | `mm/MindmapActivity` + `MindTree` | ✅ 拖拽/编辑/加子节点/双指缩放/整图制卡 |
 | 设置 / 检查更新 / 项目文档 | F-76, F-83, F-88 | `settings/*` | ✅ |
 | 融合导出 JSON（schema 1） | F-100 | `util/FusionExport` + 设置里导出 | ✅ |
 
@@ -31,12 +31,10 @@ python3 tool/guard/feature_guard.py --update   # 刷护栏基线
 
 ## 未迁移（明确记账，不是漏掉）
 
-1. **视频播放**：Flutter 用 `video_player`（含倍速/书签/Live 照片）；原生要用 `MediaPlayer` + `VideoView`，
-   还要处理书签侧车 `.notecode/bookmarks.json`。
-2. **表格视图切换/筛选/排序**：Flutter 有表格/画廊/看板三视图 + 列筛选排序，原生目前只有表格视图 + 单元格编辑。
-3. **导图缩放与整图制卡**：原生支持拖动平移，但没做双指缩放和「整图高亮生成闪卡」。
-4. **编辑器的媒体块拖拽缩放 / 长按工具栏**：原生预览把图片按宽度铺满，未做拖角调宽（侧车 `media.json`）。
-5. **反向卡 / 双向绑定 / 卡面三点菜单**：`cards.json` 的 `bindings` 字段已原样保留，但原生还没做 UI。
+1. **反向卡 / 双向绑定**：`cards.json` 的 `bindings` 字段原样保留（不会被洗掉），但原生还没做「正向↔反向」联动 UI。
+2. **看板视图**：表格有「表格 / 画廊」两种视图，看板（按单选列分组）还没做。
+3. **视频书签与 Live 实况照片**：视频能播、能 1x/1.5x/2x，但 `.notecode/bookmarks.json` 的书签和 Live 配对未接。
+4. **媒体拖角缩放动画**：宽度用「长按选 25/50/75/100%」实现，不是 Flutter 那种拖角实时跟随。
 
 ## 工程规矩
 

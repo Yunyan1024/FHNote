@@ -125,4 +125,5 @@
     <string name="ne_card_actions">卡片操作</string>
     <string name="ne_open_source_note">打开来源笔记</string>
     <string name="ne_card_deleted">已删除这张卡</string>
+    <string name="ne_mm_cards_made">已生成 %1$d 张挖空卡（卡组：默认）</string>
 </resources>
