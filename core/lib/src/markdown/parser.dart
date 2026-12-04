@@ -32,7 +32,13 @@ enum InlineType {
 
 /// 一个行内元素。
 class Inline {
-  const Inline(this.type, this.text, {this.mediaUrl, this.isVideo = false});
+  const Inline(
+    this.type,
+    this.text, {
+    this.mediaUrl,
+    this.isVideo = false,
+    this.width,
+  });
 
   final InlineType type;
 
@@ -45,6 +51,9 @@ class Inline {
   /// 是否是视频（仅 [InlineType.media]）。
   final bool isVideo;
 
+  /// 显示宽度（仅 `![[路径|320]]` 这种嵌入写法，融合同步用，F-101）。
+  final int? width;
+
   @override
   String toString() => 'Inline($type, "$text")';
 
@@ -53,10 +62,11 @@ class Inline {
       other is Inline &&
       other.type == type &&
       other.text == text &&
-      other.isVideo == isVideo;
+      other.isVideo == isVideo &&
+      other.width == width;
 
   @override
-  int get hashCode => Object.hash(type, text, isVideo);
+  int get hashCode => Object.hash(type, text, isVideo, width);
 }
 
 /// 块类型。
@@ -178,6 +188,10 @@ class MediaRef {
 final RegExp _mediaLinePattern =
     RegExp(r'^\s*!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\s*$');
 
+/// 独占一行的 Obsidian 嵌入：`![[路径]]` 或 `![[路径|320]]`（融合约定 §4）。
+final RegExp _embedLinePattern =
+    RegExp(r'^\s*!\[\[([^\]|]+)(?:\|(\d+))?\]\]\s*$');
+
 /// 标签正则：以字母开头，后续可含字母/数字/下划线/连字符。
 final RegExp _tagPattern = RegExp(r'^#(\p{L}[\p{L}\p{N}_-]*)', unicode: true);
 
@@ -259,6 +273,21 @@ ParsedMarkdown parseMarkdown(String markdown) {
       final block = _parseBlock(BlockType.quote, text, i, raw: line);
       blocks.add(block);
       _collect(block, i, candidates, wikiLinks, tags);
+      continue;
+    }
+
+    // 独占一行的 Obsidian 嵌入（融合兼容读）
+    final embedMatch = _embedLinePattern.firstMatch(line);
+    if (embedMatch != null) {
+      flushParagraph();
+      final url = embedMatch.group(1)!.trim();
+      blocks.add(Block(
+        type: BlockType.media,
+        text: url,
+        url: url,
+        isVideo: isVideoPath(url),
+        raw: line.trim(),
+      ));
       continue;
     }
 
@@ -375,6 +404,28 @@ List<Inline> parseInlines(String text) {
 
   while (i < n) {
     final rest = text.substring(i);
+
+    // Obsidian 风格嵌入 ![[路径|320]]：融合后要能读 CRM 的日记（F-101）
+    if (rest.startsWith('![[')) {
+      final end = text.indexOf(']]', i + 3);
+      if (end > i + 3) {
+        final inner = text.substring(i + 3, end);
+        final bar = inner.indexOf('|');
+        final url = (bar < 0 ? inner : inner.substring(0, bar)).trim();
+        final width = bar < 0 ? null : int.tryParse(inner.substring(bar + 1).trim());
+        if (url.isNotEmpty) {
+          result.add(Inline(
+            InlineType.media,
+            url,
+            mediaUrl: url,
+            isVideo: isVideoPath(url),
+            width: width,
+          ));
+          i = end + 2;
+          continue;
+        }
+      }
+    }
 
     // 图片 / 视频 ![alt](url)
     if (rest.startsWith('![')) {

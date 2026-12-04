@@ -17,3 +17,6 @@ bool get supportsCustomRoot => !kIsWeb;
 
 /// 云备份（阿里云 OSS）。
 bool get supportsCloudBackup => !kIsWeb;
+
+/// 导出数据文件（融合约定 F-100）；网页版没有可写的本地目录。
+bool get supportsFileExport => !kIsWeb;

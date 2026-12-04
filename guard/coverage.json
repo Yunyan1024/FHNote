@@ -552,6 +552,25 @@
         "app/test/docs_page_test.dart"
       ],
       "note": "空首页出现「新建笔记」主按钮，点了建出根目录笔记并进编辑器"
+    },
+    "F-100": {
+      "files": [
+        "app/test/fusion_export_test.dart",
+        "core/test/fusion/fusion_format_test.dart"
+      ],
+      "note": "app 4 条：导出包含全部 md 与元数据、设置段带主题/排序、设置页入口可点并提示、空工作区不崩；core 4 条守住 schema/app/排序/拒收未知 schema"
+    },
+    "F-101": {
+      "files": [
+        "core/test/fusion/fusion_format_test.dart"
+      ],
+      "note": "4 条：行内 ![[路径|320]] 解析出宽度、无宽度为 null、独占一行算媒体块并进媒体引用、原有 ![]() 语法不受影响"
+    },
+    "F-102": {
+      "files": [
+        "core/test/fusion/fusion_format_test.dart"
+      ],
+      "note": "2 条：日期/日期时间补零格式、解析 yyyy-MM-dd 且非法月日返回 null"
     }
   }
 }

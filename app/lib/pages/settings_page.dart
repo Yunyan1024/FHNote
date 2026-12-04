@@ -66,6 +66,13 @@ class _SettingsPageState extends State<SettingsPage> {
     if (mounted) setState(() => _hasUnread = false);
   }
 
+  /// 导出融合 JSON 到手机目录（F-100）。
+  Future<void> _exportData() async {
+    final path = await widget.state.saveFusionExport();
+    if (!mounted) return;
+    toast(context, path == null ? '这个环境不能导出文件' : '已导出到 $path');
+  }
+
   Future<void> _pickStorage() async {
     final state = widget.state;
     final path = await Navigator.of(context).push<String>(
@@ -146,6 +153,15 @@ class _SettingsPageState extends State<SettingsPage> {
                       builder: (_) => AttachmentsPage(state: state),
                     ),
                   ),
+                ),
+              // 融合前置：导出带 schema 号的 JSON（F-100，见 FUSION.md）
+              if (supportsFileExport)
+                _SettingsItem(
+                  colors: colors,
+                  icon: Icons.ios_share_outlined,
+                  title: '导出数据',
+                  value: 'JSON · 可与 FriendCRM 合并',
+                  onTap: _exportData,
                 ),
             ],
           ),

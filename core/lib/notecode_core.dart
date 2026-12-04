@@ -4,6 +4,7 @@
 /// 导出各模块的公开 API。
 library;
 
+export 'src/fusion/fusion_format.dart';
 export 'src/fsrs/fsrs.dart';
 export 'src/fsrs/card_index.dart';
 export 'src/fsrs/card_service.dart';

@@ -808,6 +808,87 @@ class AppState extends ChangeNotifier {
     return filtered;
   }
 
+  // ── 融合导出（F-100，约定见仓库根 FUSION.md）──────
+  /// 把所有 Markdown 与 `.notecode/` 元数据打包成融合 JSON 文本。
+  ///
+  /// 只读不写，纯数据；落盘由 [saveFusionExport] 负责。
+  Future<String> buildFusionExport({DateTime? now}) async {
+    final tree = await listTree();
+    final paths = <String>[];
+    void walk(List<nc.WorkspaceEntry> entries) {
+      for (final e in entries) {
+        if (e.isFolder) {
+          walk(e.children);
+        } else if (e.name.endsWith('.md')) {
+          paths.add(e.relativePath);
+        }
+      }
+    }
+
+    walk(tree);
+    paths.sort();
+    final notes = <String, String>{};
+    for (final path in paths) {
+      final body = await _readFile(path);
+      if (body != null) notes[path] = body;
+    }
+
+    // 元数据原样带出（导入端按 schema 分派，不需要理解每份文件）
+    final meta = <String, String>{};
+    for (final name in const [
+      'config.json',
+      'cards.json',
+      'order.json',
+      'recent.json',
+      'media.json',
+      'bookmarks.json',
+      'views.json',
+    ]) {
+      if (_mem) {
+        final raw = _meta[name];
+        if (raw != null && raw.trim().isNotEmpty) meta[name] = raw;
+      } else {
+        final parsed = await _ws!.readMetaJson(name);
+        if (parsed.isNotEmpty) meta[name] = jsonEncode(parsed);
+      }
+    }
+
+    final prefs = await readPrefs();
+    return nc.buildFusionExportJson(
+      exportedAt: now ?? DateTime.now(),
+      notes: notes,
+      meta: meta,
+      settings: {
+        'theme': prefs['theme'] ?? 'system',
+        'sortMode': prefs['sortMode'] ?? 'auto',
+      },
+    );
+  }
+
+  /// 把融合 JSON 写到手机上（网页版 / 内存模式返回 null）。
+  ///
+  /// 优先写 `Download`，写不进去退回 App 外部目录。
+  Future<String?> saveFusionExport({DateTime? now}) async {
+    if (_mem) return null;
+    final text = await buildFusionExport(now: now);
+    final stamp = nc
+        .fmtFusionDateTime(now ?? DateTime.now())
+        .replaceAll(RegExp(r'[: ]'), '-');
+    final name = 'notecode-export-$stamp.json';
+    final candidates = <String>['/sdcard/Download/$name'];
+    final dir = await externalStoragePath();
+    if (dir != null) candidates.add('$dir/$name');
+    for (final path in candidates) {
+      try {
+        await writeText(path, text);
+        return path;
+      } catch (_) {
+        // 换下一个位置
+      }
+    }
+    return null;
+  }
+
   // ── 偏好 ──────────────────────────────────────
   // 返回可变副本：调用方（setTheme / 工具栏 / 更新记录）会就地改后再写回。
   Future<Map<String, dynamic>> readPrefs() async =>

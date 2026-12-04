@@ -844,3 +844,20 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 | 默认排序从手排改最近修改导致顺序突变 | `order.json` 非空时仍以手排为准，老用户顺序不变 |
 | 拖动在手机上误触 | 只有进排序模式才可拖，平时是普通列表 |
 | 回滚 | 单分支单提交，`git revert` 或丢弃分支即回到 v0.6.3 行为 |
+
+---
+
+## 12. v0.7.9 开发计划：融合前置（F-100 ~ F-102）
+
+> 依据 `PRD.md` v1.9 §19 与仓库根 `FUSION.md`。分支：`feature/fusion-prep`（叠在 `feature/docs-page` 上）。
+
+| 步 | 任务 | 产出 |
+|---|---|---|
+| 1 | core 新增 `fusion_format.dart`：`schema`/`app` 常量的导出与解析、时间格式工具 | F-100 / F-102 |
+| 2 | core 解析器支持 `![[路径\|宽度]]`（行内 + 独占一行），`Inline`/`MediaRef` 带宽度 | F-101 |
+| 3 | `AppState.buildFusionExport` / `saveFusionExport`：收全部 md + 元数据，写 `Download`（网页版返回 null） | F-100 |
+| 4 | 设置 → 存储 → 「导出数据」入口（`supportsFileExport` 控制，网页版隐藏） | F-100 |
+| 5 | 冻结文档 `FUSION.md`：格式、时间、媒体、Intent 缺口、已兑现清单 | 交付物 |
+
+验证：core 365 条（本机）、app 565 条（CI）、护栏全绿。
+风险：导入侧尚未实现（只做导出）——合并时按 `schema` 分派再补；Intent 未注册，写进 `FUSION.md` §5 作为合并前必做项。
