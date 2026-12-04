@@ -2,18 +2,23 @@
 ///
 /// 管理「公开可见文件夹」里的文件树，以及 `.notecode/` 下的配套元数据。
 ///
-/// 目录结构（来自 PRD §3.1）：
+/// 目录结构（v1.4 起，来自 PRD §4.4）：
 /// ```
 /// 工作区/
 /// ├── .notecode/            # 配套元数据（不污染 Markdown）
 /// │   ├── config.json       # 工作区配置
 /// │   ├── cards.json        # 卡片索引（含 FSRS 状态）
+/// │   ├── order.json        # 首页条目顺序（v1.4）
 /// │   └── views.json        # 多维表格视图配置
-/// ├── Notes/                # 普通笔记
-/// ├── Databases/            # 多维表格
-/// ├── Mindmaps/             # 思维导图
-/// └── Attachments/          # 图片 / 视频等附件
+/// ├── 任意笔记.md            # 普通笔记直接放根目录
+/// ├── 任意文件夹/            # 用户自建
+/// ├── Databases/            # 多维表格（用到才建）
+/// ├── Mindmaps/             # 思维导图（用到才建）
+/// └── Attachments/          # 图片 / 视频等附件（用到才建）
 /// ```
+///
+/// v1.3 及以前会预建 Notes/Databases/Mindmaps/Attachments 四个目录；
+/// 现在只在需要时创建，旧工作区的 `Notes/` 由 [migrateNotesToRoot] 迁到根目录。
 ///
 /// 本模块为纯 Dart（依赖 dart:io），不依赖 Flutter，
 /// 因此文件操作可被单元测试覆盖。
@@ -74,6 +79,40 @@ const String metaDirName = '.notecode';
 /// 附件目录名（图片 / 视频等媒体文件）。
 const String attachmentsDirName = 'Attachments';
 
+/// 由 App 管理、不当作普通文件夹展示的内部目录（v1.4）。
+const List<String> internalDirNames = [
+  'Notes',
+  'Databases',
+  'Mindmaps',
+  attachmentsDirName,
+];
+
+/// 是否是内部目录名（首页不把这类目录当普通文件夹展示）。
+bool isInternalDirName(String name) => internalDirNames.contains(name);
+
+/// 按保存的顺序排序条目：记录过的按 order 顺序排在前，
+/// 其余条目文件夹在前、名称升序（相等时保持原顺序）。
+List<WorkspaceEntry> sortEntriesByOrder(
+  List<WorkspaceEntry> entries,
+  List<String> order,
+) {
+  final index = <String, int>{};
+  for (var i = 0; i < order.length; i++) {
+    index[order[i]] = i;
+  }
+  final sorted = List<WorkspaceEntry>.of(entries);
+  sorted.sort((a, b) {
+    final ia = index[a.relativePath];
+    final ib = index[b.relativePath];
+    if (ia != null && ib != null) return ia.compareTo(ib);
+    if (ia != null) return -1;
+    if (ib != null) return 1;
+    if (a.isFolder != b.isFolder) return a.isFolder ? -1 : 1;
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  });
+  return sorted;
+}
+
 /// 工作区管理：文件树遍历与笔记读写。
 class Workspace {
   Workspace(this.rootPath);
@@ -93,17 +132,12 @@ class Workspace {
   /// 附件目录 [Directory]。
   Directory get attachmentsDir => Directory(attachmentsRoot);
 
-  /// 建好工作区骨架目录（Notes / Databases / Mindmaps / Attachments + .notecode）。
+  /// 建好工作区骨架：根目录 + `.notecode`。
+  ///
+  /// v1.4 起不再预建 Notes / Databases / Mindmaps / Attachments；
+  /// 这些目录在真正用到时按需创建（[attachmentsDir]、数据库 / 导图写文件时）。
   Future<void> ensureDirs() async {
     await root.create(recursive: true);
-    for (final dir in const [
-      'Notes',
-      'Databases',
-      'Mindmaps',
-      attachmentsDirName
-    ]) {
-      await Directory(p.join(rootPath, dir)).create(recursive: true);
-    }
     await Directory(metaDir).create(recursive: true);
   }
 
@@ -343,6 +377,164 @@ class Workspace {
     return FileSystemEntity.typeSync(p.join(rootPath, relativePath)) !=
         FileSystemEntityType.notFound;
   }
+
+  /// 重命名条目（文件或文件夹）。
+  ///
+  /// 重名时自动追加序号（`名字 (2).md`）；文件夹取新名字原样使用。
+  /// 返回重命名后的相对路径。
+  Future<String> renameEntry(String relativePath, String newName) async {
+    final absTarget = _absFor(relativePath);
+    final type = FileSystemEntity.typeSync(absTarget);
+    if (type == FileSystemEntityType.notFound) {
+      throw StateError('条目不存在：$relativePath');
+    }
+    final isDir = type == FileSystemEntityType.directory;
+    final parent = p.dirname(relativePath);
+    final parentRel = parent == '.' ? '' : parent;
+    final ext = isDir ? '' : p.extension(relativePath);
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) throw ArgumentError('名称不能为空');
+    final raw = p.basename(trimmed);
+    final base = isDir
+        ? _sanitizeFileName(raw)
+        : _sanitizeFileName(p.basenameWithoutExtension(raw));
+    if (base.isEmpty || base == '.') {
+      throw ArgumentError('名称不能为空');
+    }
+
+    var candidate = '$base$ext';
+    var i = 2;
+    while (true) {
+      final rel = parentRel.isEmpty ? candidate : '$parentRel/$candidate';
+      if (rel == relativePath) return relativePath;
+      if (!await exists(rel)) {
+        if (isDir) {
+          await Directory(absTarget).rename(p.join(rootPath, rel));
+        } else {
+          await File(absTarget).rename(p.join(rootPath, rel));
+        }
+        return rel;
+      }
+      candidate = '$base ($i)$ext';
+      i++;
+    }
+  }
+
+  /// 复制条目（文件夹递归复制），复制件命名为 `名字 (副本).md`；
+  /// 重名继续追加序号。返回复制件的相对路径。
+  Future<String> copyEntry(String relativePath) async {
+    final absSrc = _absFor(relativePath);
+    final type = FileSystemEntity.typeSync(absSrc);
+    if (type == FileSystemEntityType.notFound) {
+      throw StateError('条目不存在：$relativePath');
+    }
+    final isDir = type == FileSystemEntityType.directory;
+    final rel = relativePath.replaceAll('\\', '/');
+    final parent = p.dirname(rel);
+    final parentRel = parent == '.' ? '' : parent;
+    final ext = isDir ? '' : p.extension(rel);
+    final base = isDir
+        ? p.basename(rel)
+        : p.basenameWithoutExtension(p.basename(rel));
+
+    var candidate = '$base (副本)$ext';
+    var i = 2;
+    while (await exists(parentRel.isEmpty ? candidate : '$parentRel/$candidate')) {
+      candidate = '$base (副本 $i)$ext';
+      i++;
+    }
+    final destRel = parentRel.isEmpty ? candidate : '$parentRel/$candidate';
+    final destAbs = p.join(rootPath, destRel);
+    if (isDir) {
+      await _copyDir(Directory(absSrc), Directory(destAbs));
+    } else {
+      await File(absSrc).copy(destAbs);
+    }
+    return destRel;
+  }
+
+  Future<void> _copyDir(Directory src, Directory dest) async {
+    await dest.create(recursive: true);
+    await for (final entity in src.list()) {
+      final name = p.basename(entity.path);
+      if (entity is Directory) {
+        await _copyDir(entity, Directory(p.join(dest.path, name)));
+      } else if (entity is File) {
+        await entity.copy(p.join(dest.path, name));
+      }
+    }
+  }
+
+  /// 把旧版 `Notes/` 里的条目迁移到工作区根目录（v1.4 改版）。
+  ///
+  /// 重名自动加序号（`名字 (2).md`）；单个条目失败保留原文件并跳过。
+  /// `Notes/` 迁移后为空则删除。返回迁移后的相对路径列表。
+  Future<List<String>> migrateNotesToRoot() async {
+    final notesDir = Directory(p.join(rootPath, 'Notes'));
+    if (!await notesDir.exists()) return const [];
+
+    final moved = <String>[];
+    for (final entity in await notesDir.list().toList()) {
+      final name = p.basename(entity.path);
+      if (name.startsWith('.')) continue;
+      final isDir = entity is Directory;
+      final ext = isDir ? '' : p.extension(name);
+      final base = isDir ? name : p.basenameWithoutExtension(name);
+
+      var candidate = name;
+      var i = 1;
+      while (await exists(candidate)) {
+        i++;
+        candidate = '$base ($i)$ext';
+      }
+      try {
+        if (entity is Directory) {
+          await entity.rename(p.join(rootPath, candidate));
+        } else if (entity is File) {
+          await entity.rename(p.join(rootPath, candidate));
+        } else {
+          continue;
+        }
+      } catch (_) {
+        continue; // 失败的条目原地不动
+      }
+      moved.add(candidate);
+    }
+
+    try {
+      if ((await notesDir.list().toList()).isEmpty) {
+        await notesDir.delete();
+      }
+    } catch (_) {
+      // 删不掉就留着，不影响数据
+    }
+    return moved;
+  }
+
+  /// 读取首页条目顺序（`.notecode/order.json`）。
+  ///
+  /// 文件缺失或内容损坏时返回空列表（界面按默认顺序显示，不抛错）。
+  Future<List<String>> readRootOrder() async {
+    try {
+      final json = await readMetaJson('order.json');
+      final list = json['order'];
+      if (list is! List) return const [];
+      return list.whereType<String>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// 保存首页条目顺序。
+  Future<void> writeRootOrder(List<String> order) =>
+      writeMetaJson('order.json', {'order': order});
+
+  /// 按保存的顺序排序首页条目；未记录过的条目排后面（文件夹在前，名称升序）。
+  List<WorkspaceEntry> applyRootOrder(
+    List<WorkspaceEntry> entries,
+    List<String> order,
+  ) =>
+      sortEntriesByOrder(entries, order);
 
   /// 读取工作区配置。
   Future<WorkspaceConfig> readConfig() async {

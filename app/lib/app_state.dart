@@ -48,6 +48,7 @@ class AppState extends ChangeNotifier {
       // 测试用：直接用指定目录，绕开 path_provider。
       _ws = nc.Workspace(rootOverride!);
       await _ws!.ensureDirs();
+      await _ws!.migrateNotesToRoot();
     } else {
       final Directory? ext = await getExternalStorageDirectory();
       final base = ext ?? await getApplicationDocumentsDirectory();
@@ -55,6 +56,8 @@ class AppState extends ChangeNotifier {
       final root = saved ?? '${base.path}/NoteCode';
       _ws = nc.Workspace(root);
       await _ws!.ensureDirs();
+      // v1.4：旧工作区的 Notes/ 内容迁到根目录（已迁移过则为空操作）
+      await _ws!.migrateNotesToRoot();
     }
 
     cardIndex = await readCardIndex();
@@ -176,6 +179,101 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> createFolder(String rel) => _mkdir(rel);
+
+  // ── 首页顺序 / 重命名 / 复制（v1.4） ─────────────
+  /// 读取首页条目顺序；损坏或无记录时返回空。
+  Future<List<String>> readRootOrder() async {
+    if (inMemory) {
+      final t = _meta['order.json'];
+      if (t == null || t.trim().isEmpty) return const [];
+      try {
+        final m = jsonDecode(t) as Map<String, dynamic>;
+        final list = m['order'];
+        if (list is! List) return const [];
+        return list.whereType<String>().toList();
+      } catch (_) {
+        return const [];
+      }
+    }
+    return _ws!.readRootOrder();
+  }
+
+  /// 保存首页条目顺序。
+  Future<void> writeRootOrder(List<String> order) => _writeMeta('order.json', {
+    'order': order,
+  });
+
+  String _joinRel(String parent, String child) =>
+      parent.isEmpty ? child : '$parent/$child';
+
+  bool _memExists(String rel) =>
+      _files.containsKey(rel) || _files.keys.any((k) => k.startsWith('$rel/'));
+
+  /// 重命名条目；重名自动加序号，返回新路径。
+  Future<String> renameEntry(String rel, String newName) async {
+    if (!inMemory) return _ws!.renameEntry(rel, newName);
+
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) throw ArgumentError('名称不能为空');
+    final isFile = _files.containsKey(rel);
+    final slash = rel.lastIndexOf('/');
+    final parent = slash < 0 ? '' : rel.substring(0, slash);
+    final ext = isFile && rel.endsWith('.md') ? '.md' : '';
+    final base = ext.isEmpty
+        ? trimmed
+        : trimmed.replaceAll(RegExp(r'\.md$'), '');
+
+    var candidate = '$base$ext';
+    var i = 2;
+    while (_memExists(_joinRel(parent, candidate))) {
+      candidate = '$base ($i)$ext';
+      i++;
+    }
+    final newRel = _joinRel(parent, candidate);
+    if (newRel == rel) return rel;
+
+    if (isFile) {
+      final content = _files.remove(rel)!;
+      _files[newRel] = content;
+    } else {
+      for (final key in _files.keys.where((k) => k.startsWith('$rel/')).toList()) {
+        final content = _files.remove(key)!;
+        _files['$newRel/${key.substring(rel.length + 1)}'] = content;
+      }
+    }
+    return newRel;
+  }
+
+  /// 复制条目（文件夹递归），复制件叫「名字 (副本)」，返回新路径。
+  Future<String> copyEntry(String rel) async {
+    if (!inMemory) return _ws!.copyEntry(rel);
+
+    final isFile = _files.containsKey(rel);
+    final slash = rel.lastIndexOf('/');
+    final parent = slash < 0 ? '' : rel.substring(0, slash);
+    final name = slash < 0 ? rel : rel.substring(slash + 1);
+    final dot = name.lastIndexOf('.');
+    final ext = isFile && dot > 0 ? name.substring(dot) : '';
+    final base = ext.isEmpty ? name : name.substring(0, name.length - ext.length);
+
+    var candidate = '$base (副本)$ext';
+    var i = 2;
+    while (_memExists(_joinRel(parent, candidate))) {
+      candidate = '$base (副本 $i)$ext';
+      i++;
+    }
+    final newRel = _joinRel(parent, candidate);
+    if (isFile) {
+      _files[newRel] = _files[rel]!;
+    } else {
+      for (final key in _files.keys
+          .where((k) => k.startsWith('$rel/'))
+          .toList()) {
+        _files['$newRel/${key.substring(rel.length + 1)}'] = _files[key]!;
+      }
+    }
+    return newRel;
+  }
 
   // ── 存储位置 ──────────────────────────────────
   /// 读取已保存的自定义存储根（固定存到 App 私有目录，避免根目录变更后丢失）。

@@ -19,24 +19,33 @@ void main() {
   });
 
   group('ensureDirs', () {
-    test('建出 Notes/Databases/Mindmaps/Attachments/.notecode', () async {
+    test('v1.4 只建根目录与 .notecode，不再预建业务目录', () async {
+      expect(
+        await Directory(p.join(tmp.path, '.notecode')).exists(),
+        isTrue,
+        reason: '.notecode 应存在',
+      );
       for (final dir in [
         'Notes',
         'Databases',
         'Mindmaps',
         'Attachments',
-        '.notecode',
       ]) {
         expect(
           await Directory(p.join(tmp.path, dir)).exists(),
-          isTrue,
-          reason: '$dir 应存在',
+          isFalse,
+          reason: '$dir 不应预建',
         );
       }
     });
 
-    test('重复调用不报错（幂等）', () async {
+    test('重复调用不报错（幂等），附件目录仍按需创建', () async {
       await ws.ensureDirs();
+      expect(await Directory(ws.metaDir).exists(), isTrue);
+      expect(await Directory(ws.attachmentsRoot).exists(), isFalse);
+
+      // 真正写附件时才建目录
+      await ws.writeAttachment([1, 2, 3], 'a.png');
       expect(await Directory(ws.attachmentsRoot).exists(), isTrue);
     });
   });
