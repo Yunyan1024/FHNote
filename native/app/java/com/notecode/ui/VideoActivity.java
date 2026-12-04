@@ -31,6 +31,9 @@ public class VideoActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         String rel = getIntent().getStringExtra(EXTRA_PATH);
         if (rel == null) rel = "";
         File file = new AttachmentRepo(new FileNoteRepository(

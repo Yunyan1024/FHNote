@@ -57,6 +57,9 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         String extra = getIntent().getStringExtra(EXTRA_PATH);
         if (extra != null) path = extra;
         repo = new FileNoteRepository(WorkspacePaths.root(this));

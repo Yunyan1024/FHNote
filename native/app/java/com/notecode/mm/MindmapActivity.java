@@ -41,6 +41,9 @@ public class MindmapActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         String extra = getIntent().getStringExtra(EXTRA_NAME);
         if (extra != null) name = extra;
         NoteRepository notes = new FileNoteRepository(WorkspacePaths.root(this));

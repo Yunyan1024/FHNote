@@ -21,6 +21,9 @@ public class DocViewerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         String asset = getIntent().getStringExtra(EXTRA_ASSET);
         if (asset == null) asset = "PRD.md";
 

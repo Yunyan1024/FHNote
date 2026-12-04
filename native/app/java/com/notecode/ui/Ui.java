@@ -11,16 +11,80 @@ import android.widget.TextView;
 
 /** 通用 UI：色值与 Flutter 版 theme.dart 对齐，纯代码搭视图（不用 Material Components）。 */
 public final class Ui {
-    public static final int BG = Color.parseColor("#1E1E1E");
-    public static final int SIDE = Color.parseColor("#161616");
-    public static final int ELEV = Color.parseColor("#262626");
-    public static final int BORDER = Color.parseColor("#3C3C3C");
-    public static final int TEXT = Color.parseColor("#DCDCDC");
-    public static final int TEXT2 = Color.parseColor("#A6A6A6");
-    public static final int TEXT3 = Color.parseColor("#7A7A7A");
-    public static final int ACCENT = Color.parseColor("#8B5CF6");
-    public static final int ACCENT2 = Color.parseColor("#A78BFA");
-    public static final int BAD = Color.parseColor("#E06C6C");
+    // 调色板：值在 Ui.apply(context) 里按「跟随系统/深色/浅色」赋，色值取自 Flutter theme.dart。
+    public static int BG = Color.parseColor("#1E1E1E");
+    public static int SIDE = Color.parseColor("#161616");
+    public static int ELEV = Color.parseColor("#262626");
+    public static int BORDER = Color.parseColor("#3C3C3C");
+    public static int TEXT = Color.parseColor("#DCDCDC");
+    public static int TEXT2 = Color.parseColor("#A6A6A6");
+    public static int TEXT3 = Color.parseColor("#7A7A7A");
+    public static int ACCENT = Color.parseColor("#8B5CF6");
+    public static int ACCENT2 = Color.parseColor("#A78BFA");
+    public static int BAD = Color.parseColor("#E06C6C");
+
+    private static boolean dark = true;
+
+    public static boolean isDark() {
+        return dark;
+    }
+
+    /** 主题偏好：system / dark / light（与 Flutter 版 prefs 里的 theme 取值一致）。 */
+    public static String themePref(Context c) {
+        String v = c.getSharedPreferences("notecode", Context.MODE_PRIVATE)
+                .getString("theme", "system");
+        return v == null ? "system" : v;
+    }
+
+    public static void setThemePref(Context c, String value) {
+        c.getSharedPreferences("notecode", Context.MODE_PRIVATE)
+                .edit().putString("theme", value).apply();
+    }
+
+    public static String themeLabel(Context c) {
+        String v = themePref(c);
+        if ("dark".equals(v)) return c.getString(com.notecode.app.R.string.ne_theme_dark);
+        if ("light".equals(v)) return c.getString(com.notecode.app.R.string.ne_theme_light);
+        return c.getString(com.notecode.app.R.string.ne_theme_system);
+    }
+
+    /** 每个页面 onCreate 第一件事调用：按偏好与系统设置套调色板。 */
+    public static void apply(Context c) {
+        String pref = themePref(c);
+        boolean systemDark = (c.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        dark = "dark".equals(pref) || ("system".equals(pref) && systemDark);
+        if (dark) {
+            BG = Color.parseColor("#1E1E1E");
+            SIDE = Color.parseColor("#161616");
+            ELEV = Color.parseColor("#262626");
+            BORDER = Color.parseColor("#3C3C3C");
+            TEXT = Color.parseColor("#DCDCDC");
+            TEXT2 = Color.parseColor("#A6A6A6");
+            TEXT3 = Color.parseColor("#7A7A7A");
+            ACCENT = Color.parseColor("#8B5CF6");
+            ACCENT2 = Color.parseColor("#A78BFA");
+        } else {
+            BG = Color.parseColor("#FFFFFF");
+            SIDE = Color.parseColor("#F6F6F6");
+            ELEV = Color.parseColor("#FAFAFA");
+            BORDER = Color.parseColor("#E2E2E2");
+            TEXT = Color.parseColor("#2E2E2E");
+            TEXT2 = Color.parseColor("#6B6B6B");
+            TEXT3 = Color.parseColor("#9A9A9A");
+            ACCENT = Color.parseColor("#7C3AEE");
+            ACCENT2 = Color.parseColor("#6D28D9");
+        }
+        BAD = Color.parseColor("#E06C6C");
+        if (c instanceof android.app.Activity) {
+            android.view.Window w = ((android.app.Activity) c).getWindow();
+            w.setStatusBarColor(BG);
+            w.setNavigationBarColor(BG);
+            w.getDecorView().setSystemUiVisibility(dark ? 0
+                    : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+    }
 
     private Ui() {}
 

@@ -137,4 +137,9 @@
     <string name="ne_delete_entry_confirm">确定删除「%1$s」吗？删除后不可恢复。</string>
     <string name="ne_deck_stats">新 %1$d · 学 %2$d · 复 %3$d</string>
     <string name="ne_deck_section">卡组</string>
+    <string name="ne_theme">主题</string>
+    <string name="ne_theme_system">跟随系统</string>
+    <string name="ne_theme_dark">深色</string>
+    <string name="ne_theme_light">浅色</string>
+    <string name="ne_appearance">外观</string>
 </resources>

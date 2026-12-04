@@ -44,6 +44,9 @@ public class DatabaseActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         String extra = getIntent().getStringExtra(EXTRA_DB);
         if (extra != null) db = extra;
         NoteRepository notes = new FileNoteRepository(WorkspacePaths.root(this));

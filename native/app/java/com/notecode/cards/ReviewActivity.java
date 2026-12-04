@@ -49,6 +49,9 @@ public class ReviewActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         deck = getIntent().getStringExtra(EXTRA_DECK);
         if (deck == null) deck = "";
         store = new CardStore(WorkspacePaths.root(this));

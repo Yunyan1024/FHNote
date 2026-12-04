@@ -47,6 +47,9 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         try {
             repo = new FileNoteRepository(WorkspacePaths.root(this));
             dialogs = new DocsDialogs(this, repo, this);

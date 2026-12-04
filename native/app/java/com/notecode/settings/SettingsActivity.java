@@ -34,6 +34,9 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.apply(this);
+        getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Ui.BG));
         repo = new FileNoteRepository(WorkspacePaths.root(this));
 
         LinearLayout root = new LinearLayout(this);
@@ -47,6 +50,14 @@ public class SettingsActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 32));
 
+        list.addView(section(getString(R.string.ne_appearance)));
+        list.addView(row(getString(R.string.ne_theme), Ui.themeLabel(this),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        cycleTheme();
+                    }
+                }));
         list.addView(section(getString(R.string.ne_storage)));
         list.addView(row(getString(R.string.ne_workspace_root), WorkspacePaths.rootString(this), new View.OnClickListener() {
             @Override
@@ -174,6 +185,15 @@ public class SettingsActivity extends Activity {
                 })
                 .setNegativeButton(R.string.ne_cancel, null)
                 .show();
+    }
+
+    /** 主题三态循环：跟随系统 → 深色 → 浅色。 */
+    private void cycleTheme() {
+        String now = Ui.themePref(this);
+        String next = "system".equals(now) ? "dark" : ("dark".equals(now) ? "light" : "system");
+        Ui.setThemePref(this, next);
+        Ui.apply(this);
+        recreate();
     }
 
     private void pickWorkspace() {

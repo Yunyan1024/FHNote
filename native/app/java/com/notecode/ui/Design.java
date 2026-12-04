@@ -116,7 +116,7 @@ public final class Design {
         tx.setTextSize(12);
         tx.setPadding(0, Ui.dp(act, 2), 0, 0);
         tx.setTextColor(active ? Ui.ACCENT2 : Ui.TEXT3);
-        tx.setTypeface(Typeface.DEFAULT, active ? Typeface.BOLD : Typeface.NORMAL);
+        tx.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
         col.addView(tx);
         col.setPadding(Ui.dp(act, 10), Ui.dp(act, 4), Ui.dp(act, 10), Ui.dp(act, 4));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
