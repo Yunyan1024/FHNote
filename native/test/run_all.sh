@@ -12,5 +12,8 @@ javac -encoding UTF-8 -d "$OUT" $(find app/java/com/notecode/util -name '*.java'
 echo "==> 运行自测"
 java -cp "$OUT" TestMain
 
+echo "==> 清单一致性"
+python3 test/check_manifest.py
+
 echo "==> 功能护栏"
 python3 tool/guard/feature_guard.py

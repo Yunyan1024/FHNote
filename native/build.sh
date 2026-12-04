@@ -9,7 +9,7 @@ BT="$SDK/build-tools/34.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 OUT="build"
 APP="app"
-VERSION="0.8.2"
+VERSION="0.8.4"
 
 # 签名：复用仓库里的 NoteCode 固定密钥，保证能覆盖安装老的 Flutter 版
 KS="${ANDROID_KEYSTORE:-../app/android-keys/notecode-release.jks}"
@@ -19,6 +19,9 @@ KEY_PASS="${ANDROID_KEY_PASS:-notecode2026}"
 
 echo "==> 功能护栏（G 编号 ↔ 测试）"
 python3 tool/guard/feature_guard.py
+
+echo "==> 清单一致性检查"
+python3 test/check_manifest.py
 
 echo "==> 版本一致性检查"
 MAN_VERSION=$(grep -o 'android:versionName="[^"]*"' "$APP/AndroidManifest.xml" | head -1 | cut -d'"' -f2)

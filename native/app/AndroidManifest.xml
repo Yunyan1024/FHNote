@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.notecode.app"
-    android:versionCode="1"
-    android:versionName="0.8.2">
+    android:versionCode="4"
+    android:versionName="0.8.4">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -14,17 +14,18 @@
 
     <application
         android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/NeTheme"
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true">
 
-        <activity android:name=".docs.DocsActivity" android:exported="true">
+        <activity android:name="com.notecode.docs.DocsActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <activity android:name=".docs.EditorActivity" android:exported="false" />
+        <activity android:name="com.notecode.docs.EditorActivity" android:exported="false" />
     </application>
 </manifest>
