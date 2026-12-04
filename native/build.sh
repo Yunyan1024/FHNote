@@ -9,7 +9,7 @@ BT="$SDK/build-tools/34.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 OUT="build"
 APP="app"
-VERSION="0.9.2"
+VERSION="0.9.3"
 
 # 签名：复用仓库里的 NoteCode 固定密钥，保证能覆盖安装老的 Flutter 版
 KS="${ANDROID_KEYSTORE:-../app/android-keys/notecode-release.jks}"
@@ -32,8 +32,14 @@ fi
 
 rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
+echo "==> 同步项目文档到 assets"
+mkdir -p "$APP/assets/docs"
+cp ../PRD.md "$APP/assets/docs/PRD.md"
+cp ../DEVELOPMENT_PLAN.md "$APP/assets/docs/plan.md"
+cp ../FUSION.md "$APP/assets/docs/fusion.md"
+
 echo "==> 生成 R.java"
-aapt package -f -m -J "$OUT/gen" -M "$APP/AndroidManifest.xml" -S "$APP/res" -I "$ANDROID_JAR"
+aapt package -f -m -J "$OUT/gen" -M "$APP/AndroidManifest.xml" -S "$APP/res" -A "$APP/assets" -I "$ANDROID_JAR"
 
 echo "==> 编译 Java（classpath 只有 android.jar）"
 javac -Xlint:-options -source 8 -target 8 -encoding UTF-8 \
@@ -45,7 +51,7 @@ echo "==> 出 dex"
   $(find "$OUT/classes" -name '*.class')
 
 echo "==> 打资源包"
-aapt package -f -M "$APP/AndroidManifest.xml" -S "$APP/res" -I "$ANDROID_JAR" -F "$OUT/app-unsigned.apk"
+aapt package -f -M "$APP/AndroidManifest.xml" -S "$APP/res" -A "$APP/assets" -I "$ANDROID_JAR" -F "$OUT/app-unsigned.apk"
 (cd "$OUT" && zip -qj app-unsigned.apk dex/classes.dex)
 
 echo "==> 对齐 + 签名"

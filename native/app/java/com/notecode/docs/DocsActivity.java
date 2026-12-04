@@ -203,8 +203,21 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
                         com.notecode.cards.CardsActivity.class));
             }
         });
+        TextView settings = Ui.action(this, "设置");
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp2.leftMargin = Ui.dp(this, 8);
+        settings.setLayoutParams(lp2);
+        settings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(DocsActivity.this,
+                        com.notecode.settings.SettingsActivity.class));
+            }
+        });
         bar.addView(docs);
         bar.addView(cards);
+        bar.addView(settings);
         return bar;
     }
 

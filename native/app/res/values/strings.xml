@@ -32,4 +32,20 @@
     <string name="ne_card_created">已生成挖空卡（卡组：默认）</string>
     <string name="ne_deck_default">默认</string>
     <string name="ne_due_total">到期 %1$d · 共 %2$d</string>
+    <string name="ne_settings">设置</string>
+    <string name="ne_storage">存储</string>
+    <string name="ne_workspace_root">工作区位置</string>
+    <string name="ne_export_data">导出数据</string>
+    <string name="ne_export_schema">JSON（schema %1$d）</string>
+    <string name="ne_docs_section">文档</string>
+    <string name="ne_project_docs">项目文档</string>
+    <string name="ne_project_docs_sub">PRD / 开发计划 / 融合约定</string>
+    <string name="ne_about">关于</string>
+    <string name="ne_version">版本</string>
+    <string name="ne_version_value">v%1$s · 原生版</string>
+    <string name="ne_native_tag">原生版</string>
+    <string name="ne_switched">已切换到 %1$s</string>
+    <string name="ne_exported">已导出到 %1$s</string>
+    <string name="ne_export_failed">导出失败：%1$s</string>
+    <string name="ne_docs_tip">内容随 App 打包，构建时从仓库根复制。</string>
 </resources>
