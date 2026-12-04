@@ -133,21 +133,46 @@ class AppState extends ChangeNotifier {
   // ── 笔记 / 文件树 ──────────────────────────────
   Future<List<nc.WorkspaceEntry>> listTree() {
     if (!inMemory) return _ws!.listTree();
-    // 内存模式：由文件路径重建简单树（仅顶层，够测试/预览用）
-    final top = <String, nc.WorkspaceEntry>{};
-    for (final p in _files.keys) {
-      final seg = p.split('/');
-      final first = seg.first;
-      top.putIfAbsent(
-        first,
-        () => nc.WorkspaceEntry(
-          name: first,
-          type: _entryTypeForName(seg.last),
-          relativePath: first,
+    return Future.value(_memTree(''));
+  }
+
+  /// 内存模式：按路径重建文件夹树（v1.4：测试需要真实的目录层级）。
+  List<nc.WorkspaceEntry> _memTree(String dirRel) {
+    final prefix = dirRel.isEmpty ? '' : '$dirRel/';
+    final dirs = <String>{};
+    final files = <String>{};
+    for (final key in _files.keys) {
+      if (!key.startsWith(prefix)) continue;
+      final rest = key.substring(prefix.length);
+      final slash = rest.indexOf('/');
+      if (slash < 0) {
+        files.add(rest);
+      } else {
+        dirs.add(rest.substring(0, slash));
+      }
+    }
+    final entries = <nc.WorkspaceEntry>[];
+    for (final d in dirs) {
+      final rel = dirRel.isEmpty ? d : '$dirRel/$d';
+      entries.add(
+        nc.WorkspaceEntry(
+          name: d,
+          type: nc.EntryType.folder,
+          relativePath: rel,
+          children: _memTree(rel),
         ),
       );
     }
-    return Future.value(top.values.toList());
+    for (final f in files) {
+      entries.add(
+        nc.WorkspaceEntry(
+          name: f,
+          type: _entryTypeForName(f),
+          relativePath: dirRel.isEmpty ? f : '$dirRel/$f',
+        ),
+      );
+    }
+    return entries;
   }
 
   nc.EntryType _entryTypeForName(String name) {

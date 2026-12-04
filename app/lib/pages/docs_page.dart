@@ -13,6 +13,44 @@ import 'mindmap_page.dart';
 /// - 不再固定显示 Notes / Databases / Mindmaps / Attachments 四个目录；
 /// - 多维表格、思维导图以单行条目出现（图标区分）；
 /// - 新笔记 / 新文件夹直接建在根目录。
+/// 把工作区文件树整理成首页平铺条目：
+/// - `Attachments/` 不展示；
+/// - `Databases/`、`Mindmaps/` 目录本身不展示，里面的 `.md` 拆成单行条目；
+/// - 其它根目录条目原样保留。
+List<nc.WorkspaceEntry> homeEntriesFromTree(List<nc.WorkspaceEntry> tree) {
+  final root = <nc.WorkspaceEntry>[];
+  for (final e in tree) {
+    if (!e.isFolder) {
+      root.add(e);
+      continue;
+    }
+    if (e.name == nc.attachmentsDirName) continue;
+    if (e.name == 'Databases' || e.name == 'Mindmaps') {
+      final type = e.name == 'Databases'
+          ? nc.EntryType.database
+          : nc.EntryType.mindmap;
+      for (final child in e.children) {
+        if (child.name.endsWith('.md')) {
+          root.add(
+            nc.WorkspaceEntry(
+              name: child.name,
+              type: type,
+              relativePath: child.relativePath,
+            ),
+          );
+        }
+      }
+      continue;
+    }
+    root.add(e);
+  }
+  return root;
+}
+
+/// 表格 / 导图条目只支持打开和删除（重命名会丢配套数据）。
+bool supportsRenameAndCopy(nc.EntryType type) =>
+    type != nc.EntryType.database && type != nc.EntryType.mindmap;
+
 class DocsPage extends StatefulWidget {
   const DocsPage({super.key, required this.state});
 
@@ -38,35 +76,7 @@ class _DocsPageState extends State<DocsPage> {
     final tree = await widget.state.listTree();
     final order = await widget.state.readRootOrder();
 
-    final root = <nc.WorkspaceEntry>[];
-    for (final e in tree) {
-      if (!e.isFolder) {
-        root.add(e);
-        continue;
-      }
-      final name = e.name;
-      // 附件目录不在首页展示
-      if (name == nc.attachmentsDirName) continue;
-      // 表格 / 导图目录本身不展示，里面的 .md 拆成单行条目
-      if (name == 'Databases' || name == 'Mindmaps') {
-        final type = name == 'Databases'
-            ? nc.EntryType.database
-            : nc.EntryType.mindmap;
-        for (final child in e.children) {
-          if (child.name.endsWith('.md')) {
-            root.add(
-              nc.WorkspaceEntry(
-                name: child.name,
-                type: type,
-                relativePath: child.relativePath,
-              ),
-            );
-          }
-        }
-        continue;
-      }
-      root.add(e);
-    }
+    final root = homeEntriesFromTree(tree);
 
     if (!mounted) return;
     setState(() {
@@ -315,8 +325,7 @@ class _DocsPageState extends State<DocsPage> {
   // ── 行内 ⋮ 菜单 ────────────────────────────────
   Future<void> _showEntryMenu(nc.WorkspaceEntry e) async {
     final colors = _colors;
-    final isDoc = e.type == nc.EntryType.database ||
-        e.type == nc.EntryType.mindmap;
+    final isDoc = !supportsRenameAndCopy(e.type);
 
     final action = await showModalBottomSheet<String>(
       context: context,

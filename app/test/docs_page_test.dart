@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
 import 'package:notecode_app/pages/docs_page.dart';
 import 'package:notecode_app/pages/editor_page.dart';
+import 'package:notecode_core/notecode_core.dart' as nc;
 
 /// 文档页 v1.4：根目录平铺、空白首页、长按排序、⋮ 二级菜单。
 void main() {
@@ -189,65 +190,102 @@ void main() {
     });
   });
 
-  group('真实工作区（rootOverride）', () {
-    late Directory tmp;
+  group('目录扁平化', () {
+    test('Attachments 不展示，表格/导图目录拆成单行', () {
+      final tree = [
+        nc.WorkspaceEntry(
+            name: '笔记.md', type: nc.EntryType.note, relativePath: '笔记.md'),
+        nc.WorkspaceEntry(
+          name: 'Attachments',
+          type: nc.EntryType.folder,
+          relativePath: 'Attachments',
+          children: [
+            nc.WorkspaceEntry(
+                name: 'p.png',
+                type: nc.EntryType.file,
+                relativePath: 'Attachments/p.png'),
+          ],
+        ),
+        nc.WorkspaceEntry(
+          name: 'Databases',
+          type: nc.EntryType.folder,
+          relativePath: 'Databases',
+          children: [
+            nc.WorkspaceEntry(
+                name: '书单.md',
+                type: nc.EntryType.note,
+                relativePath: 'Databases/书单.md'),
+          ],
+        ),
+        nc.WorkspaceEntry(
+          name: 'Mindmaps',
+          type: nc.EntryType.folder,
+          relativePath: 'Mindmaps',
+          children: [
+            nc.WorkspaceEntry(
+                name: '思路.md',
+                type: nc.EntryType.note,
+                relativePath: 'Mindmaps/思路.md'),
+          ],
+        ),
+        nc.WorkspaceEntry(
+            name: '学习',
+            type: nc.EntryType.folder,
+            relativePath: '学习',
+            children: []),
+      ];
 
-    setUp(() async {
-      tmp = await Directory.systemTemp.createTemp('notecode_docs_');
+      final home = homeEntriesFromTree(tree);
+      expect(home.map((e) => e.relativePath).toList(), [
+        '笔记.md',
+        'Databases/书单.md',
+        'Mindmaps/思路.md',
+        '学习',
+      ]);
+      expect(home[1].type, nc.EntryType.database);
+      expect(home[2].type, nc.EntryType.mindmap);
     });
 
-    tearDown(() async {
-      if (await tmp.exists()) await tmp.delete(recursive: true);
+    test('表格/导图不支持重命名和复制', () {
+      expect(supportsRenameAndCopy(nc.EntryType.note), isTrue);
+      expect(supportsRenameAndCopy(nc.EntryType.folder), isTrue);
+      expect(supportsRenameAndCopy(nc.EntryType.database), isFalse);
+      expect(supportsRenameAndCopy(nc.EntryType.mindmap), isFalse);
     });
 
-    testWidgets('旧 Notes/ 里的笔记自动搬到根目录，目录消失', (tester) async {
-      // 真实文件 IO 必须在 runAsync 里做：testWidgets 的 FakeAsync 里等不到真实 IO。
-      final real = await tester.runAsync(() async {
-        await Directory('${tmp.path}/Notes').create(recursive: true);
-        await File('${tmp.path}/Notes/旧笔记.md').writeAsString('# 正文');
-        final s = AppState(rootOverride: tmp.path);
-        await s.init();
-        return s;
-      }) as AppState;
-      await tester.pumpWidget(MaterialApp(home: DocsPage(state: real)));
-      await tester.pumpAndSettle();
+    test('旧 Notes/ 里的笔记在 init 时搬到根目录', () async {
+      final tmp = await Directory.systemTemp.createTemp('notecode_docs_');
+      addTearDown(() async {
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      });
+      await Directory('${tmp.path}/Notes').create(recursive: true);
+      await File('${tmp.path}/Notes/旧笔记.md').writeAsString('# 正文');
 
-      expect(find.text('旧笔记.md'), findsOneWidget);
-      expect(find.text('Notes'), findsNothing);
+      final real = AppState(rootOverride: tmp.path);
+      await real.init();
+      final paths = (await real.listTree()).map((e) => e.relativePath);
+      expect(paths, contains('旧笔记.md'));
+      expect(await Directory('${tmp.path}/Notes').exists(), isFalse);
     });
 
-    testWidgets('表格/导图目录不显示为文件夹，内容单行显示', (tester) async {
-      final real = await tester.runAsync(() async {
-        await Directory('${tmp.path}/Databases').create(recursive: true);
-        await File('${tmp.path}/Databases/书单.md').writeAsString('# x');
-        await Directory('${tmp.path}/Mindmaps').create(recursive: true);
-        await File('${tmp.path}/Mindmaps/思路.md').writeAsString('# y');
-        await Directory('${tmp.path}/Attachments').create(recursive: true);
-        await File('${tmp.path}/Attachments/p.png').writeAsBytes([1]);
-        final s = AppState(rootOverride: tmp.path);
-        await s.init();
-        return s;
-      }) as AppState;
-      await tester.pumpWidget(MaterialApp(home: DocsPage(state: real)));
-      await tester.pumpAndSettle();
+    testWidgets('内存工作区：表格/导图单行显示，四个目录不出现', (tester) async {
+      await state.createNote('笔记.md', body: 'x');
+      await state.createNote('Databases/书单.md', body: '# x');
+      await state.createNote('Mindmaps/思路.md', body: '# y');
+      await state.createNote('Attachments/p.png', body: '');
+      await pumpPage(tester);
 
       expect(find.text('书单'), findsOneWidget);
       expect(find.text('思路'), findsOneWidget);
+      expect(find.text('笔记.md'), findsOneWidget);
       expect(find.text('Databases'), findsNothing);
       expect(find.text('Mindmaps'), findsNothing);
       expect(find.text('Attachments'), findsNothing);
     });
 
     testWidgets('表格条目的 ⋮ 菜单不提供重命名/复制', (tester) async {
-      final real = await tester.runAsync(() async {
-        await Directory('${tmp.path}/Databases').create(recursive: true);
-        await File('${tmp.path}/Databases/书单.md').writeAsString('# x');
-        final s = AppState(rootOverride: tmp.path);
-        await s.init();
-        return s;
-      }) as AppState;
-      await tester.pumpWidget(MaterialApp(home: DocsPage(state: real)));
-      await tester.pumpAndSettle();
+      await state.createNote('Databases/书单.md', body: '# x');
+      await pumpPage(tester);
 
       await tester.tap(find.byKey(const Key('entry-more-Databases/书单.md')));
       await tester.pumpAndSettle();
