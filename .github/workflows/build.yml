@@ -59,6 +59,7 @@ jobs:
           MAN=android/app/src/main/AndroidManifest.xml
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$MAN"
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>#' "$MAN"
+          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>#' "$MAN"
           sed -i 's#android:label="[^"]*"#android:label="NoteCode"#' "$MAN"
           cat "$MAN"
 
@@ -68,6 +69,13 @@ jobs:
 
       - name: 改个短名字
         run: cp app/build/app/outputs/flutter-apk/app-release.apk notecode.apk
+
+      - name: 取版本号
+        id: version
+        run: |
+          V=$(grep -m1 '^version:' app/pubspec.yaml | sed 's/version: *//' | cut -d+ -f1)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "版本：$V"
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
@@ -88,4 +96,16 @@ jobs:
             这个链接固定不变，以后每次打包都覆盖更新。
           files: notecode.apk
           prerelease: true
+          make_latest: false
+
+      - name: 发布版本 Release（App 内「检查更新」读这个）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.v }}
+          name: NoteCode v${{ steps.version.outputs.v }}
+          body: |
+            提交：${{ github.sha }}
+            时间：${{ github.event.head_commit.timestamp || '' }}
+            App 内「设置 → 检查更新」会用这个 Release 判断版本。
+          files: notecode.apk
           make_latest: true

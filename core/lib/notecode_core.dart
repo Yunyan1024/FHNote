@@ -16,5 +16,6 @@ export 'src/media/media_type.dart';
 export 'src/models/note.dart';
 export 'src/models/mindmap.dart';
 export 'src/storage/workspace.dart';
+export 'src/update/version.dart';
 export 'src/database/schema.dart';
 export 'src/sync/backup.dart';

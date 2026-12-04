@@ -8,6 +8,7 @@ import 'attachments_page.dart';
 import 'changelog_page.dart';
 import 'folder_picker_page.dart';
 import 'oss_settings_page.dart';
+import 'update_page.dart';
 
 /// 设置页。
 class SettingsPage extends StatefulWidget {
@@ -178,7 +179,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 colors: colors,
                 icon: Icons.info_outline,
                 title: '版本',
-                value: 'v0.4.0',
+                value: 'v0.5.0',
+              ),
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.system_update_outlined,
+                title: '检查更新',
+                value: '下载新版本',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => UpdatePage(state: state)),
+                ),
               ),
               _SettingsItem(
                 colors: colors,
