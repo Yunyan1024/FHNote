@@ -15,11 +15,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.notecode.data.FileNoteRepository;
+import com.notecode.data.WorkspacePaths;
 import com.notecode.data.NoteRepository;
 import com.notecode.ui.Ui;
 import com.notecode.util.Texts;
 
-import java.io.File;
 
 /** 编辑器（G02 保存 / G04 预览）：源码编辑 + 块级预览，停手 0.8 秒自动保存。 */
 public class EditorActivity extends Activity {
@@ -46,7 +46,7 @@ public class EditorActivity extends Activity {
         super.onCreate(savedInstanceState);
         String extra = getIntent().getStringExtra(EXTRA_PATH);
         if (extra != null) path = extra;
-        repo = new FileNoteRepository(new File(workspaceRoot()));
+        repo = new FileNoteRepository(WorkspacePaths.root(this));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -139,12 +139,6 @@ public class EditorActivity extends Activity {
             if (imm != null) imm.hideSoftInputFromWindow(editor.getWindowToken(), 0);
         } catch (Exception ignored) {
         }
-    }
-
-    private String workspaceRoot() {
-        String saved = getSharedPreferences("notecode", MODE_PRIVATE).getString("root", null);
-        if (saved != null && !saved.trim().isEmpty()) return saved.trim();
-        return DocsActivity.DEFAULT_ROOT;
     }
 
     private void save() {

@@ -1,4 +1,4 @@
-// covers: G01 G02 G03 G04 G05
+// covers: G01 G02 G03 G04 G05 G06
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.util.Paths;
@@ -92,6 +92,12 @@ public final class TestMain {
         existing.add("笔记 (2).md");
         check("重名继续加序号", "笔记 (3).md".equals(Paths.uniqueName(existing, "笔记.md")));
         check("不重名原样返回", "新笔记.md".equals(Paths.uniqueName(existing, "新笔记.md")));
+
+        // G06 面包屑：根目录只有一段，逐级拼接
+        check("面包屑根目录", Paths.breadcrumb("").size() == 1
+                && "NoteCode".equals(Paths.breadcrumb("").get(0)[0]));
+        check("面包屑两级", Paths.breadcrumb("语文/古诗").size() == 3);
+        check("面包屑路径拼接", "语文/古诗".equals(Paths.breadcrumb("语文/古诗").get(2)[1]));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

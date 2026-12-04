@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""代码卫生检查（AGENTS.md 第 9 条）：指标红了不许出包。
+
+硬指标：
+  单文件 ≤ 500 行、单方法 ≤ 80 行、util/ 不 import android、
+  Activity 里不出现 `new File(`、中文文案进 strings.xml、TODO/FIXME 只减不增。
+基线：guard/hygiene_baseline.json（只减不增）
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "guard" / "hygiene_baseline.json"
+UPDATE = "--update" in sys.argv
+FORCE = "--force" in sys.argv
+
+MAX_FILE = 500
+MAX_METHOD = 80
+
+problems = []
+stats = {"files": 0, "longFiles": [], "longMethods": [], "todo": 0,
+         "utilAndroid": [], "activityFileIo": [], "cjkLiterals": []}
+
+for path in sorted((ROOT / "app" / "java").rglob("*.java")):
+    text = path.read_text(encoding="utf-8")
+    rel = str(path.relative_to(ROOT))
+    lines = text.split("\n")
+    stats["files"] += 1
+
+    if len(lines) > MAX_FILE:
+        stats["longFiles"].append(f"{rel}:{len(lines)}")
+
+    # 方法长度：从 `返回类型 名字(` 起算大括号深度，超过 MAX_METHOD 记一笔
+    for m in re.finditer(r"\n    (?:public|private|protected|static|final|void|int|String|boolean)[^\n{;]*\([^;]*\)[^\n{;]*\{", text):
+        start = text[: m.start()].count("\n")
+        depth = 0
+        end = start
+        for i in range(start, len(lines)):
+            depth += lines[i].count("{") - lines[i].count("}")
+            if depth <= 0 and i > start:
+                end = i
+                break
+        if end - start > MAX_METHOD:
+            stats["longMethods"].append(f"{rel}:{start + 1}({end - start}行)")
+
+    stats["todo"] += len(re.findall(r"\b(TODO|FIXME)\b", text))
+
+    if "/util/" in rel and re.search(r"^import android\.", text, re.M):
+        stats["utilAndroid"].append(rel)
+
+    if re.search(r"Activity\.java$", rel) and "new File(" in text:
+        stats["activityFileIo"].append(rel)
+
+    for lit in re.findall(r'"([^"\n]*[\u4e00-\u9fff][^"\n]*)"', text):
+        if "$" in lit or "\\n" in lit:
+            continue
+        stats["cjkLiterals"].append(f"{rel}:{lit[:12]}")
+
+if stats["longFiles"]:
+    problems.append(f"[超长文件] {len(stats['longFiles'])} 个：" + "、".join(stats["longFiles"]))
+if stats["longMethods"]:
+    problems.append(f"[超长方法] {len(stats['longMethods'])} 个：" + "、".join(stats["longMethods"][:5]))
+if stats["utilAndroid"]:
+    problems.append(f"[util 依赖 android] " + "、".join(stats["utilAndroid"]))
+if stats["activityFileIo"]:
+    problems.append(f"[Activity 直接拼路径] " + "、".join(stats["activityFileIo"]))
+
+baseline = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None
+if baseline:
+    if stats["todo"] > baseline.get("todo", 0):
+        problems.append(f"[TODO 增加] {baseline.get('todo')} → {stats['todo']}")
+    if len(stats["cjkLiterals"]) > baseline.get("cjkLiterals", 0):
+        problems.append(
+            f"[硬编码中文增加] {baseline.get('cjkLiterals')} → {len(stats['cjkLiterals'])}")
+
+if UPDATE:
+    if problems and not FORCE:
+        print("拒绝写基线：先修好上面的问题")
+        sys.exit(1)
+    BASE.write_text(json.dumps({
+        "note": "自动生成，只减不增。刷新：python3 test/hygiene_check.py --update",
+        "maxFile": MAX_FILE, "maxMethod": MAX_METHOD,
+        "todo": stats["todo"], "cjkLiterals": len(stats["cjkLiterals"]),
+        "files": stats["files"],
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("已写入 hygiene 基线")
+
+print(f"代码卫生：{stats['files']} 个文件 · TODO {stats['todo']} · 硬编码中文 {len(stats['cjkLiterals'])}")
+if problems:
+    print(f"✗ {len(problems)} 个问题：")
+    for p in problems:
+        print("  " + p)
+    sys.exit(1)
+print("✓ 全部通过")

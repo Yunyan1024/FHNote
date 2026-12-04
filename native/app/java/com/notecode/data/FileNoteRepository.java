@@ -3,6 +3,7 @@ package com.notecode.data;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
+import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -19,9 +20,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 一目录一堆 Markdown 的实现（数据仍是纯 .md，可被 Typora 直接打开）。 */
+/** 一目录一堆 Markdown 的实现（数据仍是纯 .md，Typora 可直接打开）。 */
 public final class FileNoteRepository implements NoteRepository {
     private static final Charset UTF8 = Charset.forName("UTF-8");
+    private static final String ATTACHMENTS = "Attachments";
     private final File root;
 
     public FileNoteRepository(File root) {
@@ -32,6 +34,39 @@ public final class FileNoteRepository implements NoteRepository {
     @Override
     public String rootPath() {
         return root.getAbsolutePath();
+    }
+
+    private File dirFile(String dirRel) {
+        return dirRel == null || dirRel.isEmpty() ? root : new File(root, dirRel);
+    }
+
+    @Override
+    public List<Entry> entries(String dir) {
+        List<Entry> out = new ArrayList<Entry>();
+        File[] children = dirFile(dir).listFiles();
+        if (children == null) return out;
+        for (File f : children) {
+            String name = f.getName();
+            if (name.startsWith(".") || ATTACHMENTS.equals(name)) continue;
+            String rel = Paths.join(dir, name);
+            if (f.isDirectory()) {
+                out.add(Entry.folder(rel, name));
+            } else if (name.endsWith(".md")) {
+                out.add(Entry.note(rel, Texts.titleOf(name),
+                        Texts.firstLine(read(rel)), f.lastModified()));
+            }
+        }
+        Collections.sort(out, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                if (a.folder != b.folder) return a.folder ? -1 : 1;
+                if (!a.folder && a.modified != b.modified) {
+                    return a.modified > b.modified ? -1 : 1;
+                }
+                return a.title.compareToIgnoreCase(b.title);
+            }
+        });
+        return out;
     }
 
     @Override
@@ -53,14 +88,13 @@ public final class FileNoteRepository implements NoteRepository {
         if (children == null) return;
         for (File f : children) {
             String name = f.getName();
-            if (name.startsWith(".")) continue;                 // .notecode 等内部目录
-            if ("Attachments".equals(name)) continue;           // 附件不当作笔记
-            String rel = prefix.isEmpty() ? name : prefix + "/" + name;
+            if (name.startsWith(".") || ATTACHMENTS.equals(name)) continue;
+            String rel = Paths.join(prefix, name);
             if (f.isDirectory()) {
                 walk(f, rel, out);
             } else if (name.endsWith(".md")) {
-                String body = read(rel);
-                out.add(new NoteRef(rel, Texts.titleOf(rel), Texts.firstLine(body), f.lastModified()));
+                out.add(new NoteRef(rel, Texts.titleOf(name), Texts.firstLine(read(rel)),
+                        f.lastModified()));
             }
         }
     }
@@ -94,7 +128,6 @@ public final class FileNoteRepository implements NoteRepository {
             w = new OutputStreamWriter(new FileOutputStream(f), UTF8);
             w.write(body);
         } catch (IOException ignored) {
-            // 页面会读回校验，这里不抛
         } finally {
             closeQuietly(w);
         }
@@ -109,34 +142,54 @@ public final class FileNoteRepository implements NoteRepository {
         return new NoteRef(name, Texts.titleOf(name), "", System.currentTimeMillis());
     }
 
-    /** 目录里已占用的文件名（不含隐藏与附件目录）。 */
-    private Set<String> namesIn(String dirRel) {
-        Set<String> out = new HashSet<String>();
-        File dir = dirRel.isEmpty() ? root : new File(root, dirRel);
-        File[] children = dir.listFiles();
-        if (children == null) return out;
-        for (File f : children) {
-            if (f.getName().startsWith(".")) continue;
-            out.add(f.getName());
-        }
-        return out;
+    @Override
+    public String createFolder(String dir, String name) {
+        String base = name == null ? "" : name.trim();
+        if (base.isEmpty()) base = "新文件夹";
+        String unique = Paths.uniqueName(namesIn(dir), base);
+        String rel = Paths.join(dir, unique);
+        new File(root, rel).mkdirs();
+        return rel;
+    }
+
+    @Override
+    public String rename(String relativePath, String newName) {
+        String dir = Paths.parent(relativePath);
+        String oldName = Paths.name(relativePath);
+        boolean isNote = oldName.endsWith(".md");
+        String base = newName == null ? "" : newName.trim();
+        if (isNote && base.endsWith(".md")) base = base.substring(0, base.length() - 3);
+        if (base.isEmpty()) return relativePath;
+        String unique = Paths.uniqueName(namesIn(dir), isNote ? base + ".md" : base);
+        String target = Paths.join(dir, unique);
+        if (target.equals(relativePath)) return relativePath;
+        return moveOnDisk(relativePath, target);
+    }
+
+    @Override
+    public String copy(String relativePath) {
+        String dir = Paths.parent(relativePath);
+        String name = Paths.name(relativePath);
+        int dot = name.lastIndexOf('.');
+        String ext = dot > 0 ? name.substring(dot) : "";
+        String base = ext.isEmpty() ? name : name.substring(0, dot);
+        String unique = Paths.uniqueName(namesIn(dir), base + " (副本)" + ext);
+        String target = Paths.join(dir, unique);
+        copyRecursive(relativePath, target);
+        return target;
     }
 
     @Override
     public String move(String relativePath, String targetDir) {
         String name = Paths.uniqueName(namesIn(targetDir), Paths.name(relativePath));
-        String targetRel = Paths.join(targetDir, name);
-        if (targetRel.equals(relativePath)) return relativePath;
-        File src = new File(root, relativePath);
-        File dst = new File(root, targetRel);
-        File parent = dst.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        if (!src.renameTo(dst)) {
-            // 跨分区等情况：读出来再写一遍
-            write(targetRel, read(relativePath));
-            src.delete();
-        }
-        return targetRel;
+        String target = Paths.join(targetDir, name);
+        if (target.equals(relativePath)) return relativePath;
+        return moveOnDisk(relativePath, target);
+    }
+
+    @Override
+    public void delete(String relativePath) {
+        deleteRecursive(new File(root, relativePath));
     }
 
     @Override
@@ -148,25 +201,66 @@ public final class FileNoteRepository implements NoteRepository {
         return out;
     }
 
+    // ── 内部 ─────────────────────────────────────
+    private String moveOnDisk(String fromRel, String toRel) {
+        File src = new File(root, fromRel);
+        File dst = new File(root, toRel);
+        File parent = dst.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        if (src.renameTo(dst)) return toRel;
+        copyRecursive(fromRel, toRel);
+        deleteRecursive(src);
+        return toRel;
+    }
+
+    private void copyRecursive(String fromRel, String toRel) {
+        File src = new File(root, fromRel);
+        if (src.isDirectory()) {
+            new File(root, toRel).mkdirs();
+            File[] children = src.listFiles();
+            if (children == null) return;
+            for (File f : children) {
+                copyRecursive(Paths.join(fromRel, f.getName()), Paths.join(toRel, f.getName()));
+            }
+            return;
+        }
+        write(toRel, read(fromRel));
+    }
+
+    private void deleteRecursive(File f) {
+        if (f.isDirectory()) {
+            File[] children = f.listFiles();
+            if (children != null) {
+                for (File c : children) deleteRecursive(c);
+            }
+        }
+        f.delete();
+    }
+
     private void collectDirs(File dir, String prefix, List<String> out) {
         File[] children = dir.listFiles();
         if (children == null) return;
         for (File f : children) {
             String name = f.getName();
-            if (!f.isDirectory() || name.startsWith(".") || "Attachments".equals(name)) continue;
-            String rel = prefix.isEmpty() ? name : prefix + "/" + name;
+            if (!f.isDirectory() || name.startsWith(".") || ATTACHMENTS.equals(name)) continue;
+            String rel = Paths.join(prefix, name);
             out.add(rel);
             collectDirs(f, rel, out);
         }
     }
 
-    @Override
-    public void delete(String relativePath) {
-        File f = new File(root, relativePath);
-        if (f.exists()) f.delete();
+    private Set<String> namesIn(String dirRel) {
+        Set<String> out = new HashSet<String>();
+        File[] children = dirFile(dirRel).listFiles();
+        if (children == null) return out;
+        for (File f : children) {
+            if (f.getName().startsWith(".")) continue;
+            out.add(f.getName());
+        }
+        return out;
     }
 
-    private static void closeQuietly(java.io.Closeable c) {
+    private static void closeQuietly(Closeable c) {
         if (c == null) return;
         try {
             c.close();

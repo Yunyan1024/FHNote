@@ -26,6 +26,20 @@ public final class Paths {
         return dir + "/" + name;
     }
 
+    /** 面包屑：'' → []；'a/b' → [["NoteCode",""],["a","a"],["b","a/b"]]。 */
+    public static java.util.List<String[]> breadcrumb(String rel) {
+        java.util.List<String[]> out = new java.util.ArrayList<String[]>();
+        out.add(new String[]{"NoteCode", ""});
+        if (rel == null || rel.isEmpty()) return out;
+        String acc = "";
+        for (String part : rel.split("/")) {
+            if (part.isEmpty()) continue;
+            acc = acc.isEmpty() ? part : acc + "/" + part;
+            out.add(new String[]{part, acc});
+        }
+        return out;
+    }
+
     /**
      * 重名自动加序号：`笔记.md` → `笔记 (2).md`。
      * [existing] 是当前目录里已占用的名字集合。

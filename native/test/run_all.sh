@@ -12,6 +12,9 @@ javac -encoding UTF-8 -d "$OUT" $(find app/java/com/notecode/util -name '*.java'
 echo "==> 运行自测"
 java -cp "$OUT" TestMain
 
+echo "==> 代码卫生"
+python3 test/hygiene_check.py
+
 echo "==> 清单一致性"
 python3 test/check_manifest.py
 
