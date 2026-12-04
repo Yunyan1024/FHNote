@@ -1,0 +1,9 @@
+{
+  "name": "NoteCode",
+  "short_name": "NoteCode",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#8b5cf6",
+  "description": "NoteCode 本地优先笔记 · 网页版"
+}
