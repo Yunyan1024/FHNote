@@ -416,7 +416,7 @@ class _DocsPageState extends State<DocsPage> {
 
   // ── 首页顺序维护 ───────────────────────────────
   Future<void> _replaceInOrder(String oldRel, String newRel) async {
-    final order = await widget.state.readRootOrder();
+    final order = List<String>.of(await widget.state.readRootOrder());
     final idx = order.indexOf(oldRel);
     if (idx < 0) return;
     order[idx] = newRel;
@@ -424,13 +424,13 @@ class _DocsPageState extends State<DocsPage> {
   }
 
   Future<void> _appendToOrder(String rel) async {
-    final order = await widget.state.readRootOrder();
+    final order = List<String>.of(await widget.state.readRootOrder());
     if (!order.contains(rel)) order.add(rel);
     await widget.state.writeRootOrder(order);
   }
 
   Future<void> _removeFromOrder(String rel) async {
-    final order = await widget.state.readRootOrder();
+    final order = List<String>.of(await widget.state.readRootOrder());
     if (!order.contains(rel)) return;
     order.removeWhere((e) => e == rel);
     await widget.state.writeRootOrder(order);

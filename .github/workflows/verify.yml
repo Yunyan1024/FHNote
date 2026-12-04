@@ -13,6 +13,7 @@ jobs:
   verify:
     name: 分析与测试
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: 检出代码
@@ -47,4 +48,5 @@ jobs:
 
       - name: app widget 测试
         working-directory: app
-        run: flutter test
+        # 单个测试最多 90 秒：卡住的测试快速失败，不让整轮 CI 挂 10 分钟。
+        run: flutter test --timeout 90s

@@ -21,6 +21,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SettingsPage(state: state)));
     await tester.pumpAndSettle();
 
+    // 「关于」在页面下方，先滚到可见再断言
+    await tester.dragUntilVisible(
+      find.text('v0.6.2 (4)'),
+      find.byType(ListView),
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('v0.6.2 (4)'), findsOneWidget);
     expect(find.text('v0.5.0'), findsNothing);
   });

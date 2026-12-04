@@ -288,10 +288,8 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('add-template-occlusion')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('add-occ-pick')));
-    await tester.pumpAndSettle();
+    await pickTemplate(tester, 'occlusion');
+    await tapVisible(tester, const Key('add-occ-pick'));
 
     expect(find.byKey(const Key('add-pick-gallery')), findsOneWidget);
     await tester.tap(find.byKey(const Key('add-pick-gallery')));

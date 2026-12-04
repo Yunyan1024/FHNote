@@ -201,11 +201,14 @@ void main() {
     });
 
     testWidgets('旧 Notes/ 里的笔记自动搬到根目录，目录消失', (tester) async {
-      await Directory('${tmp.path}/Notes').create(recursive: true);
-      await File('${tmp.path}/Notes/旧笔记.md').writeAsString('# 正文');
-
-      final real = AppState(rootOverride: tmp.path);
-      await real.init();
+      // 真实文件 IO 必须在 runAsync 里做：testWidgets 的 FakeAsync 里等不到真实 IO。
+      final real = await tester.runAsync(() async {
+        await Directory('${tmp.path}/Notes').create(recursive: true);
+        await File('${tmp.path}/Notes/旧笔记.md').writeAsString('# 正文');
+        final s = AppState(rootOverride: tmp.path);
+        await s.init();
+        return s;
+      }) as AppState;
       await tester.pumpWidget(MaterialApp(home: DocsPage(state: real)));
       await tester.pumpAndSettle();
 
@@ -214,15 +217,17 @@ void main() {
     });
 
     testWidgets('表格/导图目录不显示为文件夹，内容单行显示', (tester) async {
-      await Directory('${tmp.path}/Databases').create(recursive: true);
-      await File('${tmp.path}/Databases/书单.md').writeAsString('# x');
-      await Directory('${tmp.path}/Mindmaps').create(recursive: true);
-      await File('${tmp.path}/Mindmaps/思路.md').writeAsString('# y');
-      await Directory('${tmp.path}/Attachments').create(recursive: true);
-      await File('${tmp.path}/Attachments/p.png').writeAsBytes([1]);
-
-      final real = AppState(rootOverride: tmp.path);
-      await real.init();
+      final real = await tester.runAsync(() async {
+        await Directory('${tmp.path}/Databases').create(recursive: true);
+        await File('${tmp.path}/Databases/书单.md').writeAsString('# x');
+        await Directory('${tmp.path}/Mindmaps').create(recursive: true);
+        await File('${tmp.path}/Mindmaps/思路.md').writeAsString('# y');
+        await Directory('${tmp.path}/Attachments').create(recursive: true);
+        await File('${tmp.path}/Attachments/p.png').writeAsBytes([1]);
+        final s = AppState(rootOverride: tmp.path);
+        await s.init();
+        return s;
+      }) as AppState;
       await tester.pumpWidget(MaterialApp(home: DocsPage(state: real)));
       await tester.pumpAndSettle();
 
@@ -234,11 +239,13 @@ void main() {
     });
 
     testWidgets('表格条目的 ⋮ 菜单不提供重命名/复制', (tester) async {
-      await Directory('${tmp.path}/Databases').create(recursive: true);
-      await File('${tmp.path}/Databases/书单.md').writeAsString('# x');
-
-      final real = AppState(rootOverride: tmp.path);
-      await real.init();
+      final real = await tester.runAsync(() async {
+        await Directory('${tmp.path}/Databases').create(recursive: true);
+        await File('${tmp.path}/Databases/书单.md').writeAsString('# x');
+        final s = AppState(rootOverride: tmp.path);
+        await s.init();
+        return s;
+      }) as AppState;
       await tester.pumpWidget(MaterialApp(home: DocsPage(state: real)));
       await tester.pumpAndSettle();
 
