@@ -878,3 +878,18 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 | 6 | 修 v0.7.0 遗漏：`Databases/<名字>/` 文件夹也拆成首页一行（F-106），补 2 条断言 | F-106 |
 
 风险：全库读正文在超大工作区可能卡一下 —— 目前先「只读一次 + 内存过滤」，真慢了再加索引文件。
+
+## 14. v0.7.2 开发计划：写得安心（F-107 ~ F-108）
+
+> 依据 `PRD.md` v1.11 §21。分支：`feature/fusion-prep`。
+
+| 步 | 任务 | 产出 |
+|---|---|---|
+| 1 | 编辑器加 `_savedText` / `_dirty` / `_saving` / `_saveFailed` 与 600ms 防抖 | F-107 基础 |
+| 2 | 兜底：返回（`_saveAndClose`）、切后台（`WidgetsBindingObserver`）、销毁（`dispose` 里 flush） | F-107 |
+| 3 | 顶栏状态条（未保存 / 保存中… / 已保存 / 保存失败，失败可点重试） | F-108 |
+| 4 | 测试：自动落盘、返回兜底、状态流转、失败重试（4 条）；改写被替换的「不点保存就不落盘」 | 验收 |
+| 5 | 台账 + 护栏基线 + 文档同步 | 交付 |
+
+风险：自动保存会在测试里留下 Timer —— 统一在 `dispose` 里 cancel，否则 widget 测试会报
+「A Timer is still pending」。

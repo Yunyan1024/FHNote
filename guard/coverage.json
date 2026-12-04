@@ -596,6 +596,19 @@
         "app/test/docs_page_test.dart"
       ],
       "note": "真机布局 Databases/<名字>/_schema.md 在首页占一行并能打开；纯函数用例守 folder 展开，widget 用例守点了进表格页"
+    },
+    "F-107": {
+      "files": [
+        "app/test/editor_autosave_test.dart",
+        "app/test/editor_inline_edit_test.dart"
+      ],
+      "note": "停手 600ms 自动落盘、没到 600ms 就返回也会先写；预览就地编辑改完也落盘（替换原「不点保存就不落盘」）"
+    },
+    "F-108": {
+      "files": [
+        "app/test/editor_autosave_test.dart"
+      ],
+      "note": "顶栏状态流转「已保存 → 未保存 → 已保存」；写盘失败显示「保存失败」，点状态条重试成功"
     }
   }
 }

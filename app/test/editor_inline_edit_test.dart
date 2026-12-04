@@ -49,17 +49,22 @@ void main() {
     expect(body, contains('第二段'));
   });
 
-  testWidgets('改完不点保存就不落盘（预览编辑只是改正文）', (tester) async {
+  // v0.7.2 把「不点保存就不落盘」换成了自动保存（用户已确认）：
+  // 预览里改完停手 600ms 就会写盘，这条断言跟着改成新行为。
+  testWidgets('[F-107] 预览编辑改完停手后会自动落盘（替换「不点保存就不落盘」）', (
+    tester,
+  ) async {
     await state.createNote('b.md', body: '原文');
     await openPreview(tester, 'b.md');
 
     await tester.tap(find.byKey(const Key('md-paragraph-0')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('preview-edit-field')), '没保存的改动');
+    await tester.enterText(find.byKey(const Key('preview-edit-field')), '自动保存的改动');
     await tester.tap(find.byKey(const Key('preview-edit-done')));
+    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
 
-    expect((await state.readNote('b.md')).body, '原文');
+    expect((await state.readNote('b.md')).body, '自动保存的改动');
   });
 
   testWidgets('切回编辑模式时提交未完成的就地编辑', (tester) async {
