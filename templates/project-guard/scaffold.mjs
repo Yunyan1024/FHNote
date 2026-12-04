@@ -5,7 +5,8 @@
 //   node scaffold.mjs /path/to/新项目
 //   node scaffold.mjs /path/to/新项目 --force   # 覆盖已存在的同名文件（谨慎）
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, statSync, chmodSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -35,6 +36,7 @@ const files = [
   ['guard/allow-untested.json', 'guard/allow-untested.json'],
   ['tool/guard/feature_guard.mjs', 'tool/guard/feature_guard.mjs'],
   ['.github/workflows/verify-guard.yml', '.github/workflows/verify-guard.yml'],
+  ['.githooks/pre-commit', '.githooks/pre-commit'],
 ];
 
 let wrote = 0;
@@ -48,6 +50,7 @@ for (const [from, to] of files) {
   }
   mkdirSync(path.dirname(dest), { recursive: true });
   copyFileSync(path.join(HERE, from), dest);
+  if (to.endsWith('.sh') || to.includes('.githooks/')) chmodSync(dest, 0o755);
   wrote++;
 }
 
@@ -65,7 +68,19 @@ if (!existsSync(agentFile)) {
   skipped.push('AGENTS.md（规则已存在）');
 }
 
+// 顺手装上提交钩子（只在目标是 git 仓库时）
+let hookDone = '';
+if (existsSync(path.join(target, '.git'))) {
+  try {
+    execSync('git config core.hooksPath .githooks', { cwd: target, stdio: 'ignore' });
+    hookDone = '已安装提交钩子：core.hooksPath = .githooks';
+  } catch (e) {
+    hookDone = '提交钩子没装上，请手动执行：git config core.hooksPath .githooks';
+  }
+}
+
 console.log(`已写入 ${wrote} 个文件 → ${target}`);
+if (hookDone) console.log(hookDone);
 if (skipped.length) console.log(`跳过已存在：${skipped.join('、')}`);
 console.log(`
 下一步（顺序不能反）：

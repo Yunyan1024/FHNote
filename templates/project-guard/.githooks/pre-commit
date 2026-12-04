@@ -1,0 +1,25 @@
+#!/bin/sh
+# 提交前跑功能护栏：功能被删 / 测试被删 / 新功能没带测试，本机就拦下，不用等 CI。
+#
+# 装一次（每个 clone 都要）：
+#   git config core.hooksPath .githooks
+# 确认装好：
+#   git config --get core.hooksPath     # 应输出 .githooks
+# 临时跳过（不推荐，会写进历史）：
+#   git commit --no-verify
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "⚠ 本机没有 node，跳过功能护栏（CI 仍会检查）"
+  exit 0
+fi
+
+echo "→ 功能护栏检查（tool/guard/feature_guard.mjs）…"
+if ! node tool/guard/feature_guard.mjs; then
+  echo ""
+  echo "✗ 功能护栏没过，提交已拦下。"
+  echo "  · 如果是你主动删了测试/功能：先跟用户报备，别用 --no-verify 硬提交"
+  echo "  · 如果是新增了测试：node tool/guard/feature_guard.mjs --update 刷基线后再提交"
+  exit 1
+fi

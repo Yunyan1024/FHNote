@@ -192,6 +192,9 @@ for (const f of active) {
     fail(`[台账缺登记] ${f.id} ${f.name} —— guard/coverage.json 里没有这个编号，新增功能必须补测试并登记`);
     continue;
   }
+  if (!String(entry.note || '').trim()) {
+    fail(`[台账不完整] ${f.id} ${f.name} —— guard/coverage.json 里 note 为空，必须写一句「这些测试守的是什么」`);
+  }
   const list = Array.isArray(entry.files) ? entry.files : [];
   const missingFile = list.filter((p) => !counts[p]);
   for (const p of missingFile) {
@@ -255,9 +258,16 @@ if (baseline) {
     if (!(file in counts)) shrink.push(`测试文件被删除：${file}`);
     else if (counts[file] < n) shrink.push(`${file} 的用例数从 ${n} 降到 ${counts[file]}`);
   }
+  let added = 0;
   for (const p of files) {
-    if (!(p in (baseline.testFiles || {}))) notes.push(`新增测试文件：${p}`);
+    if (!(p in (baseline.testFiles || {}))) {
+      notes.push(`新增测试文件：${p}`);
+      added += counts[p];
+    } else if (counts[p] > baseline.testFiles[p]) {
+      added += counts[p] - baseline.testFiles[p];
+    }
   }
+  if (added > 0) notes.push(`基线落后 ${added} 条用例：记得 node tool/guard/feature_guard.mjs --update`);
 } else if (!UPDATE) {
   notes.push('还没有 guard/baseline.json，先跑一次 --update 生成基线');
 }
@@ -295,6 +305,9 @@ lines.push(`功能护栏 · ${PROJECT}`);
 lines.push(
   `在用功能 ${active.length} 个（有测试 ${covered.length}，CI 守卫 ${ciGuarded.length}，无守护 ${untested.length}）· 测试文件 ${files.length} 个 · 用例 ${totalCases} 条 · 已替换 ${replaced.length} · 暂缓 ${deferred.length}`
 );
+const debts = Object.keys(allow).filter((k) => k !== '_说明');
+if (debts.length) notes.push(`欠债 ${debts.length} 个功能在 allow-untested.json 里（没测试但有书面理由）：${debts.join('、')}`);
+
 if (notes.length) {
   lines.push('');
   for (const n of notes) lines.push(`· ${n}`);

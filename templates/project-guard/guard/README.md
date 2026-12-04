@@ -57,6 +57,18 @@ node tool/guard/feature_guard.mjs --update
 
 本机没装 Node 也没关系——CI 会跑。想本地跑，`apt-get install -y nodejs` 即可。
 
+## 本机提交钩子（断网也拦得住）
+
+CI 在 GitHub 上，断网时看不到结果。所以仓库里带了 `.githooks/pre-commit`：`git commit` 前就跑一次护栏。
+
+```bash
+# 每个 clone 装一次
+git config core.hooksPath .githooks
+```
+
+装好后删测试、删功能、新功能漏登记，**提交那一步就失败**，不用等 CI。
+真需要临时跳过：`git commit --no-verify`（会用红字写进历史，慎用）。
+
 ## 加新功能的标准动作（顺序不能反）
 
 1. `FEATURES.md` 末尾加新编号 `F-84`，状态 ✅。
