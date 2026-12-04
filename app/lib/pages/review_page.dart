@@ -106,7 +106,7 @@ class _ReviewPageState extends State<ReviewPage> {
   /// 字号缩放（0.5–2.5）。
   double _scale = 1.0;
 
-  /// 牌组面包屑开关。
+  /// 卡组面包屑开关。
   bool _showBreadcrumb = false;
 
   /// 「显示下次复习时长」开关。
@@ -459,7 +459,7 @@ class _ReviewPageState extends State<ReviewPage> {
             ),
           ),
       const PopupMenuDivider(),
-      _menuItem('card:moveDeck', '移动牌组', Icons.drive_file_move_outline, colors),
+      _menuItem('card:moveDeck', '移动卡组', Icons.drive_file_move_outline, colors),
       _menuItem('card:editContent', '编辑卡片内容', Icons.edit_note, colors),
       _menuItem('card:editTags', '编辑标签', Icons.sell_outlined, colors),
       _menuItem('card:bury', '搁置卡片', Icons.snooze_outlined, colors),
@@ -473,7 +473,7 @@ class _ReviewPageState extends State<ReviewPage> {
         value: 'toggle:breadcrumb',
         child: Row(
           children: [
-            Text('牌组面包屑'),
+            Text('卡组面包屑'),
             const Spacer(),
             if (_showBreadcrumb)
               Icon(Icons.check, size: 16, color: colors.accent),

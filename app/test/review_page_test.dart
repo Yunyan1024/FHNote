@@ -187,7 +187,7 @@ void main() {
     expect(prefs['reviewShowNextInterval'], isTrue);
   });
 
-  testWidgets('牌组面包屑开关：卡组路径用 › 连接', (tester) async {
+  testWidgets('卡组面包屑开关：卡组路径用 › 连接', (tester) async {
     addCard(deck: '英语/语法');
     await pumpReview(tester, deck: '英语/语法');
 
@@ -225,7 +225,7 @@ void main() {
     expect(find.byKey(const Key('review-done')), findsOneWidget);
   });
 
-  testWidgets('三点菜单：移动牌组', (tester) async {
+  testWidgets('三点菜单：移动卡组', (tester) async {
     final c = addCard();
     await state.createDeck('二组');
     await pumpReview(tester);
