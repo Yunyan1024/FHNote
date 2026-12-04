@@ -24,7 +24,7 @@ v0.5.0（P8–P15）新增：图片/视频插入与排版（长按工具栏、�
 
 ## 3. 硬约束（每次都要记得）
 
-- **APK 签名**：`app/android-keys/notecode-release.jks`（alias `notecode`，口令 `notecode2026`）由 CI 注入到现场生成的 Android 工程里。**这个文件和口令必须一直留着**，换掉就再也覆盖安装不上了；`build.yml` 里有「校验 APK 签名」步骤，证书 SHA-256 应固定为 `CF:E4:99:10:21:2E:44:CA:96:51:DD:B0:0E:DE:34:54:7A:BF:87:23:96:3C:9A:92:71:28:D1:5C:79:E6:31:D1`。
+- **APK 签名**：`app/android-keys/notecode-release.jks`（alias `notecode`，口令 `notecode2026`）由 CI 注入到现场生成的 Android 工程里。**这个文件和口令必须一直留着**，换掉就再也覆盖安装不上了；`build.yml` 的「校验 APK 签名」步骤调用 `.github/scripts/verify_signing.py` 把证书 SHA-256 **断言**为 `CF:E4:99:10:21:2E:44:CA:96:51:DD:B0:0E:DE:34:54:7A:BF:87:23:96:3C:9A:92:71:28:D1:5C:79:E6:31:D1`，对不上直接让构建失败（以前只打印指纹，注入失效也能“成功”）。历史上 v0.5.0–v0.6.0 用的是随机 debug 签名，所以从 v0.6.1 起老用户需要**先卸载一次**，之后才能一直覆盖安装。
 
 - **本机无法编译 Flutter**：aarch64 proot，官方无 arm64 Linux Flutter。UI 只能写代码 → push → GitHub Actions 验证（3–6 分钟；新增原生插件后第一次打包会更久）。
 - 核心逻辑可本机验证：`cd core && /opt/dart-arm64/dart-sdk/bin/dart test`（296 项，约 1 秒）。

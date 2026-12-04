@@ -71,15 +71,12 @@ jobs:
         working-directory: app
         run: flutter build apk --release
 
-      - name: 校验 APK 签名（每次必须一致）
+      - name: 校验 APK 签名（和固定密钥不一致就失败）
+        # 只打印指纹不算校验：签名注入一旦失效，构建照样成功，用户却装不上旧版。
+        # 这里对固定密钥的指纹做断言，对不上直接红掉。
         run: |
-          APK=app/build/app/outputs/flutter-apk/app-release.apk
-          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
-          if [ -n "$BT" ] && [ -x "$BT/apksigner" ]; then
-            "$BT/apksigner" verify --print-certs "$APK" | head -8
-          else
-            keytool -printcert -jarfile "$APK" | head -8
-          fi
+          python3 .github/scripts/verify_signing.py \
+            app/build/app/outputs/flutter-apk/app-release.apk
 
       - name: 改个短名字
         run: cp app/build/app/outputs/flutter-apk/app-release.apk notecode.apk
