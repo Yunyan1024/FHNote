@@ -203,7 +203,10 @@
       "core/test/update/version_test.dart"
     ],
     "F-84": [],
-    "F-85": []
+    "F-85": [],
+    "F-87": [
+      "core/test/storage/workspace_memory_test.dart"
+    ]
   },
   "ciFiles": {
     "F-81": [
@@ -229,6 +232,13 @@
       "templates/project-guard/FEATURES.md",
       "templates/project-guard/AGENTS.append.md",
       "templates/project-guard/.github/workflows/verify-guard.yml"
+    ],
+    "F-87": [
+      ".github/workflows/web.yml",
+      "app/lib/platform/local_fs.dart",
+      "app/lib/platform/local_store.dart",
+      "app/lib/app_state.dart",
+      "core/lib/notecode_core.dart"
     ]
   },
   "testFiles": {
@@ -280,13 +290,14 @@
     "core/test/smoke_test.dart": 2,
     "core/test/storage/workspace_attachment_test.dart": 14,
     "core/test/storage/workspace_flat_test.dart": 18,
+    "core/test/storage/workspace_memory_test.dart": 11,
     "core/test/storage/workspace_test.dart": 13,
     "core/test/sync/backup_test.dart": 16,
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 53,
-    "testFiles": 51,
-    "cases": 529
+    "features": 54,
+    "testFiles": 52,
+    "cases": 540
   }
 }

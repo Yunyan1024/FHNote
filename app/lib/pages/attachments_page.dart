@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
@@ -6,6 +5,7 @@ import 'package:notecode_core/notecode_core.dart' as nc;
 import '../app_state.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../platform/local_fs.dart';
 
 /// 附件管理（PRD 5.19）：看占用、查引用、压缩图片、清理无引用。
 class AttachmentsPage extends StatefulWidget {
@@ -278,8 +278,8 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                   width: 44,
                   height: 44,
                   child: isImage
-                      ? Image.file(
-                          File(widget.state.absPathFor(stat.rel)),
+                      ? localImage(
+                          widget.state.absPathFor(stat.rel),
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stack) => Container(
                             color: colors.bg,

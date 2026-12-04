@@ -1,11 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:notecode_core/notecode_core.dart' as nc;
-import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
+
+import 'platform/file_opener.dart';
+import 'platform/local_fs.dart';
+import 'platform/platform_paths.dart';
 
 /// 版本更新服务（PRD 5.20）。
 ///
@@ -75,9 +76,9 @@ class HttpUpdateService implements UpdateService {
     final url = release.apkUrl;
     if (url == null || url.isEmpty) return null;
     try {
-      final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/notecode-${release.version}.apk';
-      final file = File(path);
+      final dir = await tempDirPath();
+      if (dir == null) return null; // 网页版不下载安装包
+      final path = '$dir/notecode-${release.version}.apk';
 
       final request = http.Request('GET', Uri.parse(url));
       final response = await _client.send(request);
@@ -85,7 +86,7 @@ class HttpUpdateService implements UpdateService {
 
       final total = response.contentLength ?? 0;
       var received = 0;
-      final sink = file.openWrite();
+      final sink = openByteSink(path);
       try {
         await for (final chunk in response.stream) {
           sink.add(chunk);
@@ -93,7 +94,6 @@ class HttpUpdateService implements UpdateService {
           if (total > 0) onProgress?.call(received / total);
         }
       } finally {
-        await sink.flush();
         await sink.close();
       }
       onProgress?.call(1);
@@ -106,8 +106,7 @@ class HttpUpdateService implements UpdateService {
   @override
   Future<bool> installApk(String path) async {
     try {
-      final result = await OpenFilex.open(path);
-      return result.type == ResultType.done;
+      return await openLocalFile(path);
     } catch (_) {
       return false;
     }

@@ -186,18 +186,29 @@ class Workspace {
         dirs.contains(rel);
   }
 
+  /// 重命名；与 IO 版对齐：笔记保留原扩展名，重名自动加序号，空名报错。
   Future<String> renameEntry(String relativePath, String newName) async {
     final rel = _rel(relativePath);
+    final isDir = dirs.contains(rel);
     final parent = p.dirname(rel) == '.' ? '' : p.dirname(rel);
-    var target = parent.isEmpty ? newName : '$parent/$newName';
-    var i = 1;
-    while (await exists(target)) {
-      final ext = p.extension(newName);
-      final base = p.basenameWithoutExtension(newName);
-      target = parent.isEmpty ? '$base (${i++})$ext' : '$parent/$base (${i++})$ext';
+    final ext = isDir ? '' : p.extension(rel);
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) throw ArgumentError('名称不能为空');
+    final raw = p.basename(trimmed);
+    final base = isDir ? raw : p.basenameWithoutExtension(raw);
+    if (base.isEmpty || base == '.') throw ArgumentError('名称不能为空');
+
+    var candidate = '$base$ext';
+    var i = 2;
+    while (true) {
+      final target = parent.isEmpty ? candidate : '$parent/$candidate';
+      if (target == rel) return rel;
+      if (!await exists(target)) {
+        await _move(rel, target);
+        return target;
+      }
+      candidate = '$base (${i++})$ext';
     }
-    await _move(rel, target);
-    return target;
   }
 
   Future<String> copyEntry(String relativePath) async {

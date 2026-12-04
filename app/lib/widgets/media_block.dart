@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../video_engine.dart';
 import 'live_image.dart';
+import '../platform/local_fs.dart';
 
 /// 媒体块（预览 / 复习卡里显示图片或视频封面）。
 ///
@@ -224,8 +224,8 @@ class _MediaBlockState extends State<MediaBlock> {
   }
 
   Widget _image(NoteColors colors) {
-    return Image.file(
-      File(widget.absPath),
+    return localImage(
+      widget.absPath,
       key: Key('media-image-${widget.url}'),
       fit: BoxFit.fitWidth,
       width: double.infinity,

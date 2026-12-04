@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+
+import 'platform/video_source.dart';
 
 /// 播放进度快照（与播放器实现解耦，方便测试）。
 class VideoProgress {
@@ -73,7 +73,12 @@ class FileVideoEngine extends VideoEngine {
 
   @override
   Future<void> initialize() async {
-    final controller = VideoPlayerController.file(File(path));
+    final controller = fileVideoController(path);
+    if (controller == null) {
+      _value = const VideoProgress(error: '网页版不支持播放本地视频');
+      notifyListeners();
+      return;
+    }
     _controller = controller;
     controller.addListener(_sync);
     try {

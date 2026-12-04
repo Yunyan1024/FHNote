@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:notecode_core/notecode_core.dart' as nc;
 import '../app_state.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../platform/local_fs.dart';
 
 /// 图片遮挡模板：在图片上拖框，每个框生成一张遮挡卡。
 class OcclusionPage extends StatefulWidget {
@@ -57,8 +57,9 @@ class _OcclusionPageState extends State<OcclusionPage> {
 
   Future<void> _loadAspect() async {
     try {
-      final bytes = await File(widget.state.absPathFor(widget.imageUrl))
-          .readAsBytes();
+      final bytes = await readBytes(
+        widget.state.absPathFor(widget.imageUrl),
+      );
       final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
       final w = frame.image.width;
@@ -219,8 +220,8 @@ class _OcclusionPageState extends State<OcclusionPage> {
                             ),
                           )
                         else
-                          Image.file(
-                            File(widget.state.absPathFor(widget.imageUrl)),
+                          localImage(
+                            widget.state.absPathFor(widget.imageUrl),
                             key: const Key('occlusion-image'),
                             fit: BoxFit.fill,
                             errorBuilder: (context, error, stack) => Container(

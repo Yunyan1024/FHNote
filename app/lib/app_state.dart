@@ -1,9 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
-import 'package:path_provider/path_provider.dart';
+
+import 'platform/local_fs.dart';
+import 'platform/local_store.dart' as store;
+import 'platform/media_copy.dart';
+import 'platform/platform_paths.dart';
 
 /// 全局应用状态：持有工作区、卡片索引、主题偏好。
 ///
@@ -19,6 +22,51 @@ class AppState extends ChangeNotifier {
 
   /// 测试用：内存模式（不落盘）。
   final bool inMemory;
+
+  /// 是否走内存分支：测试模式或网页版（浏览器没有文件系统，F-87）。
+  bool get _mem => inMemory || kIsWeb;
+
+  // ── 浏览器本地持久化（网页版刷新不丢数据，F-87）─────
+  static const String _storePrefix = 'notecode:v1:';
+
+  bool get _persist => store.hasPersistentStore;
+
+  void _persistFile(String rel, String content) {
+    if (!_persist) return;
+    store.storeValue('${_storePrefix}f:$rel', content);
+  }
+
+  void _persistMeta(String name, String encoded) {
+    if (!_persist) return;
+    store.storeValue('${_storePrefix}m:$name', encoded);
+  }
+
+  /// 文件树整体同步（重命名 / 复制 / 删除之后调用）。
+  void _syncFilesToStore() {
+    if (!_persist) return;
+    final want = {
+      for (final e in _files.entries) '${_storePrefix}f:${e.key}': e.value,
+    };
+    for (final key in store.loadAll(_storePrefix).keys) {
+      if (key.startsWith('${_storePrefix}f:') && !want.containsKey(key)) {
+        store.removeValue(key);
+      }
+    }
+    want.forEach(store.storeValue);
+  }
+
+  /// 页面刷新后把上次的数据读回内存。
+  void _restoreFromStore() {
+    if (!_persist) return;
+    for (final e in store.loadAll(_storePrefix).entries) {
+      final key = e.key.substring(_storePrefix.length);
+      if (key.startsWith('f:')) {
+        _files[key.substring(2)] = e.value;
+      } else if (key.startsWith('m:')) {
+        _meta[key.substring(2)] = e.value;
+      }
+    }
+  }
 
   nc.Workspace? _ws;
   nc.CardIndex cardIndex = nc.CardIndex();
@@ -38,22 +86,22 @@ class AppState extends ChangeNotifier {
 
   nc.Workspace get ws => _ws!;
 
-  String get _rootPath => inMemory ? '/mem' : _ws!.rootPath;
+  String get _rootPath => _mem ? '/mem' : _ws!.rootPath;
 
   /// 初始化：定位可写目录并建好工作区骨架。
   Future<void> init() async {
-    if (inMemory) {
+    if (_mem) {
       _ws = nc.Workspace('/mem');
+      _restoreFromStore();
     } else if (rootOverride != null) {
       // 测试用：直接用指定目录，绕开 path_provider。
       _ws = nc.Workspace(rootOverride!);
       await _ws!.ensureDirs();
       await _ws!.migrateNotesToRoot();
     } else {
-      final Directory? ext = await getExternalStorageDirectory();
-      final base = ext ?? await getApplicationDocumentsDirectory();
+      final base = await externalStoragePath() ?? await appSupportPath();
       final saved = await loadCustomRoot();
-      final root = saved ?? '${base.path}/NoteCode';
+      final root = saved ?? '${base ?? '.'}/NoteCode';
       _ws = nc.Workspace(root);
       await _ws!.ensureDirs();
       // v1.4：旧工作区的 Notes/ 内容迁到根目录（已迁移过则为空操作）
@@ -74,24 +122,21 @@ class AppState extends ChangeNotifier {
 
   // ── 虚拟文件系统原语 ─────────────────────────
   Future<String?> _readFile(String rel) async {
-    if (inMemory) return _files[rel];
-    final f = File('$_rootPath/$rel');
-    if (!await f.exists()) return null;
-    return await f.readAsString();
+    if (_mem) return _files[rel];
+    return readText('$_rootPath/$rel');
   }
 
   Future<void> _writeFile(String rel, String content) async {
-    if (inMemory) {
+    if (_mem) {
       _files[rel] = content;
+      _persistFile(rel, content);
       return;
     }
-    final f = File('$_rootPath/$rel');
-    await f.parent.create(recursive: true);
-    await f.writeAsString(content);
+    await writeText('$_rootPath/$rel', content);
   }
 
   Future<List<String>> _listFiles(String relDir) async {
-    if (inMemory) {
+    if (_mem) {
       final prefix = relDir.isEmpty ? '' : '$relDir/';
       return _files.keys
           .where((p) => p.startsWith(prefix))
@@ -99,22 +144,16 @@ class AppState extends ChangeNotifier {
           .where((s) => !s.contains('/'))
           .toList();
     }
-    final dir = Directory('$_rootPath/$relDir');
-    if (!await dir.exists()) return [];
-    final out = <String>[];
-    await for (final e in dir.list()) {
-      if (e is File) out.add(e.path.split('/').last);
-    }
-    return out;
+    return listFileNames('$_rootPath/$relDir');
   }
 
   Future<void> _mkdir(String relDir) async {
-    if (inMemory) return; // 目录隐式存在
-    await Directory('$_rootPath/$relDir').create(recursive: true);
+    if (_mem) return; // 目录隐式存在
+    await createDir('$_rootPath/$relDir');
   }
 
   Future<Map<String, dynamic>> _readMeta(String name) async {
-    if (inMemory) {
+    if (_mem) {
       final t = _meta[name];
       if (t == null || t.trim().isEmpty) return const {};
       return jsonDecode(t) as Map<String, dynamic>;
@@ -123,8 +162,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _writeMeta(String name, Map<String, dynamic> data) async {
-    if (inMemory) {
-      _meta[name] = jsonEncode(data);
+    if (_mem) {
+      final encoded = jsonEncode(data);
+      _meta[name] = encoded;
+      _persistMeta(name, encoded);
       return;
     }
     await _ws!.writeMetaJson(name, data);
@@ -132,7 +173,7 @@ class AppState extends ChangeNotifier {
 
   // ── 笔记 / 文件树 ──────────────────────────────
   Future<List<nc.WorkspaceEntry>> listTree() {
-    if (!inMemory) return _ws!.listTree();
+    if (!_mem) return _ws!.listTree();
     return Future.value(_memTree(''));
   }
 
@@ -195,9 +236,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteEntry(String rel) async {
-    if (inMemory) {
+    if (_mem) {
       _files.remove(rel);
       _files.removeWhere((k, _) => k.startsWith('$rel/'));
+      _syncFilesToStore();
       return;
     }
     await _ws!.delete(rel);
@@ -208,7 +250,7 @@ class AppState extends ChangeNotifier {
   // ── 首页顺序 / 重命名 / 复制（v1.4） ─────────────
   /// 读取首页条目顺序；损坏或无记录时返回空。
   Future<List<String>> readRootOrder() async {
-    if (inMemory) {
+    if (_mem) {
       final t = _meta['order.json'];
       if (t == null || t.trim().isEmpty) return const [];
       try {
@@ -236,7 +278,7 @@ class AppState extends ChangeNotifier {
 
   /// 重命名条目；重名自动加序号，返回新路径。
   Future<String> renameEntry(String rel, String newName) async {
-    if (!inMemory) return _ws!.renameEntry(rel, newName);
+    if (!_mem) return _ws!.renameEntry(rel, newName);
 
     final trimmed = newName.trim();
     if (trimmed.isEmpty) throw ArgumentError('名称不能为空');
@@ -266,12 +308,13 @@ class AppState extends ChangeNotifier {
         _files['$newRel/${key.substring(rel.length + 1)}'] = content;
       }
     }
+    _syncFilesToStore();
     return newRel;
   }
 
   /// 复制条目（文件夹递归），复制件叫「名字 (副本)」，返回新路径。
   Future<String> copyEntry(String rel) async {
-    if (!inMemory) return _ws!.copyEntry(rel);
+    if (!_mem) return _ws!.copyEntry(rel);
 
     final isFile = _files.containsKey(rel);
     final slash = rel.lastIndexOf('/');
@@ -297,38 +340,34 @@ class AppState extends ChangeNotifier {
         _files['$newRel/${key.substring(rel.length + 1)}'] = _files[key]!;
       }
     }
+    _syncFilesToStore();
     return newRel;
   }
 
   // ── 存储位置 ──────────────────────────────────
   /// 读取已保存的自定义存储根（固定存到 App 私有目录，避免根目录变更后丢失）。
   Future<String?> loadCustomRoot() async {
-    if (inMemory) return _customRoot;
-    final dir =
-        await getExternalStorageDirectory() ??
-        await getApplicationDocumentsDirectory();
-    final f = File('${dir.path}/.notecode_root');
-    if (!await f.exists()) return null;
-    final t = (await f.readAsString()).trim();
-    return t.isEmpty ? null : t;
+    if (_mem) return _customRoot;
+    final dir = await externalStoragePath() ?? await appSupportPath();
+    if (dir == null) return null;
+    final t = (await readText('$dir/.notecode_root'))?.trim();
+    return (t == null || t.isEmpty) ? null : t;
   }
 
   /// 保存自定义存储根到 App 私有目录。
   Future<void> saveCustomRoot(String root) async {
-    if (inMemory) {
+    if (_mem) {
       _customRoot = root;
       return;
     }
-    final dir =
-        await getExternalStorageDirectory() ??
-        await getApplicationDocumentsDirectory();
-    final f = File('${dir.path}/.notecode_root');
-    await f.writeAsString(root);
+    final dir = await externalStoragePath() ?? await appSupportPath();
+    if (dir == null) return;
+    await writeText('$dir/.notecode_root', root);
   }
 
   /// 把工作区切换到新的根目录（建好骨架并探测可写性；不可写抛异常）。
   Future<void> relocateWorkspace(String newRoot) async {
-    if (inMemory) {
+    if (_mem) {
       _ws = nc.Workspace(newRoot);
       _customRoot = newRoot;
       cardIndex = await readCardIndex();
@@ -336,14 +375,11 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    await Directory(newRoot).create(recursive: true);
+    await createDir(newRoot);
     _ws = nc.Workspace(newRoot);
     await _ws!.ensureDirs();
     // 可写性探针：写不进说明没开「所有文件访问」权限
-    final probe = File('$newRoot/.notecode/.probe');
-    await probe.parent.create(recursive: true);
-    await probe.writeAsString('ok');
-    await probe.delete();
+    await probeWritable('$newRoot/.notecode/.probe');
     _ws = nc.Workspace(newRoot);
     cardIndex = await readCardIndex();
     cardService = nc.CardService(index: cardIndex);
@@ -353,32 +389,23 @@ class AppState extends ChangeNotifier {
 
   /// 列出目录下的子目录绝对路径（供文件夹选择器浏览）。
   Future<List<String>> listDirectories(String path) async {
-    if (inMemory) return const [];
-    final dir = Directory(path);
-    if (!await dir.exists()) return const [];
-    final out = <String>[];
-    await for (final e in dir.list()) {
-      if (e is Directory) {
-        final name = e.path.split('/').last;
-        if (name.startsWith('.')) continue; // 隐藏目录不展示
-        out.add(e.path);
-      }
-    }
-    out.sort();
-    return out;
+    if (_mem) return const [];
+    return listDirPaths(path);
   }
 
   // ── 闪卡 ──────────────────────────────────────
   Future<void> persistCards() async {
-    if (inMemory) {
-      _meta['cards.json'] = cardIndex.encode();
+    if (_mem) {
+      final encoded = cardIndex.encode();
+      _meta['cards.json'] = encoded;
+      _persistMeta('cards.json', encoded);
       return;
     }
     await _ws!.writeCardIndex(cardIndex);
   }
 
   Future<nc.CardIndex> readCardIndex() async {
-    if (inMemory) {
+    if (_mem) {
       final t = _meta['cards.json'];
       if (t == null || t.trim().isEmpty) return nc.CardIndex();
       return nc.CardIndex.decode(t);
@@ -533,7 +560,7 @@ class AppState extends ChangeNotifier {
 
   /// 读取导图侧车 JSON（节点坐标/颜色/形状）。不存在返回 null。
   Future<Map<String, dynamic>?> readMindmapSidecar(String name) async {
-    if (inMemory) {
+    if (_mem) {
       final t = _meta['mindmaps/$name.json'];
       if (t == null || t.trim().isEmpty) return null;
       return jsonDecode(t) as Map<String, dynamic>;
@@ -552,13 +579,13 @@ class AppState extends ChangeNotifier {
   /// 失败返回 null（例如没有读写权限）。
   Future<String?> attachMedia(String srcPath, {String? name}) async {
     final fileName = name ?? srcPath.split('/').last;
-    if (inMemory) {
+    if (_mem) {
       final rel = 'Attachments/$fileName';
       _memoryAttachments.add(rel);
       return rel;
     }
     try {
-      return await _ws!.copyAttachment(File(srcPath), name: name);
+      return await copyIntoWorkspace(_ws!, srcPath, name: name);
     } catch (_) {
       return null;
     }
@@ -566,7 +593,7 @@ class AppState extends ChangeNotifier {
 
   /// 直接写入附件（字节），返回相对路径。失败返回 null。
   Future<String?> writeAttachment(List<int> bytes, String name) async {
-    if (inMemory) {
+    if (_mem) {
       final rel = 'Attachments/$name';
       _memoryAttachments.add(rel);
       _memoryAttachmentSizes[rel] = bytes.length;
@@ -581,13 +608,13 @@ class AppState extends ChangeNotifier {
 
   /// 附件相对路径 → 绝对路径（供 Image.file / 视频播放器打开）。
   String absPathFor(String rel) {
-    if (inMemory) return rel;
+    if (_mem) return rel;
     return _ws!.attachmentAbsPath(rel);
   }
 
   /// 列出全部附件（相对路径）。
   Future<List<String>> listAttachments() async {
-    if (inMemory) {
+    if (_mem) {
       // 内存模式没有真实磁盘：附件单独记在 _memoryAttachments 里
       // （_files 是文档虚拟文件系统，不含附件）。
       return _memoryAttachments.toList()..sort();
@@ -597,7 +624,7 @@ class AppState extends ChangeNotifier {
 
   /// 删除附件；返回是否真的删掉。
   Future<bool> deleteAttachment(String rel) async {
-    if (inMemory) {
+    if (_mem) {
       _memoryAttachmentSizes.remove(rel);
       return _memoryAttachments.remove(rel);
     }
@@ -606,7 +633,7 @@ class AppState extends ChangeNotifier {
 
   /// 附件统计：大小 + 被哪些笔记引用（PRD 5.19）。
   Future<List<nc.AttachmentStat>> scanAttachments() async {
-    if (inMemory) {
+    if (_mem) {
       return nc.scanAttachments(
         attachments: _memoryAttachments,
         noteBodies: Map<String, String>.from(_files),
@@ -618,14 +645,14 @@ class AppState extends ChangeNotifier {
 
   /// 压缩图片附件（重新编码）；返回是否真的变小。
   Future<bool> compressAttachment(String rel) async {
-    if (inMemory) return false; // 内存模式没有真实图片可压缩
+    if (_mem) return false; // 内存模式没有真实图片可压缩
     return _ws!.compressAttachment(rel);
   }
 
   // ── 媒体排版索引（media.json 侧车）──────────────
   /// 读侧车索引（宽度比例 / Live 配对）。
   Future<nc.MediaIndex> readMediaIndex() async {
-    if (inMemory) {
+    if (_mem) {
       final t = _meta['media.json'];
       if (t == null || t.trim().isEmpty) return nc.MediaIndex();
       return nc.MediaIndex.decode(t);
@@ -635,8 +662,10 @@ class AppState extends ChangeNotifier {
 
   /// 写侧车索引。
   Future<void> writeMediaIndex(nc.MediaIndex index) async {
-    if (inMemory) {
-      _meta['media.json'] = index.encode();
+    if (_mem) {
+      final encoded = index.encode();
+      _meta['media.json'] = encoded;
+      _persistMeta('media.json', encoded);
       return;
     }
     await _ws!.writeMediaIndex(index);
@@ -644,7 +673,7 @@ class AppState extends ChangeNotifier {
 
   /// 读视频书签索引（bookmarks.json 侧车）。
   Future<nc.BookmarkIndex> readBookmarkIndex() async {
-    if (inMemory) {
+    if (_mem) {
       final t = _meta['bookmarks.json'];
       if (t == null || t.trim().isEmpty) return nc.BookmarkIndex();
       return nc.BookmarkIndex.decode(t);
@@ -654,8 +683,10 @@ class AppState extends ChangeNotifier {
 
   /// 写视频书签索引。
   Future<void> writeBookmarkIndex(nc.BookmarkIndex index) async {
-    if (inMemory) {
-      _meta['bookmarks.json'] = index.encode();
+    if (_mem) {
+      final encoded = index.encode();
+      _meta['bookmarks.json'] = encoded;
+      _persistMeta('bookmarks.json', encoded);
       return;
     }
     await _ws!.writeBookmarkIndex(index);
@@ -664,7 +695,7 @@ class AppState extends ChangeNotifier {
   /// 列出工作区里所有笔记相对路径（排除导图与表格 schema）。
   Future<List<String>> listNotePaths() async {
     List<String> all;
-    if (inMemory) {
+    if (_mem) {
       all = _files.keys.where((k) => k.endsWith('.md')).toList();
     } else {
       final out = <String>[];

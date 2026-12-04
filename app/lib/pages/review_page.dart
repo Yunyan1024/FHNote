@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -9,6 +8,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets/media_block.dart';
 import '../widgets/media_toolbar.dart';
+import '../platform/local_fs.dart';
 
 /// 复习工具（PRD 5.18）。
 enum ReviewTool { pen, laser, eraser, clear }
@@ -811,8 +811,8 @@ class _ReviewPageState extends State<ReviewPage>
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.file(
-                      File(widget.state.absPathFor(url)),
+                    localImage(
+                      widget.state.absPathFor(url),
                       fit: BoxFit.fill,
                       errorBuilder: (context, error, stack) => Container(
                         color: colors.elev,
@@ -877,7 +877,7 @@ class _ReviewPageState extends State<ReviewPage>
       _imageAspect = injected;
       return;
     }
-    final stream = FileImage(File(widget.state.absPathFor(url)))
+    final stream = localImageProvider(widget.state.absPathFor(url))
         .resolve(ImageConfiguration.empty);
     late ImageStreamListener listener;
     listener = ImageStreamListener((info, _) {

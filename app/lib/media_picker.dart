@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:image_picker/image_picker.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
+
+import 'platform/local_fs.dart';
 
 /// 从相册选中的一个媒体文件。
 class PickedMedia {
@@ -69,7 +69,7 @@ class GalleryMediaPicker implements MediaPicker {
     final base = imagePath.substring(0, dot);
     for (final ext in const ['.mp4', '.MP4', '.mov', '.MOV']) {
       final candidate = '$base$ext';
-      if (!File(candidate).existsSync()) continue;
+      if (!fileExistsSync(candidate)) continue;
       final relPair = nc.isLivePair(
         imagePath.split('/').last,
         candidate.split('/').last,

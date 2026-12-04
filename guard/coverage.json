@@ -473,6 +473,46 @@
         }
       ],
       "note": "模板被删/关键文件缺失会让新项目装不出护栏，所以也在台账里"
+    },
+    "F-87": {
+      "files": [
+        "core/test/storage/workspace_memory_test.dart"
+      ],
+      "note": "11 条用例守住浏览器那套存储：笔记读写、文件树、重命名保留 .md、复制/删除、元数据与卡片索引往返、附件去重、迁移空操作。app 侧的平台垫片与入口隐藏在 CI 侧校验",
+      "ciChecks": [
+        {
+          "file": ".github/workflows/web.yml",
+          "mustContain": [
+            "flutter build web",
+            "deploy-pages"
+          ]
+        },
+        {
+          "file": "app/lib/platform/local_fs.dart",
+          "mustContain": [
+            "dart.library.js_interop"
+          ]
+        },
+        {
+          "file": "app/lib/platform/local_store.dart",
+          "mustContain": [
+            "dart.library.js_interop"
+          ]
+        },
+        {
+          "file": "app/lib/app_state.dart",
+          "mustContain": [
+            "kIsWeb",
+            "_restoreFromStore"
+          ]
+        },
+        {
+          "file": "core/lib/notecode_core.dart",
+          "mustContain": [
+            "workspace_memory.dart"
+          ]
+        }
+      ]
     }
   }
 }

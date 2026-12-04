@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
@@ -11,6 +10,8 @@ import '../video_engine.dart';
 import '../widgets/editor_preview.dart';
 import '../widgets/media_toolbar.dart';
 import 'video_player_page.dart';
+import '../platform/local_fs.dart';
+import '../platform/caps.dart';
 
 /// 笔记编辑页 —— 真实读写 Markdown + 底部悬浮工具栏 + 高亮制卡 + 预览。
 ///
@@ -216,7 +217,7 @@ class _EditorPageState extends State<EditorPage> {
     if (!video) {
       final pair = nc.findLivePairVideo(
         picked.path,
-        exists: (path) => File(path).existsSync(),
+        exists: fileExistsSync,
       );
       if (pair != null) {
         final videoRel = await widget.state.attachMedia(pair);
@@ -468,8 +469,11 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   List<_ToolbarAction> _allActions() => [
-    _ToolbarAction('image', Icons.image_outlined, '插入图片', _pickImage),
-    _ToolbarAction('video', Icons.movie_outlined, '插入视频', _pickVideo),
+    // 网页版没有相册与本地视频（F-87）
+    if (supportsLocalMedia) ...[
+      _ToolbarAction('image', Icons.image_outlined, '插入图片', _pickImage),
+      _ToolbarAction('video', Icons.movie_outlined, '插入视频', _pickVideo),
+    ],
     _ToolbarAction(
       'h2',
       Icons.title,

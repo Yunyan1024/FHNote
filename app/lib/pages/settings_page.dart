@@ -10,6 +10,7 @@ import 'changelog_page.dart';
 import 'folder_picker_page.dart';
 import 'oss_settings_page.dart';
 import 'update_page.dart';
+import '../platform/caps.dart';
 
 /// 设置页。
 class SettingsPage extends StatefulWidget {
@@ -125,43 +126,48 @@ class _SettingsPageState extends State<SettingsPage> {
           _SettingsCard(
             colors: colors,
             children: [
-              _SettingsItem(
-                colors: colors,
-                icon: Icons.folder_open_outlined,
-                title: '存储位置',
-                value: state.ws.rootPath,
-                onTap: _pickStorage,
-              ),
-              _SettingsItem(
-                colors: colors,
-                icon: Icons.attachment_outlined,
-                title: '附件管理',
-                value: '占用 / 引用 / 压缩',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AttachmentsPage(state: state),
+              // 网页版数据存浏览器本地，没有可切换的存储文件夹（F-87）
+              if (supportsCustomRoot)
+                _SettingsItem(
+                  colors: colors,
+                  icon: Icons.folder_open_outlined,
+                  title: '存储位置',
+                  value: state.ws.rootPath,
+                  onTap: _pickStorage,
+                ),
+              if (supportsLocalMedia)
+                _SettingsItem(
+                  colors: colors,
+                  icon: Icons.attachment_outlined,
+                  title: '附件管理',
+                  value: '占用 / 引用 / 压缩',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AttachmentsPage(state: state),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
-          _SectionTitle('云存储', colors: colors),
-          _SettingsCard(
-            colors: colors,
-            children: [
-              _SettingsItem(
-                colors: colors,
-                icon: Icons.cloud_outlined,
-                title: '阿里云 OSS',
-                value: '备份与恢复',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => OssSettingsPage(state: state),
+          if (supportsCloudBackup) ...[
+            _SectionTitle('云存储', colors: colors),
+            _SettingsCard(
+              colors: colors,
+              children: [
+                _SettingsItem(
+                  colors: colors,
+                  icon: Icons.cloud_outlined,
+                  title: '阿里云 OSS',
+                  value: '备份与恢复',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => OssSettingsPage(state: state),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           _SectionTitle('复习', colors: colors),
           _SettingsCard(
             colors: colors,
@@ -199,15 +205,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: '版本',
                 value: _version.isEmpty ? '读取中…' : _version,
               ),
-              _SettingsItem(
-                colors: colors,
-                icon: Icons.system_update_outlined,
-                title: '检查更新',
-                value: '下载新版本',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => UpdatePage(state: state)),
+              // 网页版靠刷新更新，没有 APK 可装（F-87）
+              if (supportsUpdate)
+                _SettingsItem(
+                  colors: colors,
+                  icon: Icons.system_update_outlined,
+                  title: '检查更新',
+                  value: '下载新版本',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => UpdatePage(state: state),
+                    ),
+                  ),
                 ),
-              ),
               _SettingsItem(
                 colors: colors,
                 icon: Icons.campaign_outlined,
