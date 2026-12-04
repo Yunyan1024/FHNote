@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NoteCode · 闪卡页右下角 + 二级菜单 设计样品</title>
+<style>
+  :root{--bg:#1e1e1e;--card:#262626;--line:#3c3c3c;--text:#dcdcdc;--text2:#a6a6a6;--text3:#7a7a7a;--accent:#8b5cf6;--accent2:#a78bfa;--good:#4caf7d;--warn:#e0a82e;--bad:#e06c6c}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:#111;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC",sans-serif;color:var(--text);display:flex;justify-content:center;overflow:hidden}
+
+  .phone{width:100%;max-width:400px;height:100vh;background:var(--bg);position:relative;overflow:hidden}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg)}
+  .screen.on{display:flex}
+
+  /* 顶部栏 */
+  .bar{display:flex;align-items:center;gap:2px;padding:9px 10px;border-bottom:1px solid var(--line);flex:none;position:relative;z-index:20}
+  .bar .t{flex:1;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .ico{height:34px;min-width:34px;display:grid;place-items:center;border-radius:6px;color:var(--text2);font-size:17px;cursor:pointer;padding:0 5px}
+  .bar .ico:active{background:#2f2f2f}
+  .bar .ico.txt{font-size:12px;color:var(--text3)}
+  .bar .ico.txt.on{color:var(--accent2)}
+
+  .body{flex:1;overflow:auto;padding:12px 16px 96px;position:relative}
+  .hint{font-size:11.5px;color:var(--text3);line-height:1.7;background:rgba(139,92,246,.08);border:1px dashed rgba(139,92,246,.6);border-radius:8px;padding:9px 11px;margin-bottom:14px}
+  .hint b{color:var(--accent2)}
+  .hint .k{color:var(--text)}
+
+  /* 说明页 */
+  .nav{display:flex;flex-direction:column;gap:10px}
+  .nav .g{font-size:11.5px;color:var(--text3);margin:10px 2px 0;letter-spacing:.5px}
+  .nav-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+  .nav-item:active{background:#2f2f2f}
+  .nav-item .ic{font-size:21px;width:28px;text-align:center}
+  .nav-item .nm{font-size:14px;font-weight:600}
+  .nav-item .ds{font-size:11.5px;color:var(--text3);margin-top:2px;line-height:1.5}
+  .nav-item .go{color:var(--text3);font-size:17px;margin-left:auto}
+  .qa{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+  .qa .q{font-size:13px;font-weight:600;margin-bottom:6px}
+  .qa .a{font-size:12px;color:var(--text2);line-height:1.7}
+  .qa .a b{color:var(--accent2)}
+
+  /* 卡组列表 */
+  .sec-t{font-size:11.5px;color:var(--text3);margin:0 2px 8px}
+  .deck{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:15px;margin-bottom:10px;cursor:pointer}
+  .deck:active{background:#2f2f2f}
+  .deck .di{font-size:17px;color:var(--accent)}
+  .deck .dn{flex:1;font-size:15px;font-weight:600}
+  .deck .dst{font-size:12px;color:var(--text3);white-space:nowrap}
+  .deck .ar{color:var(--text3);font-size:15px}
+  .empty{text-align:center;color:var(--text2);font-size:13px;line-height:1.9;padding:26px 10px}
+  .empty code{color:var(--accent2);background:rgba(139,92,246,.14);border-radius:3px;padding:0 3px}
+
+  /* 右下角 + */
+  .fab{position:absolute;right:16px;bottom:72px;width:56px;height:56px;border-radius:16px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.5),0 2px 6px rgba(139,92,246,.4);cursor:pointer;z-index:30;transition:transform .12s}
+  .fab:active{transform:scale(.94);filter:brightness(1.1)}
+
+  /* 底部 Tab */
+  .tabbar{flex:none;display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;color:var(--text3);cursor:pointer;font-size:10.5px;font-weight:500}
+  .tab .ti{font-size:19px;line-height:1}
+  .tab.on{color:var(--accent)}
+
+  /* 蒙层 + 弹层 */
+  .mask{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .18s;z-index:60}
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;border-top:1px solid var(--line);z-index:61;transform:translateY(105%);transition:transform .24s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;max-height:84%;box-shadow:0 -10px 30px rgba(0,0,0,.55)}
+  .sheet.on{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:2px;background:#4a4a4a;margin:8px auto 4px;flex:none;cursor:grab;touch-action:none}
+
+  /* 菜单弹层 */
+  .menu{padding:0 0 8px}
+  .menu .grab{margin:10px auto 6px}
+  .mrow{display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer}
+  .mrow:active{background:#2f2f2f}
+  .mrow+.mrow{border-top:1px solid var(--line)}
+  .mrow .mi{font-size:21px;width:28px;text-align:center}
+  .mrow .mn{font-size:14.5px;font-weight:600}
+  .mrow .md{font-size:11.5px;color:var(--text3);margin-top:3px}
+  .mrow .mv{color:var(--text3);font-size:18px;margin-left:auto}
+
+  /* 添加卡片弹层 */
+  .add .ahead{display:flex;align-items:center;gap:10px;padding:2px 18px 10px;flex:none}
+  .add .ahead .at{flex:1;font-size:15px;font-weight:600}
+  .add .ahead .as{font-size:11.5px;color:var(--text3);margin-top:3px}
+  .add .ahead .as b{color:var(--accent2)}
+  .add .ahead .done{font-size:13px;color:var(--accent2);padding:6px 10px;border-radius:6px;cursor:pointer}
+  .add .ahead .done:active{background:#2f2f2f}
+  .abody{flex:1;overflow:auto;padding:2px 18px 8px}
+  .fg{margin-bottom:16px}
+  .fl{font-size:11.5px;color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .fl .fh{color:#6b6b6b;font-size:11px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:13px;padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:#1b1b1b;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;line-height:1.2}
+  .chip:active{filter:brightness(1.15)}
+  .chip.on{background:rgba(139,92,246,.2);border-color:var(--accent);color:#fff}
+  .chip.ghost{border-style:dashed;color:var(--accent2)}
+  .chip .x{color:var(--text3);font-size:13px;margin-left:1px}
+  textarea.ta,input.inp{width:100%;background:#1b1b1b;border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:13.5px;padding:10px 11px;font-family:inherit;line-height:1.6}
+  textarea.ta{min-height:74px;resize:none}
+  textarea.ta:focus,input.inp:focus{outline:none;border-color:var(--accent)}
+  input.inp{height:40px}
+  input.inp+input.inp{margin-top:8px}
+  .occ-pick{display:flex;align-items:center;gap:12px;border:1px dashed var(--line);border-radius:8px;padding:14px;background:#1b1b1b;cursor:pointer}
+  .occ-pick:active{background:#222}
+  .occ-pick .oi{font-size:22px}
+  .occ-pick .ot{font-size:13.5px}
+  .occ-pick .od{font-size:11px;color:var(--text3);margin-top:3px}
+  .tagrow{display:flex;gap:8px;margin-top:8px}
+  .tagrow .mini{flex:none;padding:0 14px;border-radius:6px;border:1px solid var(--accent);background:rgba(139,92,246,.18);color:var(--accent2);font-size:13px;cursor:pointer}
+  .afoot{flex:none;padding:10px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+  .primary{width:100%;height:46px;border:none;border-radius:9px;background:var(--accent);color:#fff;font-size:14.5px;font-weight:600;cursor:pointer}
+  .primary:active{filter:brightness(1.12)}
+
+  /* 新建卡组对话框 */
+  .dialog{position:absolute;left:28px;right:28px;top:50%;transform:translateY(-60%) scale(.96);opacity:0;pointer-events:none;background:#2a2a2a;border:1px solid var(--line);border-radius:14px;padding:18px;z-index:70;transition:.16s;box-shadow:0 18px 44px rgba(0,0,0,.7)}
+  .dialog.on{opacity:1;pointer-events:auto;transform:translateY(-50%) scale(1)}
+  .dialog .dt{font-size:15.5px;font-weight:600;margin-bottom:14px}
+  .dialog .de{font-size:11.5px;color:var(--bad);margin-top:7px;min-height:15px}
+  .dialog .db{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+  .dialog .db button{height:36px;padding:0 16px;border-radius:7px;font-size:13.5px;cursor:pointer;border:none}
+  .dialog .db .ghost{background:transparent;color:var(--text2)}
+  .dialog .db .ok{background:var(--accent);color:#fff}
+  .dialog .db .ok.danger{background:var(--bad)}
+
+  /* toast */
+  .toast{position:absolute;left:16px;right:16px;bottom:76px;background:#3a3a3a;color:#fff;font-size:12.5px;padding:12px 14px;border-radius:8px;text-align:center;opacity:0;transform:translateY(8px);transition:.2s;z-index:80;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  .toast.on{opacity:1;transform:translateY(0)}
+
+  /* 批注 */
+  .note{position:absolute;z-index:41;display:none;font-size:10.5px;line-height:1.4;color:#1a1a1a;background:var(--warn);border-radius:6px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none;max-width:190px}
+  #cards.notes .note{display:block}
+
+  /* 改前：页面顶部常驻表单 */
+  .acc{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);margin-bottom:10px}
+  .acc .ah{display:flex;align-items:center;gap:8px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .acc .ah .an{font-size:13.5px;font-weight:600;flex:1}
+  .acc .ah .av{font-size:11.5px;color:var(--text3)}
+  .acc .ah .aa{color:var(--text3);font-size:12px}
+  .acc .ab{padding:10px 13px}
+  .acc .ab .littlerow{font-size:13px;color:var(--text2);padding:7px 2px;display:flex;align-items:center}
+  .acc .ab .littlerow .ck{margin-left:auto;color:var(--accent)}
+  .btn-old{width:100%;height:42px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:13.5px;margin-top:2px}
+  .old-tag{position:absolute;right:12px;top:52px;font-size:10px;color:var(--bad);border:1px dashed var(--bad);border-radius:5px;padding:3px 7px;z-index:25}
+
+  /* ══════ 卡片管理器 ══════ */
+  .req{font-size:9px;color:#fff;background:var(--bad);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+  .mgrtool{flex:none;padding:10px 14px 0;border-bottom:1px solid var(--line)}
+  .search{display:flex;align-items:center;gap:8px;background:#1b1b1b;border:1px solid var(--line);border-radius:8px;padding:0 10px;height:38px;margin-bottom:10px}
+  .search .si{font-size:13px;color:var(--text3)}
+  .search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:13.5px;height:100%;min-width:0}
+  .search input::placeholder{color:#6f6f6f}
+  .search .clr{color:var(--text3);font-size:13px;cursor:pointer;padding:4px}
+  .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+  .filters::-webkit-scrollbar{display:none}
+  .fchip{flex:none;font-size:12px;padding:6px 10px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--text2);cursor:pointer;white-space:nowrap}
+  .fchip:active{background:#2f2f2f}
+  .fchip.on{border-color:var(--accent);color:var(--accent2);background:rgba(139,92,246,.14)}
+  .mgrsum{font-size:11px;color:var(--text3);padding:9px 2px 10px}
+  .mgrsum b{color:var(--text2);font-weight:600}
+  .mgrlist{flex:1;overflow:auto;padding:8px 14px 96px}
+  .crow{display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer}
+  .crow:active{background:#2f2f2f}
+  .crow.issus{opacity:.6}
+  .crow.selrow{border-color:var(--accent);background:rgba(139,92,246,.1)}
+  .cty{font-size:15px;width:22px;text-align:center;flex:none;margin-top:2px}
+  .cmain{flex:1;min-width:0}
+  .ctext{font-size:13.5px;line-height:1.5;word-break:break-word}
+  .ctext mark{background:rgba(139,92,246,.28);color:var(--accent2);border-radius:3px;padding:0 2px}
+  .cmeta{font-size:11px;color:var(--text3);margin-top:5px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .cmeta .tg{color:var(--accent2)}
+  .cbadges{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
+  .bdg{font-size:9.5px;padding:2px 6px;border-radius:4px;white-space:nowrap}
+  .bdg.pause{background:rgba(224,168,46,.16);color:var(--warn)}
+  .bdg.bury{background:rgba(88,166,255,.16);color:#7cb8ff}
+  .mempty{text-align:center;color:var(--text3);font-size:12.5px;line-height:1.9;padding:36px 20px}
+  .mempty b{color:var(--accent2);cursor:pointer}
+  .ckbox{width:19px;height:19px;border-radius:5px;border:1.5px solid var(--line);flex:none;margin-top:2px;display:grid;place-items:center;font-size:12px;color:#fff}
+  .ckbox.on{background:var(--accent);border-color:var(--accent)}
+  .selbar{display:none;position:absolute;left:0;right:0;bottom:0;z-index:40;background:#2a2a2a;border-top:1px solid var(--line);padding:9px 12px calc(9px + env(safe-area-inset-bottom));align-items:center;gap:7px}
+  .selbar.on{display:flex}
+  .selbar .sbc{font-size:11.5px;color:var(--text2);margin-right:auto}
+  .selbar .sbc b{color:var(--accent2)}
+  .selbar button{font-size:12px;padding:7px 11px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+  .selbar button.ghost{border-color:transparent;color:var(--text3)}
+  .selbar button.danger{color:var(--bad);border-color:rgba(224,108,108,.4)}
+
+  /* 卡片详情弹层 */
+  .dhead{display:flex;align-items:center;gap:9px;padding:2px 18px 10px;flex:none}
+  .dhead .dt2{font-size:14.5px;font-weight:600;flex:1;line-height:1.4}
+  .dhead .dt2 small{display:block;font-size:11px;color:var(--text3);font-weight:400;margin-top:2px}
+  .dbody{flex:1;overflow:auto;padding:2px 18px 10px}
+  .dcard{background:#1b1b1b;border:1px solid var(--line);border-radius:8px;padding:13px;font-size:14px;line-height:1.7;word-break:break-word}
+  .dcard .dq{font-size:10.5px;color:var(--text3);margin-bottom:6px;letter-spacing:.5px}
+  .dcard+.dcard{margin-top:8px}
+  .dstat{font-size:11.5px;color:var(--text3);line-height:1.95;margin-top:12px}
+  .dstat b{color:var(--text2);font-weight:600}
+  .dstat .open{color:var(--accent2);cursor:pointer}
+  .dact{margin-top:10px;border-top:1px solid var(--line)}
+  .dar{display:flex;align-items:center;gap:11px;padding:13px 2px;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .dar:active{background:#262626}
+  .dar .di2{width:20px;text-align:center;font-size:15px}
+  .dar .dv{margin-left:auto;font-size:12px;color:var(--text3)}
+  .dar.danger{color:var(--bad)}
+  .pick .ph{font-size:11.5px;color:var(--text3);padding:2px 18px 8px}
+  .pick .pi{padding:13px 18px;font-size:13.5px;display:flex;align-items:center;cursor:pointer}
+  .pick .pi:active{background:#2f2f2f}
+  .pick .pi .ck2{margin-left:auto;color:var(--accent2);font-size:13px}
+  .dialog textarea.ta{margin-top:2px}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- ───── 说明页 ───── -->
+  <div class="screen on" id="home">
+    <div class="bar"><div class="t">闪卡页 + 二级菜单 · 设计样品</div></div>
+    <div class="body" style="padding-bottom:24px">
+      <div class="hint">这是<b>可点的交互样品</b>，照最后写进 App 的样子做的。每一项都能点进去操作，看完告诉我要改哪里。</div>
+
+      <div class="nav">
+        <div class="g">要看什么</div>
+        <div class="nav-item" onclick="show('cards')">
+          <div class="ic">🃏</div>
+          <div><div class="nm">闪卡页（新）</div><div class="ds">右下角 + → 两个二级菜单项</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="openAddFromHome()">
+          <div class="ic">✏️</div>
+          <div><div class="nm">添加卡片弹层</div><div class="ds">卡组 / 模板 / 标签 / 内容 都在一层里</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="openMenuFromHome()">
+          <div class="ic">➕</div>
+          <div><div class="nm">+ 的菜单</div><div class="ds">只有两项：添加卡片、新建卡组</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="openNewDeckFromHome()">
+          <div class="ic">📁</div>
+          <div><div class="nm">新建卡组</div><div class="ds">输入框弹窗，空名/重名都拦</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="show('before')">
+          <div class="ic">↩️</div>
+          <div><div class="nm">改之前（现在这样）</div><div class="ds">表单常驻页面 + 右上角 +</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="showEmpty()">
+          <div class="ic">🫙</div>
+          <div><div class="nm">空状态</div><div class="ds">一个卡组都没有时的样子</div></div>
+          <div class="go">›</div>
+        </div>
+        <div class="nav-item" onclick="show('manager')">
+          <div class="ic">🗂️</div>
+          <div><div class="nm">卡片管理器<span class="req">新需求</span></div><div class="ds">搜全部卡片 · 筛选 · 改卡组/暂停/删除 · 批量</div></div>
+          <div class="go">›</div>
+        </div>
+
+        <div class="g">设计说明</div>
+        <div class="qa">
+          <div class="q">① 位置和样式跟文档页一致</div>
+          <div class="a">右下角 56×56 圆形 + 按钮，点开从底部弹菜单，点旁边空白处或下滑收起。</div>
+        </div>
+        <div class="qa">
+          <div class="q">② 菜单：添加卡片 / 新建卡组（新需求加了第三项「卡片管理器」）</div>
+          <div class="a">各带一行小字说明，点空白处或下滑收起。原来右上角的 + 和页面上那块表单都去掉，页面只剩卡组列表。</div>
+        </div>
+        <div class="qa">
+          <div class="q">③ 表单搬进弹层，少一层弹窗</div>
+          <div class="a">原来点「添加填空卡片」还要再弹输入框；现在卡组、模板、标签、内容都在同一层里写好，一次点「添加」就建卡。<b>加完弹层不关</b>，内容清空可以接着加，点右上「完成」退出。</div>
+        </div>
+        <div class="qa">
+          <div class="q">④ 标签仍在，卡组列表实时刷新</div>
+          <div class="a">加卡后底下的卡组数字（新/学/复）会变；新建的卡组会马上出现在列表里。</div>
+        </div>
+
+        <div class="g">需要你确认的</div>
+        <div class="qa">
+          <div class="q">A. 加完卡：留着继续加，还是关掉回页面？</div>
+          <div class="a">样品里是<b>留着继续加</b>（跟以前面板常驻差不多，连续录入更顺）。想改成「加一张就关」也行。</div>
+        </div>
+        <div class="qa">
+          <div class="q">B. 卡片内容：写进弹层里，还是仍弹小输入框？</div>
+          <div class="a">样品里是<b>写在弹层里</b>（填空一张输入框、问答两张、遮挡直接选图）。想保持原来的小弹窗也做得到。</div>
+        </div>
+        <div class="qa">
+          <div class="q">C. 卡组 / 模板行要不要显示成横向按钮？</div>
+          <div class="a">样品里卡组和模板都是<b>一排小方块</b>，一眼看到全部选项；原来是一个个折叠展开。</div>
+        </div>
+
+        <div class="g">卡片管理器 · 说明</div>
+        <div class="qa">
+          <div class="q">⑤ 一屏管全部卡片</div>
+          <div class="a">顶部搜索（内容、卡组、标签、来源都能搜）+ 卡组/模板/状态/排序四个筛选，下面是卡片列表；改动筛选后条件变紫，下面实时显示「筛选出 N 张」。</div>
+        </div>
+        <div class="qa">
+          <div class="q">⑥ 点一行 = 卡片详情</div>
+          <div class="a">底部弹层看完整内容（问答卡正反面分开、遮挡卡显示图），下面是操作：编辑内容、改卡组、改标签、暂停、搁置、打开来源笔记、删除。</div>
+        </div>
+        <div class="qa">
+          <div class="q">⑦ 选择 = 批量处理</div>
+          <div class="a">点右上「选择」进多选，勾几张后底部出现「改卡组 / 暂停 / 删除」。</div>
+        </div>
+        <div class="qa">
+          <div class="q">⑧ 暂停和搁置分开</div>
+          <div class="a"><b>暂停</b>＝一直不进复习，要手动恢复；<b>搁置</b>＝过一阵自动回来。卡片上有小标，列表里淡一点。</div>
+        </div>
+
+        <div class="g">卡片管理器 · 需要你确认的</div>
+        <div class="qa">
+          <div class="q">D. 入口放哪？</div>
+          <div class="a">样品里放在右下角 + 菜单的<b>第三项</b>（添加卡片 / 新建卡组 / 卡片管理器）。也可以改成闪卡页右上角一个 🗂 图标，+ 菜单保持两项。</div>
+        </div>
+        <div class="qa">
+          <div class="q">E. 点一行先看详情，还是直接编辑内容？</div>
+          <div class="a">样品里是<b>先弹详情</b>，操作都在里面；另一种是点一下直接进编辑。</div>
+        </div>
+        <div class="qa">
+          <div class="q">F. 卡片内容能不能直接改？</div>
+          <div class="a">样品里<b>能改</b>，只改这张卡，不回写来源笔记（笔记里的 ==挖空== 不动）。想「内容只能回笔记改」的话，我就把「编辑内容」去掉，只留改卡组/标签/暂停/删除。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 改之前 ───── -->
+  <div class="screen" id="before">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">改之前（v0.5.0）</div>
+    </div>
+    <div class="body">
+      <div class="old-tag">这里 + 和表单都在页面上</div>
+      <div class="acc">
+        <div class="ah"><div class="an">牌组</div><div class="av">未选（用第一个）</div><div class="aa">▾</div></div>
+        <div class="ab">
+          <div class="littlerow">英语单词卡</div>
+          <div class="littlerow">编程概念</div>
+          <div class="littlerow">默认</div>
+        </div>
+      </div>
+      <div class="acc">
+        <div class="ah"><div class="an">模板</div><div class="av">填空题</div><div class="aa">▾</div></div>
+      </div>
+      <div class="acc">
+        <div class="ah"><div class="an">标签</div><div class="av">未添加</div><div class="aa">▾</div></div>
+      </div>
+      <button class="btn-old">＋ 添加填空卡片</button>
+      <div class="sec-t" style="margin-top:18px">卡组</div>
+      <div class="deck"><div class="di">▤</div><div class="dn">英语单词</div><div class="dst">新 12 · 学 3 · 复 30</div><div class="ar">›</div></div>
+      <div class="deck"><div class="di">▤</div><div class="dn">编程概念</div><div class="dst">新 8 · 学 0 · 复 14</div><div class="ar">›</div></div>
+    </div>
+  </div>
+
+  <!-- ───── 闪卡页（新） ───── -->
+  <div class="screen" id="cards">
+    <div class="bar">
+      <div class="ico" onclick="show('home')">←</div>
+      <div class="t">闪卡</div>
+      <div class="ico txt" id="noteBtn" onclick="toggleNotes()">批注</div>
+    </div>
+
+    <div class="body" id="cardsList">
+      <div class="sec-t">卡组</div>
+      <div id="deckList">
+        <div class="deck" data-deck="英语单词">
+          <div class="di">▤</div><div class="dn">英语单词</div>
+          <div class="dst">新 <b class="n">12</b> · 学 3 · 复 30</div><div class="ar">›</div>
+        </div>
+        <div class="deck" data-deck="编程概念">
+          <div class="di">▤</div><div class="dn">编程概念</div>
+          <div class="dst">新 <b class="n">8</b> · 学 0 · 复 14</div><div class="ar">›</div>
+        </div>
+        <div class="deck" data-deck="默认">
+          <div class="di">▤</div><div class="dn">默认</div>
+          <div class="dst">新 <b class="n">5</b> · 学 2 · 复 6</div><div class="ar">›</div>
+        </div>
+      </div>
+      <div class="empty" id="emptyBox" style="display:none">
+        还没有卡组。<br><br>
+        去「文档」里打开一篇笔记，用 <code>==文字==</code> 包住要背的内容，<br>
+        点右上角 ✨ 一键制卡；<br>
+        或者点右下角 <b style="color:var(--accent2)">+</b> 手动添加。
+      </div>
+    </div>
+
+    <div class="fab" id="fab" onclick="openMenu()">+</div>
+
+    <!-- 批注 -->
+    <div class="note" style="right:78px;bottom:76px">① 跟文档页同一个 +</div>
+    <div class="note" style="left:16px;top:118px">② 页面只剩卡组列表</div>
+
+    <div class="tabbar">
+      <div class="tab" onclick="toast('（样品）切到文档 Tab')"><div class="ti">📁</div>文档</div>
+      <div class="tab on"><div class="ti">🃏</div>闪卡</div>
+      <div class="tab" onclick="toast('（样品）切到设置 Tab')"><div class="ti">⚙️</div>设置</div>
+    </div>
+
+    <!-- 蒙层 -->
+    <div class="mask" id="mask" onclick="closeAll()"></div>
+
+    <!-- 菜单弹层 -->
+    <div class="sheet menu" id="menuSheet">
+      <div class="grab" id="menuGrab"></div>
+      <div class="mrow" onclick="openAdd()">
+        <div class="mi">🃏</div>
+        <div><div class="mn">添加卡片</div><div class="md">选卡组、选模板，写好内容直接建卡</div></div>
+        <div class="mv">›</div>
+      </div>
+      <div class="mrow" onclick="openNewDeck()">
+        <div class="mi">📁</div>
+        <div><div class="mn">新建卡组</div><div class="md">按科目或主题分开整理</div></div>
+        <div class="mv">›</div>
+      </div>
+      <div class="mrow" onclick="openManager()">
+        <div class="mi">🗂️</div>
+        <div><div class="mn">卡片管理器</div><div class="md">搜索、筛选、批量整理全部卡片</div></div>
+        <div class="mv">›</div>
+      </div>
+    </div>
+
+    <!-- 添加卡片弹层 -->
+    <div class="sheet add" id="addSheet">
+      <div class="grab" id="addGrab"></div>
+      <div class="ahead">
+        <div>
+          <div class="at">添加卡片</div>
+          <div class="as">保存到：<b id="targetDeck">英语单词</b></div>
+        </div>
+        <div class="done" onclick="closeAll()">完成</div>
+      </div>
+      <div class="abody">
+        <div class="fg">
+          <div class="fl">卡组</div>
+          <div class="chips" id="deckChips">
+            <div class="chip on" data-deck="英语单词">英语单词</div>
+            <div class="chip" data-deck="编程概念">编程概念</div>
+            <div class="chip" data-deck="默认">默认</div>
+            <div class="chip ghost" onclick="openNewDeck()">＋ 新建</div>
+          </div>
+        </div>
+        <div class="fg">
+          <div class="fl">模板</div>
+          <div class="chips" id="tplChips">
+            <div class="chip on" data-tpl="cloze">🕳️ 填空</div>
+            <div class="chip" data-tpl="qa">❓ 问答</div>
+            <div class="chip" data-tpl="occ">🙈 遮挡</div>
+          </div>
+        </div>
+
+        <div class="fg" id="fCloze">
+          <div class="fl">内容<span class="fh">要背的地方用 ==双等号== 包起来</span></div>
+          <textarea class="ta" id="clozeInputs">Flutter 中跨组件共享状态常用 ==Provider== 模式。</textarea>
+        </div>
+
+        <div class="fg" id="fQa" style="display:none">
+          <div class="fl">正面（问题）</div>
+          <input class="inp" id="qaFront" placeholder="例如：什么是闭包？">
+          <div class="fl" style="margin-top:10px">背面（答案）</div>
+          <input class="inp" id="qaBack" placeholder="函数和它引用的外部变量">
+        </div>
+
+        <div class="fg" id="fOcc" style="display:none">
+          <div class="fl">图片</div>
+          <div class="occ-pick" onclick="toast('（样品）选图后进入框选页，框完一次生成多张')">
+            <div class="oi">🖼️</div>
+            <div>
+              <div class="ot">选一张图片开始框选</div>
+              <div class="od">用笔记里已插入的图片，框出要背的区域</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fg">
+          <div class="fl">标签<span class="fh">可以留空</span></div>
+          <div class="chips" id="tagChips">
+            <div class="chip on">英语 <span class="x" onclick="removeTag(this)">×</span></div>
+            <div class="chip ghost" id="tagAddBtn" onclick="toggleTagRow()">＋ 添加标签</div>
+          </div>
+          <div class="tagrow" id="tagRow" style="display:none">
+            <input class="inp" id="tagInput" placeholder="标签名" onkeydown="if(event.key==='Enter'){addTag();}">
+            <button class="mini" onclick="addTag()">加</button>
+          </div>
+        </div>
+      </div>
+      <div class="afoot">
+        <button class="primary" id="submitBtn" onclick="submitAdd()">添加填空卡片</button>
+      </div>
+    </div>
+
+    <!-- 新建卡组对话框 -->
+    <div class="dialog" id="dialog">
+      <div class="dt">新建卡组</div>
+      <input class="inp" id="deckInput" placeholder="卡组名称">
+      <div class="de" id="deckErr"></div>
+      <div class="db">
+        <button class="ghost" onclick="closeDialog()">取消</button>
+        <button class="ok" onclick="createDeck()">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── 卡片管理器 ───── -->
+  <div class="screen" id="manager">
+    <div class="bar">
+      <div class="ico" onclick="show('cards')">←</div>
+      <div class="t">卡片管理器</div>
+      <div class="ico txt" id="selBtn" onclick="toggleSelect()">选择</div>
+    </div>
+
+    <div class="mgrtool">
+      <div class="search">
+        <span class="si">🔍</span>
+        <input id="mq" placeholder="搜内容、卡组、标签" oninput="onQ(this.value)">
+        <span class="clr" id="mqClr" style="display:none" onclick="clearQ()">✕</span>
+      </div>
+      <div class="filters">
+        <div class="fchip" id="fcDeck" onclick="openPicker('deck')">卡组：全部 ▾</div>
+        <div class="fchip" id="fcType" onclick="openPicker('type')">模板：全部 ▾</div>
+        <div class="fchip" id="fcState" onclick="openPicker('state')">状态：全部 ▾</div>
+        <div class="fchip" id="fcSort" onclick="openPicker('sort')">排序：到期 ▾</div>
+      </div>
+      <div class="mgrsum" id="mgrSum"></div>
+    </div>
+
+    <div class="mgrlist" id="mgrList"></div>
+
+    <div class="selbar" id="selBar">
+      <div class="sbc"><b id="selCount">0</b> 张已选</div>
+      <button onclick="batch('move')">改卡组</button>
+      <button onclick="batch('suspend')">暂停</button>
+      <button class="danger" onclick="batch('delete')">删除</button>
+      <button class="ghost" onclick="toggleSelect(false)">取消</button>
+    </div>
+
+    <div class="mask" id="mmask" onclick="mclose()"></div>
+
+    <!-- 筛选 / 选卡组 弹层 -->
+    <div class="sheet pick" id="pickerSheet">
+      <div class="grab" onclick="mclose()"></div>
+      <div style="padding:2px 18px 6px;font-size:15px;font-weight:600" id="pickTitle">选择</div>
+      <div style="font-size:11.5px;color:var(--text3);padding:0 18px 8px" id="pickHint"></div>
+      <div id="pickBody" style="overflow:auto;padding-bottom:10px"></div>
+    </div>
+
+    <!-- 卡片详情弹层 -->
+    <div class="sheet" id="detailSheet">
+      <div class="grab" onclick="mclose()"></div>
+      <div class="dhead">
+        <div class="dt2" id="dTitle"></div>
+        <div style="font-size:13px;color:var(--accent2);padding:6px 4px;cursor:pointer" onclick="mclose()">关闭</div>
+      </div>
+      <div class="dbody" id="dBody"></div>
+    </div>
+
+    <!-- 通用对话框 -->
+    <div class="dialog" id="mdialog">
+      <div class="dt" id="mdTitle">标题</div>
+      <div id="mdBody"></div>
+      <div class="db">
+        <button class="ghost" onclick="mcloseDlg()">取消</button>
+        <button class="ok" id="mdOk" onclick="mdOkFn()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+var S={deck:'英语单词',tpl:'cloze',notes:false};
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id===id);});
+  if(id==='cards') restoreDecks();
+  if(id==='manager') render();
+}
+function openAddFromHome(){show('cards');openAdd();}
+function openMenuFromHome(){show('cards');openMenu();}
+function openNewDeckFromHome(){show('cards');openNewDeck();}
+function showEmpty(){
+  show('cards');
+  document.getElementById('deckList').style.display='none';
+  document.getElementById('emptyBox').style.display='block';
+  document.getElementById('cardsList').querySelector('.sec-t').style.display='none';
+}
+function restoreDecks(){
+  document.getElementById('deckList').style.display='block';
+  document.getElementById('emptyBox').style.display='none';
+  document.getElementById('cardsList').querySelector('.sec-t').style.display='block';
+}
+
+/* ── 弹层控制 ── */
+function maskOn(){document.getElementById('mask').classList.add('on');}
+function maskOff(){document.getElementById('mask').classList.remove('on');}
+function openMenu(){document.getElementById('menuSheet').classList.add('on');maskOn();}
+function openAdd(){
+  document.getElementById('menuSheet').classList.remove('on');
+  document.getElementById('addSheet').classList.add('on');maskOn();
+}
+function closeAll(){
+  document.getElementById('menuSheet').classList.remove('on');
+  document.getElementById('addSheet').classList.remove('on');
+  maskOff();
+}
+function openNewDeck(){
+  document.getElementById('deckErr').textContent='';
+  document.getElementById('deckInput').value='';
+  document.getElementById('mask').classList.add('on');
+  document.getElementById('dialog').classList.add('on');
+  setTimeout(function(){document.getElementById('deckInput').focus();},180);
+}
+function closeDialog(){
+  document.getElementById('dialog').classList.remove('on');
+  /* 添加弹层还开着的话，蒙层留着 */
+  if(!document.getElementById('addSheet').classList.contains('on') &&
+     !document.getElementById('menuSheet').classList.contains('on')) maskOff();
+}
+
+/* ── 选择卡组 / 模板 ── */
+function syncChips(){
+  document.querySelectorAll('#deckChips .chip[data-deck]').forEach(function(c){
+    c.classList.toggle('on',c.dataset.deck===S.deck);
+  });
+  document.getElementById('targetDeck').textContent=S.deck;
+  document.querySelectorAll('#tplChips .chip[data-tpl]').forEach(function(c){
+    c.classList.toggle('on',c.dataset.tpl===S.tpl);
+  });
+  document.getElementById('fCloze').style.display=S.tpl==='cloze'?'block':'none';
+  document.getElementById('fQa').style.display=S.tpl==='qa'?'block':'none';
+  document.getElementById('fOcc').style.display=S.tpl==='occ'?'block':'none';
+  var names={cloze:'填空',qa:'问答',occ:'图片遮挡'};
+  document.getElementById('submitBtn').textContent=
+    S.tpl==='occ' ? '选一张图片开始框选' : ('添加'+names[S.tpl]+'卡片');
+}
+document.getElementById('deckChips').addEventListener('click',function(e){
+  var c=e.target.closest('.chip[data-deck]'); if(!c) return;
+  S.deck=c.dataset.deck; syncChips(); maskOn();
+});
+document.getElementById('tplChips').addEventListener('click',function(e){
+  var c=e.target.closest('.chip[data-tpl]'); if(!c) return;
+  S.tpl=c.dataset.tpl; syncChips();
+});
+
+/* ── 标签 ── */
+function toggleTagRow(){
+  var r=document.getElementById('tagRow');
+  r.style.display=r.style.display==='none'?'flex':'none';
+  if(r.style.display==='flex') document.getElementById('tagInput').focus();
+}
+function addTag(){
+  var i=document.getElementById('tagInput');
+  var v=i.value.trim();
+  if(!v) return;
+  var exists=[].some.call(document.querySelectorAll('#tagChips .chip'),function(c){
+    return c.textContent.trim().replace('×','').trim()===v;
+  });
+  if(!exists){
+    var chip=document.createElement('div');
+    chip.className='chip on';
+    chip.innerHTML=v+' <span class="x" onclick="removeTag(this)">×</span>';
+    document.getElementById('tagChips').insertBefore(chip,document.getElementById('tagAddBtn'));
+  }
+  i.value='';
+  toggleTagRow();
+}
+function removeTag(el){
+  var chip=el.closest('.chip');
+  var addBtn=document.getElementById('tagAddBtn');
+  if(chip.nextElementSibling===addBtn){ /* 正常 */ }
+  chip.remove();
+}
+
+/* ── 提交 ── */
+function submitAdd(){
+  var names={cloze:'填空题',qa:'问答题',occ:'图片遮挡卡'};
+  if(S.tpl==='occ'){
+    toast('（样品）选图后进入框选页，框完一次生成多张');
+    return;
+  }
+  if(S.tpl==='cloze'){
+    var t=document.getElementById('clozeInputs').value.trim();
+    if(!t){toast('先写点内容');return;}
+    if(t.indexOf('==')<0){toast('要用 ==双等号== 标出挖空的部分');return;}
+    document.getElementById('clozeInputs').value='';
+  }else{
+    var f=document.getElementById('qaFront').value.trim();
+    var b=document.getElementById('qaBack').value.trim();
+    if(!f||!b){toast('正面和背面都要填');return;}
+    document.getElementById('qaFront').value='';
+    document.getElementById('qaBack').value='';
+  }
+  /* 卡组数字 +1 */
+  var row=document.querySelector('#deckList .deck[data-deck="'+S.deck+'"] .n');
+  if(row) row.textContent=parseInt(row.textContent,10)+1;
+  toast('已添加 1 张'+names[S.tpl]+'到「'+S.deck+'」');
+}
+
+/* ── 新建卡组 ── */
+function createDeck(){
+  var name=document.getElementById('deckInput').value.trim();
+  var err=document.getElementById('deckErr');
+  if(!name){err.textContent='卡组名称不能为空';return;}
+  var dup=[].some.call(document.querySelectorAll('#deckList .deck'),function(d){
+    return d.querySelector('.dn').textContent===name;
+  });
+  if(dup||document.querySelector('#deckChips .chip[data-deck="'+name+'"]')){
+    err.textContent='卡组「'+name+'」已存在';return;
+  }
+  /* 加进卡组列表 */
+  restoreDecks();
+  var deck=document.createElement('div');
+  deck.className='deck'; deck.dataset.deck=name;
+  deck.innerHTML='<div class="di">▤</div><div class="dn">'+name+
+    '</div><div class="dst">新 <b class="n">0</b> · 学 0 · 复 0</div><div class="ar">›</div>';
+  document.getElementById('deckList').appendChild(deck);
+  /* 加进弹层里的卡组按钮 */
+  var chip=document.createElement('div');
+  chip.className='chip'; chip.dataset.deck=name; chip.textContent=name;
+  document.getElementById('deckChips').insertBefore(chip,document.querySelector('#deckChips .chip.ghost'));
+  S.deck=name; syncChips();
+  closeDialog();
+  toast('已创建卡组「'+name+'」');
+}
+
+/* ── 批注 / toast ── */
+function toggleNotes(){
+  S.notes=!S.notes;
+  document.getElementById('cards').classList.toggle('notes',S.notes);
+  document.getElementById('noteBtn').classList.toggle('on',S.notes);
+}
+var toastTimer=null;
+function toast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('on');},1900);
+}
+
+/* ── 下滑关闭 ── */
+['menuGrab','addGrab'].forEach(function(id){
+  var g=document.getElementById(id), sheet=g.parentElement, startY=0, dy=0;
+  g.addEventListener('pointerdown',function(e){
+    startY=e.clientY; dy=0; sheet.style.transition='none'; g.setPointerCapture(e.pointerId);
+  });
+  g.addEventListener('pointermove',function(e){
+    dy=Math.max(0,e.clientY-startY);
+    sheet.style.transform='translateY('+dy+'px)';
+  });
+  g.addEventListener('pointerup',function(){
+    sheet.style.transition='';
+    sheet.style.transform='';
+    if(dy>70) closeAll();
+  });
+});
+
+/* ── 卡组行：点进复习 ── */
+document.getElementById('deckList').addEventListener('click',function(e){
+  var d=e.target.closest('.deck'); if(!d) return;
+  toast('（样品）进入「'+d.dataset.deck+'」复习页');
+});
+
+/* ═════════ 卡片管理器 ═════════ */
+var TMETA={cloze:{ic:'🕳️',n:'填空'},basic:{ic:'❓',n:'问答'},occ:{ic:'🙈',n:'遮挡'}};
+var SMETA={new:'新',learn:'学习',review:'复习'};
+var M={q:'',deck:'全部',type:'全部',state:'全部',sort:'due',
+  sel:false,selIds:{},detail:null,pickMode:null,pickPayload:null,okFn:null,
+  cards:[
+    {id:'c1',type:'cloze',deck:'英语单词',src:'英语/词汇.md',text:'Ubiquitous 的意思是 ==无处不在的==。',state:'review',due:3,reps:4,lapses:0,tags:['雅思'],suspended:false,buried:false},
+    {id:'c2',type:'cloze',deck:'英语单词',src:'英语/词汇.md',text:'Serendipity 指 ==意外发现珍奇事物的运气==。',state:'review',due:0,reps:6,lapses:0,tags:['雅思'],suspended:false,buried:false},
+    {id:'c3',type:'basic',deck:'英语单词',src:'英语/词汇.md',front:'perceive 是什么意思？',back:'察觉、感知',state:'new',due:0,reps:0,lapses:0,tags:['雅思','动词'],suspended:false,buried:false},
+    {id:'c4',type:'cloze',deck:'编程概念',src:'Flutter/状态管理.md',text:'Flutter 中跨组件共享状态常用 ==Provider== 模式。',state:'learn',due:0,reps:1,lapses:0,tags:['Flutter'],suspended:false,buried:false},
+    {id:'c5',type:'basic',deck:'编程概念',src:'Dart/语言.md',front:'什么是闭包？',back:'函数 + 它捕获的词法环境',state:'review',due:1,reps:3,lapses:1,tags:['Dart'],suspended:false,buried:false},
+    {id:'c6',type:'cloze',deck:'编程概念',src:'Dart/语言.md',text:'Dart 里 ==late== 表示延迟初始化。',state:'new',due:0,reps:0,lapses:0,tags:['Dart'],suspended:true,buried:false},
+    {id:'c7',type:'occ',deck:'编程概念',src:'架构/总览.md',img:'Attachments/arch.png',box:2,state:'new',due:0,reps:0,lapses:0,tags:['架构'],suspended:false,buried:true},
+    {id:'c8',type:'basic',deck:'默认',src:'随手记.md',front:'柯里化的定义？',back:'把多参数函数变成一连串单参数函数',state:'new',due:0,reps:0,lapses:0,tags:[],suspended:false,buried:false},
+    {id:'c9',type:'cloze',deck:'英语单词',src:'英语/词汇.md',text:'Meticulous 意为 ==一丝不苟的==。',state:'review',due:8,reps:2,lapses:1,tags:['雅思'],suspended:false,buried:false},
+    {id:'c10',type:'basic',deck:'英语单词',src:'英语/词汇.md',front:'ambiguous 的中文？',back:'模棱两可的',state:'learn',due:0,reps:1,lapses:0,tags:['雅思'],suspended:false,buried:false},
+    {id:'c11',type:'cloze',deck:'编程概念',src:'Flutter/渲染.md',text:'Flutter 的 build 方法应该是 ==纯函数==。',state:'review',due:5,reps:7,lapses:0,tags:['Flutter'],suspended:false,buried:false},
+    {id:'c12',type:'occ',deck:'默认',src:'随手记.md',img:'Attachments/diagram.png',box:1,state:'new',due:0,reps:0,lapses:0,tags:[],suspended:false,buried:false},
+    {id:'c13',type:'cloze',deck:'默认',src:'方法/学习.md',text:'==费曼学习法== 的核心是讲给别人听。',state:'review',due:12,reps:5,lapses:0,tags:['方法'],suspended:false,buried:false},
+    {id:'c14',type:'basic',deck:'编程概念',src:'算法/FSRS.md',front:'FSRS 的四个评分？',back:'重来 / 困难 / 良好 / 简单',state:'new',due:0,reps:0,lapses:0,tags:['算法'],suspended:true,buried:false}
+  ]};
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function clozeHtml(t){return esc(t).replace(/==([^=]+)==/g,'<mark>$1</mark>');}
+function dueText(d){ if(d<0) return '逾期 '+(-d)+' 天'; if(d===0) return '今天到期'; return d+' 天后'; }
+function cardById(id){ for(var i=0;i<M.cards.length;i++) if(M.cards[i].id===id) return M.cards[i]; return null; }
+function deckList(){ var s={}; M.cards.forEach(function(c){s[c.deck]=1;}); return Object.keys(s).sort(); }
+
+function openManager(){ closeAll(); show('manager'); }
+function mopen(id){ document.getElementById('mmask').classList.add('on'); document.getElementById(id).classList.add('on'); }
+function mclose(){
+  ['pickerSheet','detailSheet'].forEach(function(id){document.getElementById(id).classList.remove('on');});
+  document.getElementById('mmask').classList.remove('on');
+}
+function mcloseDlg(){
+  document.getElementById('mdialog').classList.remove('on');
+  if(!document.getElementById('detailSheet').classList.contains('on')) document.getElementById('mmask').classList.remove('on');
+}
+function mdShow(title,bodyHtml,okLabel,fn,danger){
+  document.getElementById('mdTitle').textContent=title;
+  document.getElementById('mdBody').innerHTML=bodyHtml;
+  var ok=document.getElementById('mdOk');
+  ok.textContent=okLabel||'确定';
+  ok.className='ok'+(danger?' danger':'');
+  M.okFn=fn;
+  document.getElementById('mmask').classList.add('on');
+  document.getElementById('mdialog').classList.add('on');
+}
+function mdOkFn(){ var f=M.okFn; M.okFn=null; if(f) f(); }
+
+/* ── 筛选与渲染 ── */
+function onQ(v){
+  M.q=v;
+  document.getElementById('mqClr').style.display=v?'block':'none';
+  render();
+}
+function clearQ(){
+  M.q=''; document.getElementById('mq').value='';
+  document.getElementById('mqClr').style.display='none';
+  render();
+}
+function resetFilters(){ M.q=''; M.deck='全部'; M.type='全部'; M.state='全部'; document.getElementById('mq').value=''; document.getElementById('mqClr').style.display='none'; render(); }
+
+function filtered(){
+  var q=M.q.trim().toLowerCase();
+  var list=M.cards.filter(function(c){
+    if(M.deck!=='全部'&&c.deck!==M.deck) return false;
+    if(M.type!=='全部'&&c.type!==M.type) return false;
+    if(M.state==='暂停'){ if(!c.suspended) return false; }
+    else if(M.state==='搁置'){ if(!c.buried) return false; }
+    else if(M.state!=='全部'&&c.state!==M.state) return false;
+    if(!q) return true;
+    var hay=[c.text||'',c.front||'',c.back||'',c.deck,c.src,(c.tags||[]).join(' '),TMETA[c.type].n].join(' ').toLowerCase();
+    return hay.indexOf(q)>=0;
+  });
+  list.sort(function(a,b){
+    if(M.sort==='deck'){ if(a.deck!==b.deck) return a.deck<b.deck?-1:1; return a.due-b.due; }
+    if(M.sort==='state'){ var order={new:0,learn:1,review:2}; if(order[a.state]!==order[b.state]) return order[a.state]-order[b.state]; return a.due-b.due; }
+    if(M.sort==='reps') return b.reps-a.reps;
+    return a.due-b.due;
+  });
+  return list;
+}
+
+function render(){
+  var all=M.cards, list=filtered();
+  var nNew=0,nLearn=0,nRev=0;
+  all.forEach(function(c){ if(c.state==='new')nNew++; else if(c.state==='review')nRev++; else nLearn++; });
+  var active = M.q||M.deck!=='全部'||M.type!=='全部'||M.state!=='全部';
+  document.getElementById('mgrSum').innerHTML = active
+    ? '筛选出 <b>'+list.length+'</b> 张（全部 '+all.length+' 张）'
+    : '共 <b>'+all.length+'</b> 张 · 新 '+nNew+' · 学 '+nLearn+' · 复 '+nRev;
+
+  // 筛选按钮文案
+  document.getElementById('fcDeck').textContent='卡组：'+M.deck+' ▾';
+  document.getElementById('fcType').textContent='模板：'+(M.type==='全部'?'全部':TMETA[M.type].n)+' ▾';
+  document.getElementById('fcState').textContent='状态：'+M.state+' ▾';
+  document.getElementById('fcSort').textContent='排序：'+{due:'到期',deck:'卡组',state:'状态',reps:'复习次数'}[M.sort]+' ▾';
+  document.getElementById('fcDeck').classList.toggle('on',M.deck!=='全部');
+  document.getElementById('fcType').classList.toggle('on',M.type!=='全部');
+  document.getElementById('fcState').classList.toggle('on',M.state!=='全部');
+  document.getElementById('fcSort').classList.toggle('on',M.sort!=='due');
+
+  var box=document.getElementById('mgrList');
+  if(!list.length){
+    box.innerHTML='<div class="mempty">没有符合条件的卡片<br><b onclick="resetFilters()">清除筛选</b></div>';
+    return;
+  }
+  box.innerHTML=list.map(function(c){ return rowHtml(c); }).join('');
+}
+
+function rowHtml(c){
+  var t=TMETA[c.type], on=!!M.selIds[c.id];
+  var badges='';
+  if(c.suspended) badges+='<span class="bdg pause">暂停</span>';
+  if(c.buried) badges+='<span class="bdg bury">搁置</span>';
+  var text = c.type==='cloze' ? clozeHtml(c.text)
+           : c.type==='basic' ? esc(c.front)
+           : '图片遮挡卡 · 区域 '+(c.box||1);
+  var meta = esc(c.deck)+' · '+SMETA[c.state]+' · '+dueText(c.due);
+  var tags=(c.tags||[]).map(function(t2){return '<span class="tg">#'+esc(t2)+'</span>';}).join('');
+  return '<div class="crow'+((c.suspended||c.buried)?' issus':'')+(on?' selrow':'')+'" onclick="rowClick(\''+c.id+'\')">'+
+    (M.sel?'<div class="ckbox'+(on?' on':'')+'">'+(on?'✓':'')+'</div>':'')+
+    '<div class="cty">'+t.ic+'</div>'+
+    '<div class="cmain"><div class="ctext">'+text+'</div>'+
+    '<div class="cmeta"><span>'+meta+'</span>'+tags+'</div></div>'+
+    (badges?'<div class="cbadges">'+badges+'</div>':'')+
+  '</div>';
+}
+
+function rowClick(id){
+  if(M.sel){
+    if(M.selIds[id]) delete M.selIds[id]; else M.selIds[id]=1;
+    document.getElementById('selCount').textContent=Object.keys(M.selIds).length;
+    render();
+    return;
+  }
+  openDetail(id);
+}
+
+/* ── 详情 ── */
+function dar(ic,label,val,h,danger){
+  return '<div class="dar'+(danger?' danger':'')+'" '+h+'><div class="di2">'+ic+'</div><div>'+label+'</div>'+
+    (val?'<div class="dv">'+val+'</div>':'')+'</div>';
+}
+function openDetail(id){
+  var c=cardById(id); if(!c) return;
+  M.detail=id;
+  document.getElementById('dTitle').innerHTML=TMETA[c.type].n+' · '+esc(c.deck)+
+    '<small>'+SMETA[c.state]+' · '+dueText(c.due)+(c.suspended?' · 已暂停':'')+(c.buried?' · 已搁置':'')+'</small>';
+  var b='';
+  if(c.type==='cloze'){
+    b+='<div class="dcard"><div class="dq">挖空内容</div>'+clozeHtml(c.text)+'</div>';
+  }else if(c.type==='basic'){
+    b+='<div class="dcard"><div class="dq">正面</div>'+esc(c.front)+'</div>';
+    b+='<div class="dcard"><div class="dq">背面</div>'+esc(c.back||'')+'</div>';
+  }else{
+    b+='<div class="dcard"><div class="dq">图片</div>🖼️ '+esc(c.img||'')+
+       '<div style="font-size:12px;color:var(--text3);margin-top:6px">遮住区域 '+(c.box||1)+' 块</div></div>';
+  }
+  if((c.tags||[]).length){
+    b+='<div class="dtags">'+c.tags.map(function(t){return '<span class="chip">#'+esc(t)+'</span>';}).join('')+'</div>';
+  }
+  b+='<div class="dstat">复习 <b>'+c.reps+'</b> 次 · 忘记 <b>'+c.lapses+'</b> 次 · <b>'+dueText(c.due)+'</b><br>'+
+     '来源：<span class="open" onclick="openSrc()">'+esc(c.src)+' ↗</span></div>';
+  b+='<div class="dact">'+
+      dar('✏️',c.type==='occ'?'重新框选':'编辑内容','','onclick="editContent()"')+
+      dar('📁','改卡组',esc(c.deck),'onclick="moveCard()"')+
+      dar('🏷️','改标签',(c.tags||[]).length?'#'+esc(c.tags.join(' #')):'无','onclick="editTags()"')+
+      dar(c.suspended?'▶️':'⏸️',c.suspended?'恢复复习':'暂停卡片','','onclick="toggleSuspend()"')+
+      dar(c.buried?'⏰':'💤',c.buried?'取消搁置':'搁置一阵','','onclick="toggleBury()"')+
+      dar('📄','打开来源笔记','','onclick="openSrc()"')+
+      dar('🗑️','删除卡片','','onclick="askDelete()"',true)+
+     '</div>';
+  document.getElementById('dBody').innerHTML=b;
+  mopen('detailSheet');
+}
+
+/* ── 单张操作 ── */
+function editContent(){
+  var c=cardById(M.detail); if(!c) return;
+  if(c.type==='occ'){ mclose(); toast('（样品）进入图片框选页，可重新框选区域'); return; }
+  var body;
+  if(c.type==='cloze'){
+    body='<div style="font-size:11.5px;color:var(--text3);line-height:1.6;margin-bottom:8px">要背的地方用 ==双等号== 包起来。只改这张卡，不回写来源笔记。</div>'+
+      '<textarea class="ta" id="edText" style="min-height:88px">'+esc(c.text)+'</textarea>';
+  }else{
+    body='<div style="font-size:11.5px;color:var(--text3);line-height:1.6;margin-bottom:8px">只改这张卡，不回写来源笔记。</div>'+
+      '<input class="inp" id="edFront" value="'+esc(c.front)+'"><input class="inp" id="edBack" value="'+esc(c.back||'')+'">';
+  }
+  mdShow('编辑内容',body,'保存',function(){
+    if(c.type==='cloze'){
+      var t=document.getElementById('edText').value.trim();
+      if(!t){toast('内容不能为空');return;}
+      if(t.indexOf('==')<0){toast('要用 ==双等号== 标出挖空的部分');return;}
+      c.text=t;
+    }else{
+      var f=document.getElementById('edFront').value.trim(), bk=document.getElementById('edBack').value.trim();
+      if(!f){toast('正面不能为空');return;}
+      c.front=f; c.back=bk;
+    }
+    mcloseDlg(); mclose(); render(); toast('已保存，只改了这张卡');
+  });
+}
+
+function editTags(){
+  var c=cardById(M.detail); if(!c) return;
+  mdShow('改标签',
+    '<div style="font-size:11.5px;color:var(--text3);line-height:1.6;margin-bottom:8px">多个标签用逗号分隔，留空就是删掉全部标签。</div>'+
+    '<input class="inp" id="edTags" value="'+esc((c.tags||[]).join(','))+'">',
+    '保存',function(){
+      c.tags=document.getElementById('edTags').value.split(/[,，]/).map(function(s){return s.trim();}).filter(function(s){return s;});
+      mcloseDlg(); mclose(); render(); toast('标签已更新');
+  });
+}
+
+function moveCard(){ M.pickPayload=M.detail; openPicker('move'); }
+
+function toggleSuspend(){
+  var c=cardById(M.detail); if(!c) return;
+  c.suspended=!c.suspended;
+  mclose(); render();
+  toast(c.suspended?'已暂停「'+short(c)+'」，不进复习':'已恢复');
+}
+function toggleBury(){
+  var c=cardById(M.detail); if(!c) return;
+  c.buried=!c.buried;
+  mclose(); render();
+  toast(c.buried?'已搁置，过一阵自动回来':'已取消搁置');
+}
+function short(c){
+  var t=c.type==='cloze'?c.text:(c.type==='basic'?c.front:'遮挡卡');
+  t=t.replace(/==/g,'');
+  return t.length>10?t.slice(0,10)+'…':t;
+}
+function openSrc(){ toast('（样品）打开来源笔记'); }
+
+function askDelete(){
+  var c=cardById(M.detail); if(!c) return;
+  mdShow('删除这张卡片？',
+    '<div style="font-size:12.5px;color:var(--text2);line-height:1.7">「'+esc(short(c))+'」<br>只删卡片，来源笔记不受影响。</div>',
+    '删除',function(){
+      M.cards=M.cards.filter(function(x){return x.id!==c.id;});
+      mcloseDlg(); mclose(); render(); toast('已删除 1 张卡片');
+  },true);
+}
+function askDeleteBatch(){
+  var n=Object.keys(M.selIds).length;
+  mdShow('删除 '+n+' 张卡片？',
+    '<div style="font-size:12.5px;color:var(--text2);line-height:1.7">只删卡片，来源笔记不受影响。</div>',
+    '删除',function(){
+      M.cards=M.cards.filter(function(x){return !M.selIds[x.id];});
+      mcloseDlg(); toggleSelect(false); render(); toast('已删除 '+n+' 张卡片');
+  },true);
+}
+
+/* ── 弹层选择 ── */
+function openPicker(kind,payload){
+  M.pickMode=kind; if(payload!==undefined) M.pickPayload=payload;
+  var title='',hint='',opts=[];
+  if(kind==='deck'){ title='按卡组筛选'; opts=['全部'].concat(deckList()); }
+  else if(kind==='type'){ title='按模板筛选'; opts=['全部','cloze','basic','occ']; }
+  else if(kind==='state'){ title='按状态筛选'; opts=['全部','new','learn','review','暂停','搁置']; }
+  else if(kind==='sort'){ title='排序'; opts=['due','deck','state','reps']; }
+  else if(kind==='move'){ title='移到卡组'; hint = M.pickPayload==='batch' ? '选中的卡片会一起移过去' : '只移这一张'; opts=deckList(); }
+  document.getElementById('pickTitle').textContent=title;
+  document.getElementById('pickHint').textContent=hint;
+  document.getElementById('pickHint').style.display=hint?'block':'none';
+  var cur = kind==='deck'?M.deck : kind==='type'?M.type : kind==='state'?M.state : kind==='sort'?M.sort : (cardById(M.pickPayload)||{}).deck;
+  var labels={due:'到期',deck:'卡组',state:'状态',reps:'复习次数'};
+  document.getElementById('pickBody').innerHTML=opts.map(function(o){
+    var label = kind==='type'?(o==='全部'?'全部':TMETA[o].n)
+              : kind==='sort'?labels[o]
+              : kind==='state'?(o==='new'?'新':o==='learn'?'学习':o==='review'?'复习':o)
+              : o;
+    var checked = o===cur;
+    return '<div class="pi" onclick="pickSel(\''+kind+'\',\''+esc(o)+'\')">'+esc(label)+
+      (checked?'<span class="ck2">✓</span>':'')+'</div>';
+  }).join('');
+  mopen('pickerSheet');
+}
+function pickSel(kind,val){
+  if(kind==='move'){ applyMove(val); return; }
+  if(kind==='deck') M.deck=val;
+  else if(kind==='type') M.type=val;
+  else if(kind==='state') M.state=val;
+  else if(kind==='sort') M.sort=val;
+  mclose(); render();
+}
+function applyMove(deck){
+  var n=0;
+  if(M.pickPayload==='batch'){
+    M.cards.forEach(function(c){ if(M.selIds[c.id]){ c.deck=deck; n++; } });
+    toggleSelect(false);
+  }else{
+    var c=cardById(M.pickPayload); if(c){ c.deck=deck; n=1; }
+  }
+  mclose(); render();
+  toast('已移动 '+n+' 张到「'+deck+'」');
+}
+
+/* ── 批量 ── */
+function toggleSelect(v){
+  M.sel = (v===undefined) ? !M.sel : v;
+  if(!M.sel) M.selIds={};
+  var b=document.getElementById('selBtn');
+  b.textContent=M.sel?'完成':'选择';
+  b.classList.toggle('on',M.sel);
+  document.getElementById('selBar').classList.toggle('on',M.sel);
+  document.getElementById('selCount').textContent=Object.keys(M.selIds).length;
+  render();
+}
+function batch(kind){
+  var n=Object.keys(M.selIds).length;
+  if(!n){ toast('先勾选卡片'); return; }
+  if(kind==='move'){ M.pickPayload='batch'; openPicker('move'); return; }
+  if(kind==='suspend'){
+    M.cards.forEach(function(c){ if(M.selIds[c.id]) c.suspended=true; });
+    toggleSelect(false); render(); toast('已暂停 '+n+' 张卡片');
+    return;
+  }
+  if(kind==='delete'){ askDeleteBatch(); }
+}
+
+syncChips();
+</script>
+</body>
+</html>

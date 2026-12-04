@@ -1,7 +1,7 @@
-# NoteCode 开发计划（v1.2）
+# NoteCode 开发计划（v1.3）
 
-> 依据：PRD.md v1.2（2026-12-04 已确认）
-> 状态：✅ P8–P15 全部完成并验证（2026-12-04）：core 296 项测试 + 116 项 app widget 测试全绿，`dart analyze` 0 问题、`flutter analyze` 0 error（64 条 info/warning，不拦构建），CI 打包 APK 通过；版本 v0.5.0+1
+> 依据：PRD.md v1.3（2026-12-04 已确认）
+> 状态：✅ P8–P16 已完成并交付 v0.5.0+1（core 296 项测试 + 116 项 app widget 测试全绿）；🟡 **P17–P19 为 v1.3 增量计划（目标 v0.6.0+2），待执行**，见 §7
 
 ---
 
@@ -309,3 +309,364 @@
 
 > 执行顺序建议：P8 → P9 → P12 / P15（并行）→ P13 → P10 → P11 → P14 → P16。
 > 每完成一个阶段 push 一次出 APK，让用户随时可测；P8 是唯一的高风险关口，优先攻克。
+
+---
+
+# 7. v1.3 增量开发计划（P17–P19，目标 v0.6.0+2）
+
+> 依据 PRD.md v1.3：5.16（添加卡片改造）、5.21（卡片管理器）、6.5（FAB 统一形态）、7.4（闪卡页）、7.9（卡片管理器页）、8（流程 D / F / G）、12（9 条已定决策）。
+> 界面基准：`preview/v08-preview.html`（可点交互样品，实现时逐屏对照）。
+
+## 7.0 范围与不做
+
+**做**：
+- 闪卡页去掉常驻添加表单与右上角 ＋，改右下角 ＋ FAB + 底部三步菜单（添加卡片 / 新建卡组 / 卡片管理器）。
+- 添加卡片改底部弹层：卡组、模板、标签、内容一屏；连续添加；遮挡卡进出框选页。
+- 新建卡片管理器页：搜索、四个筛选、详情、七项单张操作、多选批量、空状态。
+- 术语统一「卡组」；core 新增可本地测试的卡片查询模块。
+
+**不做（本增量明确排除）**：
+- 不改复习页任何交互逻辑（只在文案层面把「移动牌组」改成「移动卡组」）。
+- 不做「按创建时间排序」（卡片无该字段，PRD §11 已记开放问题）。
+- 不做卡组重命名 / 删除 / 排序 / 子卡组。
+- 不做卡片「标记 / 旗帜」（复习页里本来也是占位提示）。
+- 不做遮挡卡的「编辑框选」替换（第一版为重新框选 → 生成新卡，旧卡保留由用户删除）。
+
+## 7.1 阶段总览
+
+| 阶段 | PRD | 内容 | 主要文件 | 工作量 | 依赖 | 预估 |
+|------|-----|------|----------|--------|------|------|
+| P17 | 5.16 / 7.4 / 6.5 | 闪卡页入口改造：FAB + 三步菜单 + 添加卡片弹层 | `app/lib/pages/cards_page.dart`、`app/lib/widgets/add_card_sheet.dart`（新） | M | 无 | 1.5 h |
+| P18 | 5.21 / 7.9 | 卡片管理器：core 查询模块 + 页面 + 详情 + 操作 + 批量 | `core/lib/src/fsrs/card_query.dart`（新）、`app/lib/pages/card_manager_page.dart`（新）、`app/lib/widgets/card_detail_sheet.dart`（新）、`app/lib/widgets/card_dialogs.dart`（新） | L | P17 | 3 h |
+| P19 | — | 回归 + 版本号 + 更新记录 + APK 交付 | `app/pubspec.yaml`、`app/lib/changelog.dart`、`HANDOFF.md` | S | P17、P18 | 0.5 h |
+
+**执行顺序**：P17-1 → P17-2 → P17-3 → **push#1** → P18-1（core，本地可验）→ **push#2** → P18-2…P18-6 → **push#3** → P18-7 → **push#4** → P19 → **push#5**。
+
+## 7.2 前置准备（开工前必做）
+
+```bash
+cd /sdcard/dshGo_App/NoteCode
+git status                       # PRD.md、preview/v08-preview.html 已有本地改动
+git add -A && git commit -m "docs: PRD v1.3 + 闪卡/管理器交互样品"
+cd core && /opt/dart-arm64/dart-sdk/bin/dart analyze && /opt/dart-arm64/dart-sdk/bin/dart test
+```
+
+- 基线：core **296** 项测试、`dart analyze` 0 问题；app 116 项 widget 测试（只能 CI 跑）。
+- 本机无 Flutter：**app 改动一律 push 后用 `bash /tmp/poll_ci.sh <sha> 900` 等结论**；`verify.yml` 与 `build.yml` 都要绿。
+- 分支：直接在 `main` 上小步提交（与 P8–P16 一致），每个任务一个 commit，push 即出 APK。
+- 已知踩坑（照做，别再踩）：ListTile 必须包在 `Material(color:)` 里；底部弹层一律包 `SingleChildScrollView`；不要用 `CircularProgressIndicator` 挡异步；长菜单测试要改窗口高度（800×1400）。
+
+## 7.3 P17 闪卡页入口改造（M）
+
+### P17-1 新增「添加卡片」弹层 `app/lib/widgets/add_card_sheet.dart`
+
+对外入口：
+
+```dart
+/// 打开添加卡片弹层；返回建卡成功后的提示文案（null = 用户取消）。
+/// 遮挡卡：先把弹层关掉，再回调 [onOcclusion] 由页面推框选页。
+Future<String?> showAddCardSheet(
+  BuildContext context, {
+  required AppState state,
+  required void Function(String imageUrl, String deck) onOcclusion,
+});
+```
+
+实现要点：
+
+| 项 | 做法 |
+|----|------|
+| 承载 | `showModalBottomSheet<String>(isScrollControlled: true, useSafeArea: true, backgroundColor: elev, shape: 顶部圆角 16)` |
+| 键盘 | 外层 `Padding(bottom: MediaQuery.of(context).viewInsets.bottom)` + `SingleChildScrollView`（项目约定：弹层一律可滚） |
+| 结构 | 拖动条 → 顶部「添加卡片 / 保存到：<卡组> / 完成」→ 卡组 chips（含「＋ 新建」）→ 模板 chips → 内容区 → 标签区 → 主按钮 |
+| 内部状态 | `_deck`（默认 `state.cardIndex.deckNames().firstOrNull ?? '默认'`）、`_template`（默认 `kCardTemplates.first`）、`_tags`、四个 `TextEditingController`（cloze / front / back / tag），`dispose` 全部释放 |
+| 建卡 | `state.cardService!.createCard(type:…, deck:_deck, source:'手动添加', anchor:…, tags:…)` → `await state.persistCards()` |
+| 成功后 | **弹层不关**：清空内容输入；保留卡组 / 模板 / 标签；`toast('已添加 1 张填空题到「X」')`（问答 / 遮挡同理改词） |
+| 填空校验 | 空 → `toast('先写点内容')`；不含 `==` → `toast('要用 ==双等号== 标出挖空的部分')` |
+| 问答校验 | 正面为空 → `toast('正面不能为空')`；两面都填才建卡，`anchor = nc.joinBasicAnchor(front, back)` |
+| 标签 | 输入 + 「加」按钮，去重；chip 上 `onDeleted` 可移除 |
+| 新建卡组 | chips 末尾「＋ 新建」→ `promptText(title:'新建卡组')` → `state.createDeck`，空名/重名分别提示，成功后选中新卡组 |
+| 遮挡 | 「选一张图片开始框选」→ 附件里筛 `nc.isImagePath` → `SimpleDialog` 选图（无图时 `toast('先去笔记里插入一张图片，再来做遮挡卡')`）→ `Navigator.pop` 关弹层 → `onOcclusion(image, deck)` |
+| 完成 | 右上「完成」= `Navigator.pop(ctx)` |
+
+测试用 Key（固定，不许改名）：`add-sheet`、`add-deck-<名>`、`add-new-deck`、`add-template-cloze|basic|occ`、`add-cloze-input`、`add-front-input`、`add-back-input`、`add-tag-input`、`add-tag-confirm`、`add-submit`、`add-done`、`add-pick-image-<url>`。
+
+### P17-2 重写 `app/lib/pages/cards_page.dart`
+
+- 保留：卡组列表 `_DeckCard`、`_createDeck()` 的表单逻辑、空状态、点击进 `ReviewPage`。
+- **删除**：`_expandedPanel`、`_template`、`_tags`、`_tagInput`、`_buildAddPanel()`、`_panel()`、`_addCard()`、`_addClozeCard()`、`_addBasicCard()`、`_addOcclusionCards()`、`_addTag()`、`_templateShort` 及 AppBar 的「＋」按钮。
+- 新增：
+
+```dart
+floatingActionButton: FloatingActionButton(
+  key: const Key('cards-fab'),
+  onPressed: _showAddMenu,
+  child: const Icon(Icons.add),
+),
+```
+
+- `_showAddMenu()`：`showModalBottomSheet` + `SafeArea`，三个 `ListTile`（各自包在 `Material(color: colors.elev)` 语义内，避免 ink 断言）：
+  - `Key('menu-add-card')` 添加卡片 / 「选卡组、模板，写好内容直接建卡」
+  - `Key('menu-new-deck')` 新建卡组 / 「按科目或主题分开整理」
+  - `Key('menu-manager')` 卡片管理器 / 「搜索、筛选、批量整理全部卡片」
+  - 每项 `leading: Icon`、`title: Text`、`subtitle: Text`、`onTap: () => Navigator.pop(ctx, 'add'|'deck'|'manager')`，按返回值分发。
+- `_openAddSheet()` → `showAddCardSheet(...)`，拿到文案后 `toast(context, msg)` + `setState(() {})`；`onOcclusion` 里 `Navigator.push(OcclusionPage(imageUrl:, source:'手动添加', deck: deck))`，返回后 `setState`。
+- `_openManager()` → `Navigator.push(CardManagerPage(state: widget.state))`，`.then((_) => setState(() {}))`。
+- 列表 `padding` 改 `EdgeInsets.fromLTRB(16, 12, 16, 96)`（FAB 不挡最后一行）。
+- 空状态文案按 PRD：引导去文档用 `==文字==` 制卡，或「点右下角 + 手动添加」。
+- 本页所有 UI 文案统一「卡组」。
+
+### P17-3 测试：迁移 + 新增
+
+- **新增** `app/test/cards_add_sheet_test.dart`（把 `cards_add_panel_test.dart` 的 8 条用例逐条迁移，功能点一条不丢）：
+
+| 原用例（cards_add_panel_test.dart） | 新用例（cards_add_sheet_test.dart） |
+|---|---|
+| 折叠面板一次只展开一个 | 弹层打开后三块（卡组/模板/标签/内容）同屏可见 |
+| 选模板后按钮文案跟着变 | 切模板 → 主按钮「添加问答卡片 / 选一张图片开始框选」 |
+| 填空题缺 `==` 提示 | 同（断言 toast + 不建卡） |
+| 填空题建卡 | 同（anchor + toast + 输入被清空 + 弹层仍在） |
+| 问答正反面进锚点 | 同（`splitBasicAnchor` 断言 front/back） |
+| 标签带进新卡 | 同（加 chip → 建卡 → `cards.single.tags == ['英语']`） |
+| 图片遮挡无图提示 | 同 |
+| 图片遮挡选图进框选页 | 同（选图后断言 `find.byType(OcclusionPage)`） |
+| 卡组选中副标题显示已选 | 改成：选卡组 chip → 顶部「保存到：X」更新 + 新卡进该卡组 |
+
+- **重写** `app/test/cards_page_test.dart`：① FAB 存在且 AppBar 无 ＋；② 点 FAB 菜单三项齐全；③ 空状态文案；④ 卡组行统计与点击进复习；⑤ 菜单「新建卡组」建组后出现在列表；⑥ 菜单「卡片管理器」能进 `CardManagerPage`。
+- **删除** `app/test/cards_add_panel_test.dart`（用例已迁移，不是砍覆盖）。
+- 断言要点：弹层每次打开后 `await tester.pumpAndSettle()`；toast 用 `find.text(...)`；不要在弹层里用 `CircularProgressIndicator`。
+
+### P17-4 术语统一（全仓，1 个 commit）
+
+```bash
+grep -rn "牌组" app/lib app/test core/lib core/test
+```
+
+- `review_page.dart` 菜单「移动牌组」→「移动卡组」；对应测试字符串同步改。
+- `cards_page.dart` 旧折叠面板文案随重写消失；`changelog.dart` 历史条目**不改**（历史记录保留原样）。
+
+### P17-5 验收（DoD）
+
+- [ ] 闪卡页：标题栏无按钮、右下角 ＋、列表不被 FAB 遮挡。
+- [ ] ＋ 菜单三项都能进；新建卡组空名/重名提示正确。
+- [ ] 添加弹层：四种校验（空内容 / 缺 `==` / 正面空 / 无图片）文案正确；三种模板都能建卡。
+- [ ] 建卡后弹层不关、内容清空、卡组数字更新；「完成」退出。
+- [ ] `cards_add_sheet_test` 9 条 + `cards_page_test` 6 条全绿（CI `verify.yml`）。
+- [ ] push 后 `verify.yml` 绿，`build.yml` 出 APK。
+
+## 7.4 P18 卡片管理器（L）
+
+### P18-1 core 查询模块 `core/lib/src/fsrs/card_query.dart`（本地可验，先做）
+
+```dart
+enum CardSortField { due, deck, state, reps }
+enum CardStatusFilter { all, suspended, buried }
+
+class CardFilter {
+  const CardFilter({
+    this.query = '',
+    this.deck,
+    this.type,
+    this.states = const <CardState>{},
+    this.status = CardStatusFilter.all,
+  });
+  final String query;
+  final String? deck;
+  final CardType? type;
+  final Set<CardState> states;   // 空 = 不按状态筛
+  final CardStatusFilter status;
+}
+
+List<CardInfo> filterCards(Iterable<CardInfo> cards, CardFilter filter, {DateTime? now});
+List<CardInfo> sortCards(List<CardInfo> cards, CardSortField field);
+
+String cardSearchText(CardInfo card);   // 内容 + 卡组 + 标签 + 来源，小写
+String cardPreviewText(CardInfo card);  // 列表摘要
+String cardStateLabel(CardState state); // 新 / 学习 / 复习（relearning 归「学习」）
+bool isBuried(CardInfo card, {DateTime? now});
+```
+
+规则（写进文档注释 + 测试）：
+- `query` 按空格切词，**全部命中**（AND），忽略大小写与空词；命中范围 = `cardSearchText`。
+- `cardPreviewText`：`cloze` → `anchor` 原文（保留 `==`，高亮由 UI 做）；`basic` → `splitBasicAnchor(anchor).front`；`occlusion` → `图片遮挡卡 · <图片文件名>`；`anchor` 为空 → `（无内容）`。
+- `isBuried`：`buriedUntil != null && buriedUntil.isAfter(now ?? DateTime.now())`。
+- `sortCards`：`due` 升序、`due == null` 排最后；`deck` 按名称再按 due；`state` 顺序 `new < learning < relearning < review` 再按 due；`reps` 降序。
+- 导出：`core/lib/notecode_core.dart` 加 `export 'src/fsrs/card_query.dart';`。
+
+**测试** `core/test/fsrs/card_query_test.dart`（约 22 条，见 §7.6）。本地必须绿：
+
+```bash
+cd core && /opt/dart-arm64/dart-sdk/bin/dart analyze && /opt/dart-arm64/dart-sdk/bin/dart test
+```
+
+### P18-2 页面骨架 `app/lib/pages/card_manager_page.dart`
+
+```
+CardManagerPage(state)
+├─ AppBar：返回 /「卡片管理器」/ TextButton「选择」⇄「完成」
+├─ 搜索框（Key('cm-search')，TextEditingController + onChanged → setState）
+├─ 筛选行（横向 SingleChildScrollView）：ActionChip ×4
+│    Key('cm-filter-deck'|'cm-filter-type'|'cm-filter-state'|'cm-filter-sort')
+│    文案「卡组：全部」「模板：全部」「状态：全部」「排序：到期」，非默认时 `selected: true`
+├─ 统计行（Key('cm-summary')）：「共 N 张 · 新 x · 学 y · 复 z」或「筛选出 N 张（全部 M 张）」
+├─ Expanded：ListView.builder → _CardRow（Key('card-row-<id>')）
+└─ 选择模式时 bottomNavigationBar：操作条（Key('cm-selbar')）
+```
+
+- 列表数据：`filterCards(state.cardIndex.cards, filter)` → `sortCards(..., field)`（纯同步，数千张也 OK）。
+- 行内容：模板图标、`cardPreviewText`、第二行「卡组 · 状态 · 到期」+ 标签、暂停/搁置徽标；暂停/搁置行整体 `opacity 0.6`。
+- 到期文案：`due == null` → 「未排」；今天及以前 → 「今天到期」/「逾期 N 天」；以后 → 「N 天后」。放在 `app/lib/util.dart` 或页面私有函数，测试可直接调。
+- 点行：选择模式 → 切换选中；否则 → 打开详情弹层。
+
+### P18-3 详情弹层 `app/lib/widgets/card_detail_sheet.dart`
+
+```dart
+Future<void> showCardDetailSheet(BuildContext context, {
+  required nc.CardInfo card,
+  required Future<void> Function() onEditContent,
+  required Future<void> Function() onMoveDeck,
+  required Future<void> Function() onEditTags,
+  required Future<void> Function() onToggleSuspend,
+  required Future<void> Function() onToggleBury,
+  required Future<void> Function() onOpenSource,
+  required Future<void> Function() onDelete,
+  required void Function() onRerender,
+});
+```
+
+- 内容区：cloze 一个块（`==答案==` 用 `TextSpan` 高亮）；basic 两块「正面 / 背面」；occlusion 一块（图片文件名 + 「遮挡区 1 个」）。
+- 标签行：只读 chips；统计行：`复习 N 次 · 忘记 M 次 · <到期文案>`；来源行：路径 + `↗`。
+- 操作列表（`ListTile`，带 Key）：`detail-edit` / `detail-move` / `detail-tags` / `detail-suspend` / `detail-bury` / `detail-source` / `detail-delete`（危险色）。
+- 动作执行后：`Navigator.pop` 关弹层 → 回调 → 页面 `setState` + `persistCards`。
+
+### P18-4 对话框与小工具 `app/lib/widgets/card_dialogs.dart`
+
+| 函数 | 说明 |
+|---|---|
+| `Future<String?> showDeckPicker(context, {required List<String> decks, String? current, String title})` | 底部弹层选卡组，当前项打勾（Key `deck-pick-<名>`） |
+| `Future<String?> showEditCardContent(context, {required nc.CardInfo card})` | cloze：单 `TextField` 校验 `==`；basic：正/背两个 `TextField`（Key `edit-front` / `edit-back`）；返回新 anchor（occ 直接返回 null 走重新框选） |
+| `Future<List<String>?> showEditCardTags(context, {required List<String> tags})` | 单输入框，逗号/顿号分隔，留空 = 清空 |
+| `Future<bool> confirmDeleteCards(context, {required int count})` | 二次确认，文案「只删卡片，来源笔记不受影响」 |
+| `String dueLabel(DateTime? due, {DateTime? now})` | 到期文案，页面与详情共用 |
+
+### P18-5 页面动作接线（全部 `await state.persistCards()` 后 `setState`）
+
+- 编辑内容：cloze → `service.updateAnchor(id, text)`（校验文案同 P17）；basic → `updateAnchor(id, nc.joinBasicAnchor(front, back))`；occ → `toast('遮挡卡请重新框选')` + push `OcclusionPage(imageUrl: card.image!, source: card.source, deck: card.deck)`。
+- 改卡组：`service.moveToDeck`；改标签：`service.updateTags`。
+- 暂停/恢复：`service.setSuspended(id, !card.suspended)`，toast「已暂停，不进复习」/「已恢复」。
+- 搁置/取消：`service.buryCard(id)`（默认明天零点）/ `service.unburyCard(id)`。
+- 删除：`confirmDeleteCards` → `service.deleteCard(id)` → toast「已删除 1 张卡片」。
+- 打开来源笔记：`state.readNote` 对不存在的文件返回空笔记、**不抛异常**，所以先用 `await state.listNotePaths()` 判存在；存在 → push `EditorPage(state:, notePath: card.source)`；不存在 → `toast('来源笔记不存在')`。
+- 多选：`Set<String> _selected`；操作条「已选 N 张 · 改卡组 / 暂停 / 删除 / 取消」；批量改卡组用 `showDeckPicker`，批量暂停/删除循环调用 service；执行完清空选择。
+- 空结果：`'没有符合条件的卡片'` + 文字按钮「清除筛选」（重置 query/deck/type/state，保留排序）。
+
+### P18-6 接入闪卡页
+
+`cards_page.dart` 菜单第三项 → `_openManager()`（P17-2 已预留）。
+
+### P18-7 测试 `app/test/card_manager_page_test.dart`（约 19 条，见 §7.6）
+
+- 统一用 `AppState(inMemory: true)` + `await state.init()`，先 `state.cardService!.createCard(...)` 造 6–8 张覆盖三模板 + 暂停 + 搁置。
+- 断言持久化：动作后 `await state.persistCards()`（内存模式写 `_files`），用 `state.cardIndex.cards` 断言即可。
+- 详情弹层动作后要 `pumpAndSettle` 两次（关弹层 + 刷新）。
+
+### P18-8 验收（DoD）
+
+- [ ] 管理器能从 ＋ 菜单进入、返回闪卡页。
+- [ ] 搜索 / 四筛选 / 统计行与样品一致；空结果有「清除筛选」。
+- [ ] 三种模板卡片详情渲染正确；七项操作都生效且持久化。
+- [ ] 多选批量改卡组 / 暂停 / 删除都生效，删除有确认与张数。
+- [ ] `card_query_test` 22 条（本地绿）+ `card_manager_page_test` 19 条（CI 绿）。
+- [ ] 不动 `review_page.dart` 交互逻辑（只改一句菜单文案）。
+
+## 7.5 P19 回归与交付（S）
+
+1. `core`：`dart analyze` 0 问题 + `dart test` 全绿（≥318 项）。
+2. `app`：CI `verify.yml` 全绿（widget 测试 ≥140 项、`flutter analyze` 0 error）。
+3. 版本号：`app/pubspec.yaml` `version: 0.6.0+2`。
+4. `app/lib/changelog.dart` 顶部插 `ChangelogEntry(version: '0.6.0', date: '2026-12-04', items: [...])`，6 条：
+   - 闪卡页：添加入口收进右下角 ＋（文档页同款），菜单＝添加卡片 / 新建卡组 / 卡片管理器
+   - 添加卡片：底部弹层一屏完成（卡组 / 模板 / 标签 / 内容），加完可连续添加，内容清空、「完成」退出
+   - 卡片管理器：搜索内容/卡组/标签/来源，卡组 / 模板 / 状态 / 排序四筛选，实时统计
+   - 卡片详情：看完整内容与统计，改内容 / 改卡组 / 改标签 / 暂停 / 搁置 / 删除 / 打开来源笔记
+   - 批量：右上「选择」多选，批量改卡组 / 暂停 / 删除
+   - 术语统一「卡组」，添加卡片不再页面上常驻表单
+5. `HANDOFF.md` 更新到 v0.6.0；本计划 §7 勾选；PRD §9 增量条目状态更新。
+6. push → `build.yml` 绿 → 从 Release 下载 APK 到 `/sdcard/Download/DSH-Go/notecode-v0.6.0.apk`，核对大小/时间。
+7. 交付手测清单（给用户 8 条）：
+   1. 闪卡页只有一个 ＋；点开菜单三项都在。
+   2. 添加填空 / 问答 / 遮挡各一张，加完弹层还在，能连加。
+   3. 新建卡组空名、重名提示；新建后出现在列表与弹层卡组里。
+   4. 管理器搜索「闭包」只剩相关卡；清空复原。
+   5. 四个筛选各点一遍，统计行跟着变；无结果有「清除筛选」。
+   6. 详情里改内容 / 改卡组 / 改标签，返回列表已变。
+   7. 暂停与搁置的小标、变淡；恢复后正常。
+   8. 多选两张批量删除，确认框显示 2 张。
+
+## 7.6 测试用例清单（本次新增 / 改写）
+
+**core `test/fsrs/card_query_test.dart`（22）**：空 query 全量；命中内容 / 卡组 / 标签 / 来源；大小写不敏感；多词 AND；单卡组过滤；单模板过滤；states 多选；status=suspended；status=buried（含 buriedUntil 已过期不算）；组合过滤；sort due（升序 + null 最后）；sort deck；sort state 顺序；sort reps 降序；preview cloze；preview basic 正面；preview occ 文件名；preview 空 anchor；cardSearchText 四来源齐全；cardStateLabel（含 relearning）；isBuried 边界。
+
+**app `test/cards_add_sheet_test.dart`（9）**：见 P17-3 表格。
+
+**app `test/cards_page_test.dart`（6）**：FAB 存在 / 菜单三项 / 空状态 / 列表与进复习 / 菜单建组 / 菜单进管理器。
+
+**app `test/card_manager_page_test.dart`（19）**：初始列表与统计；搜索命中；清空；空结果 + 清除筛选；卡组筛选；模板筛选；状态筛选（暂停、搁置）；排序（卡组 / 复习次数）；详情 cloze；详情 basic；详情 occ；编辑内容保存；填空缺 `==` 拦截；改卡组；改标签；暂停恢复；搁置取消；删除（取消 / 确认）；多选批量（改卡组 / 暂停 / 删除）；打开来源笔记（存在 / 不存在）。*（按实际合并约 19 条，覆盖点不减少）*
+
+**目标数量**：core 296 → ≥318；app 116 → ≥140。原有测试只增不删（`cards_add_panel_test.dart` 为迁移，用例点全部落到新文件）。
+
+## 7.7 新增技术决策
+
+| 编号 | 决策 | 理由 |
+|------|------|------|
+| D9 | 添加卡片用 `showModalBottomSheet(isScrollControlled:true)` + `viewInsets.bottom` + `SingleChildScrollView` | 键盘不挡输入框；符合项目约定「弹层一律可滚」 |
+| D10 | 搜索 / 筛选 / 排序全部放 core（`card_query.dart`） | 本机无 Flutter，core 能用 `dart test` 全量验证，UI 只做渲染 |
+| D11 | 管理器自带对话框，不重构 `review_page.dart` 的动作逻辑 | 复习页有 13 轮回归测试，本增量不改它，降低回归面；重复逻辑后续统一 |
+| D12 | 编辑内容只改 `CardInfo.anchor`，不回写来源笔记 | 与 PRD §12 第 6 条一致；`updateAnchor` 现成 |
+| D13 | 暂停 / 搁置复用 `CardService.setSuspended / buryCard / unburyCard` | 语义已实现且有测试，不新增字段 |
+| D14 | 管理器入口挂 FAB 菜单第三项 | PRD §12 第 8 条；不占顶栏 |
+| D15 | 术语统一「卡组」，含复习页菜单文案 | PRD §12 第 9 条 |
+| D16 | 遮挡卡预览显示图片文件名，不显示「区域 N」 | `Occlusion` 没有序号字段，按同图顺序推断会因删卡跳号 |
+
+## 7.8 与 PRD 的落地细则（3 条偏差，均为实现可行性）
+
+1. PRD 5.21 的「图片遮挡卡 · 区域 N」→ 实现为「图片遮挡卡 · 图片名」（见 D16）；如需序号，需给 `Occlusion` 加 `index` 字段（另开增量）。
+2. 「打开来源笔记」若来源笔记已被删除 → toast「来源笔记不存在」，不重建笔记。
+3. 列表性能：第一版用 `ListView.builder` 直接渲染（无分页）；卡片数 >2000 再考虑分页（§11 开放问题）。
+
+## 7.9 风险与回滚
+
+| # | 风险 | 缓解 |
+|---|------|------|
+| R7 | 底部弹层 + 键盘在真机被挡 | `isScrollControlled` + `viewInsets` 内边距 + 可滚（D9）；CI 出包后手测第 2 条 |
+| R8 | widget 测试里弹层动画 / SnackBar 导致 `pumpAndSettle` 超时 | 弹层内容不用 `CircularProgressIndicator`；toast 用 `ScaffoldMessenger`；必要时 `pump(Duration)` 替代 |
+| R9 | 旧 `cards_add_panel_test` 与重写页面冲突 | 先迁移用例再删旧文件，一条功能点都不丢；CI 绿了才算完成 |
+| R10 | 大量卡片渲染卡顿 | 查询在 core 纯同步 + `ListView.builder`；先按 1000 张目标手测 |
+| R11 | 改 `review_page.dart` 文案触发 P13 测试回归 | 只改 1 处菜单字符串 + 同步测试断言；单独 commit，方便 revert |
+| R12 | 只在 CI 验证，报错定位慢 | 每步小步 push；core 先本地全绿；CI 失败先下 `actions/runs/<id>/logs` grep 失败用例名 |
+
+## 7.10 交付清单（执行时逐条勾）
+
+- [ ] P17 闪卡页改造完成（FAB + 三步菜单 + 添加弹层），`cards_add_sheet_test` 9 条 / `cards_page_test` 6 条绿
+- [ ] P18 core `card_query.dart` + 22 条测试，本地 `dart test` 全绿
+- [ ] P18 卡片管理器页 + 详情 + 7 项操作 + 多选批量，19 条 widget 测试绿
+- [ ] 术语统一「卡组」（全仓 grep 无「牌组」残留，changelog 历史除外）
+- [ ] `pubspec.yaml` 0.6.0+2 + `changelog.dart` 0.6.0 六条 + HANDOFF 更新
+- [ ] CI `verify.yml` + `build.yml` 双绿，APK 下到 `/sdcard/Download/DSH-Go/notecode-v0.6.0.apk`
+- [ ] 用户手测 8 条通过
+
+## 7.11 命令速查
+
+```bash
+# core（本机可直接跑）
+cd /sdcard/dshGo_App/NoteCode/core
+/opt/dart-arm64/dart-sdk/bin/dart analyze
+/opt/dart-arm64/dart-sdk/bin/dart test
+
+# app（只能靠 CI）
+cd /sdcard/dshGo_App/NoteCode && git add -A && git commit -m "P17 …" && git push
+bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
+
+# 看失败用例（CI 失败时）
+#   gh run view <id> --log-failed  或下载 actions/runs/<id>/logs 的 zip 后 grep "❌\|FAILED"
+```
