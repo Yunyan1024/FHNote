@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../changelog.dart';
 import '../theme.dart';
 import '../util.dart';
+import 'attachments_page.dart';
 import 'changelog_page.dart';
 import 'folder_picker_page.dart';
 import 'oss_settings_page.dart';
@@ -37,9 +38,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _openChangelog() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const ChangelogPage()),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const ChangelogPage()));
     final prefs = await widget.state.readPrefs();
     prefs['lastSeenVersion'] = latestChangelogVersion;
     await widget.state.writePrefs(prefs);
@@ -60,19 +60,16 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) toast(context, '存储位置已切换到：$path');
     } catch (_) {
       if (mounted) {
-        toast(
-          context,
-          '无法写入该位置。请到 系统设置 → 应用 → NoteCode → 权限 开启「所有文件访问」。',
-        );
+        toast(context, '无法写入该位置。请到 系统设置 → 应用 → NoteCode → 权限 开启「所有文件访问」。');
       }
     }
   }
 
   String get _themeLabel => switch (widget.state.themeMode) {
-        ThemeMode.dark => '深色',
-        ThemeMode.light => '浅色',
-        ThemeMode.system => '跟随系统',
-      };
+    ThemeMode.dark => '深色',
+    ThemeMode.light => '浅色',
+    ThemeMode.system => '跟随系统',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -86,84 +83,112 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.all(16),
         children: [
           _SectionTitle('外观', colors: colors),
-          _SettingsCard(colors: colors, children: [
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.brightness_6_outlined,
-              title: '主题',
-              value: _themeLabel,
-              onTap: () {
-                final next = state.themeMode == ThemeMode.system
-                    ? ThemeMode.dark
-                    : state.themeMode == ThemeMode.dark
-                        ? ThemeMode.light
-                        : ThemeMode.system;
-                state.setTheme(next);
-              },
-            ),
-          ]),
+          _SettingsCard(
+            colors: colors,
+            children: [
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.brightness_6_outlined,
+                title: '主题',
+                value: _themeLabel,
+                onTap: () {
+                  final next = state.themeMode == ThemeMode.system
+                      ? ThemeMode.dark
+                      : state.themeMode == ThemeMode.dark
+                      ? ThemeMode.light
+                      : ThemeMode.system;
+                  state.setTheme(next);
+                },
+              ),
+            ],
+          ),
           _SectionTitle('存储', colors: colors),
-          _SettingsCard(colors: colors, children: [
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.folder_open_outlined,
-              title: '存储位置',
-              value: state.ws.rootPath,
-              onTap: _pickStorage,
-            ),
-          ]),
+          _SettingsCard(
+            colors: colors,
+            children: [
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.folder_open_outlined,
+                title: '存储位置',
+                value: state.ws.rootPath,
+                onTap: _pickStorage,
+              ),
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.attachment_outlined,
+                title: '附件管理',
+                value: '占用 / 引用 / 压缩',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AttachmentsPage(state: state),
+                  ),
+                ),
+              ),
+            ],
+          ),
           _SectionTitle('云存储', colors: colors),
-          _SettingsCard(colors: colors, children: [
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.cloud_outlined,
-              title: '阿里云 OSS',
-              value: '备份与恢复',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => OssSettingsPage(state: state),
+          _SettingsCard(
+            colors: colors,
+            children: [
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.cloud_outlined,
+                title: '阿里云 OSS',
+                value: '备份与恢复',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => OssSettingsPage(state: state),
+                  ),
                 ),
               ),
-            ),
-          ]),
+            ],
+          ),
           _SectionTitle('复习', colors: colors),
-          _SettingsCard(colors: colors, children: [
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.schedule_outlined,
-              title: 'FSRS 调度算法',
-              value: 'FSRS-5 默认',
-              onTap: () => showDialog<void>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('FSRS 调度'),
-                  content: const Text('采用 FSRS-5 算法（19 参数官方默认值），期望回忆率 90%。参数调整将在后续版本开放。'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('知道了'),
+          _SettingsCard(
+            colors: colors,
+            children: [
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.schedule_outlined,
+                title: 'FSRS 调度算法',
+                value: 'FSRS-5 默认',
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('FSRS 调度'),
+                    content: const Text(
+                      '采用 FSRS-5 算法（19 参数官方默认值），期望回忆率 90%。参数调整将在后续版本开放。',
                     ),
-                  ],
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('知道了'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ]),
+            ],
+          ),
           _SectionTitle('关于', colors: colors),
-          _SettingsCard(colors: colors, children: [
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.info_outline,
-              title: '版本',
-              value: 'v0.4.0',
-            ),
-            _SettingsItem(
-              colors: colors,
-              icon: Icons.campaign_outlined,
-              title: '更新记录',
-              showBadge: _hasUnread,
-              onTap: _openChangelog,
-            ),
-          ]),
+          _SettingsCard(
+            colors: colors,
+            children: [
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.info_outline,
+                title: '版本',
+                value: 'v0.4.0',
+              ),
+              _SettingsItem(
+                colors: colors,
+                icon: Icons.campaign_outlined,
+                title: '更新记录',
+                showBadge: _hasUnread,
+                onTap: _openChangelog,
+              ),
+            ],
+          ),
         ],
       ),
     );

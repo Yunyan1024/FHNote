@@ -9,6 +9,7 @@ export 'src/fsrs/card_index.dart';
 export 'src/fsrs/card_service.dart';
 export 'src/markdown/media_ops.dart';
 export 'src/markdown/parser.dart';
+export 'src/media/attachments.dart';
 export 'src/media/bookmark.dart';
 export 'src/media/media_index.dart';
 export 'src/media/media_type.dart';

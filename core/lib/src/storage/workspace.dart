@@ -25,6 +25,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../fsrs/card_index.dart';
+import '../media/attachments.dart' as media;
 import '../media/bookmark.dart';
 import '../media/media_index.dart';
 import '../models/note.dart';
@@ -187,6 +188,70 @@ class Workspace {
       i++;
     }
     return '$attachmentsDirName/$base-$i$ext';
+  }
+
+  /// 扫描附件：占用大小 + 被哪些笔记引用（PRD 5.19 附件管理）。
+  Future<List<media.AttachmentStat>> scanAttachments() async {
+    final attachments = await listAttachments();
+    final notes = <String, String>{};
+    for (final entry in await listTree()) {
+      for (final noteRel in _collectNotePaths(entry)) {
+        try {
+          notes[noteRel] = (await readNote(noteRel)).body;
+        } catch (_) {
+          // 读不动的笔记跳过，不影响其它统计
+        }
+      }
+    }
+    return media.scanAttachments(
+      attachments: attachments,
+      noteBodies: notes,
+      sizeOf: (rel) {
+        try {
+          return File(_absFor(rel)).lengthSync();
+        } catch (_) {
+          return 0;
+        }
+      },
+    );
+  }
+
+  List<String> _collectNotePaths(WorkspaceEntry entry) {
+    final out = <String>[];
+    void walk(WorkspaceEntry e) {
+      if (e.isFolder) {
+        for (final child in e.children) {
+          walk(child);
+        }
+      } else if (e.type == EntryType.note) {
+        out.add(e.relativePath);
+      }
+    }
+
+    walk(entry);
+    return out;
+  }
+
+  /// 压缩一张图片附件：重新编码成更小的 JPEG。
+  ///
+  /// 返回是否真的变小并写回；解码失败 / 不是图片 / 没变小都返回 false（保留原文件）。
+  Future<bool> compressAttachment(
+    String rel, {
+    int quality = 75,
+    int maxSide = 2048,
+  }) async {
+    if (!media.isCompressibleImage(rel)) return false;
+    final file = File(_absFor(rel));
+    if (!await file.exists()) return false;
+    final bytes = await file.readAsBytes();
+    final out = media.compressImageBytes(
+      bytes,
+      quality: quality,
+      maxSide: maxSide,
+    );
+    if (out == null) return false;
+    await file.writeAsBytes(out, flush: true);
+    return true;
   }
 
   /// 读取整个工作区文件树。

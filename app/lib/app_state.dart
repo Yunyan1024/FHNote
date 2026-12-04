@@ -31,6 +31,7 @@ class AppState extends ChangeNotifier {
   final Map<String, String> _files = {}; // 相对路径 -> 内容
   final Map<String, String> _meta = {}; // meta 文件名 -> JSON 内容
   final Set<String> _memoryAttachments = {}; // 内存模式的附件相对路径
+  final Map<String, int> _memoryAttachmentSizes = {}; // 内存模式附件字节数
 
   // 自定义存储根目录（缓存 / inMemory 持久化）
   String? _customRoot;
@@ -445,6 +446,7 @@ class AppState extends ChangeNotifier {
     if (inMemory) {
       final rel = 'Attachments/$name';
       _memoryAttachments.add(rel);
+      _memoryAttachmentSizes[rel] = bytes.length;
       return rel;
     }
     try {
@@ -472,8 +474,29 @@ class AppState extends ChangeNotifier {
 
   /// 删除附件；返回是否真的删掉。
   Future<bool> deleteAttachment(String rel) async {
-    if (inMemory) return _memoryAttachments.remove(rel);
+    if (inMemory) {
+      _memoryAttachmentSizes.remove(rel);
+      return _memoryAttachments.remove(rel);
+    }
     return _ws!.deleteAttachment(rel);
+  }
+
+  /// 附件统计：大小 + 被哪些笔记引用（PRD 5.19）。
+  Future<List<nc.AttachmentStat>> scanAttachments() async {
+    if (inMemory) {
+      return nc.scanAttachments(
+        attachments: _memoryAttachments,
+        noteBodies: Map<String, String>.from(_files),
+        sizeOf: (rel) => _memoryAttachmentSizes[rel] ?? 0,
+      );
+    }
+    return _ws!.scanAttachments();
+  }
+
+  /// 压缩图片附件（重新编码）；返回是否真的变小。
+  Future<bool> compressAttachment(String rel) async {
+    if (inMemory) return false; // 内存模式没有真实图片可压缩
+    return _ws!.compressAttachment(rel);
   }
 
   // ── 媒体排版索引（media.json 侧车）──────────────

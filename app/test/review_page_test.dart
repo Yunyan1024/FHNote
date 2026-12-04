@@ -34,6 +34,13 @@ void main() {
     String deck = '英语',
     double? imageAspect,
   }) async {
+    // 用手机比例的高窗口（800 × 1400），否则三点菜单在 600 高的测试窗口里放不下
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
     await tester.pumpWidget(
       MaterialApp(
         home: ReviewPage(state: state, deck: deck, imageAspect: imageAspect),
@@ -79,7 +86,7 @@ void main() {
   });
 
   testWidgets('挖空卡正面遮住答案、背面给出原句', (tester) async {
-    addCard(anchor: '==闭包== 是函数和它的词法环境');
+    addCard(type: nc.CardType.cloze, anchor: '==闭包== 是函数和它的词法环境');
     await pumpReview(tester);
 
     expect(find.text('____ 是函数和它的词法环境'), findsOneWidget);
