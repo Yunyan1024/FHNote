@@ -252,7 +252,7 @@
     "app/test/mindmap_make_cards_test.dart": 2,
     "app/test/mindmap_page_test.dart": 3,
     "app/test/occlusion_page_test.dart": 6,
-    "app/test/review_page_test.dart": 18,
+    "app/test/review_page_test.dart": 23,
     "app/test/settings_page_test.dart": 1,
     "app/test/settings_theme_test.dart": 2,
     "app/test/update_page_test.dart": 11,
@@ -287,6 +287,6 @@
   "totals": {
     "features": 53,
     "testFiles": 51,
-    "cases": 524
+    "cases": 529
   }
 }
