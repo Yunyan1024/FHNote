@@ -1,7 +1,7 @@
 # NoteCode 开发计划（v1.3）
 
 > 依据：PRD.md v1.3（2026-12-04 已确认）
-> 状态：✅ P8–P16 已完成并交付 v0.5.0+1（core 296 项测试 + 116 项 app widget 测试全绿）；🟡 **P17–P19 为 v1.3 增量计划（目标 v0.6.0+2），待执行**，见 §7
+> 状态：✅ P8–P19 全部完成并交付 v0.6.0+2（core **323** 项测试 + app **150** 项 widget 测试全绿，`dart analyze` 0 问题，CI 验证与打包双绿），见 §7
 
 ---
 
@@ -645,15 +645,20 @@ Future<void> showCardDetailSheet(BuildContext context, {
 | R11 | 改 `review_page.dart` 文案触发 P13 测试回归 | 只改 1 处菜单字符串 + 同步测试断言；单独 commit，方便 revert |
 | R12 | 只在 CI 验证，报错定位慢 | 每步小步 push；core 先本地全绿；CI 失败先下 `actions/runs/<id>/logs` grep 失败用例名 |
 
-## 7.10 交付清单（执行时逐条勾）
+## 7.10 交付清单（✅ 已全部完成）
 
-- [ ] P17 闪卡页改造完成（FAB + 三步菜单 + 添加弹层），`cards_add_sheet_test` 9 条 / `cards_page_test` 6 条绿
-- [ ] P18 core `card_query.dart` + 22 条测试，本地 `dart test` 全绿
-- [ ] P18 卡片管理器页 + 详情 + 7 项操作 + 多选批量，19 条 widget 测试绿
-- [ ] 术语统一「卡组」（全仓 grep 无「牌组」残留，changelog 历史除外）
-- [ ] `pubspec.yaml` 0.6.0+2 + `changelog.dart` 0.6.0 六条 + HANDOFF 更新
-- [ ] CI `verify.yml` + `build.yml` 双绿，APK 下到 `/sdcard/Download/DSH-Go/notecode-v0.6.0.apk`
-- [ ] 用户手测 8 条通过
+- [x] P17 闪卡页改造完成（FAB + 三步菜单 + 添加弹层），`cards_add_sheet_test` **11** 条 / `cards_page_test` **7** 条绿
+- [x] P18 core `card_query.dart` + **27** 条测试，本地 `dart test` 全绿（core 总数 296 → 323）
+- [x] P18 卡片管理器页 + 详情 + 7 项操作 + 多选批量，**25** 条 widget 测试绿（app 总数 116 → 150）
+- [x] 术语统一「卡组」（lib/test 里 grep 无「牌组」残留，changelog 历史条目保留）
+- [x] `pubspec.yaml` 0.6.0+2 + `changelog.dart` 0.6.0 六条 + HANDOFF 更新
+- [x] CI `verify.yml` 绿（run 47241783088，commit 8292a94）+ `build.yml` 出 APK
+- [ ] 用户手测 8 条（发给用户自测）
+
+**实施备注**：
+- FAB 菜单的第三项「卡片管理器」随 P18 一起落地（P17 推送时菜单是两项），避免 P17 引用不存在的页面。
+- 实际用例数比计划多：core 27（计划 22）、管理器 25（计划 19）、添加弹层 11（计划 9）。
+- 与 PRD 的落地差异按 §7.8 执行：遮挡卡预览显示图片名而不是「区域 N」。
 
 ## 7.11 命令速查
 

@@ -1,6 +1,6 @@
 # NoteCode 交接摘要（HANDOFF）
 
-> 写于 2026-12-04。v0.5.0+1（P8–P16 全部完成）。新会话读这一份即可接上，不必翻旧对话。
+> 写于 2026-12-04。v0.6.0+2（P8–P18 全部完成）。新会话读这一份即可接上，不必翻旧对话。
 
 ## 1. 项目是什么
 
@@ -8,15 +8,17 @@
 数据是纯 Markdown，存手机公开目录，电脑 Typora/Obsidian 可直读。
 仓库：https://github.com/Yunyan1024/NoteCode.git （公开，master）
 
-## 2. 当前状态：P1–P16 全部完成
+## 2. 当前状态：P1–P18 全部完成
 
 | 内容 | 结果 |
 |------|------|
-| `core/` 纯 Dart 核心包 | ✅ **296 项** `dart test` 全绿，`dart analyze` 0 问题 |
-| `app/` Flutter UI 层 | ✅ **116 项** widget 测试全绿；`flutter analyze` 0 error（info/warning 不拦构建） |
-| 版本 | `v0.5.0+1`（`app/pubspec.yaml`） |
+| `core/` 纯 Dart 核心包 | ✅ **323 项** `dart test` 全绿，`dart analyze` 0 问题 |
+| `app/` Flutter UI 层 | ✅ **150 项** widget 测试全绿；`flutter analyze` 0 error（info/warning 不拦构建） |
+| 版本 | `v0.6.0+2`（`app/pubspec.yaml`） |
 | APK（固定链接） | https://github.com/Yunyan1024/NoteCode/releases/download/apk-latest/notecode.apk |
-| 带版本号的 Release | `v0.5.0`（App 内「设置 → 检查更新」读它），CI 每次打包自动更新 |
+| 带版本号的 Release | `v0.6.0`（App 内「设置 → 检查更新」读它），CI 每次打包自动更新 |
+
+v0.6.0（P17–P18）新增：闪卡页添加入口收进右下角 ＋ 二级菜单（添加卡片 / 新建卡组 / 卡片管理器）；添加卡片改底部弹层（卡组 / 模板 / 标签 / 内容一屏、连续添加）；新增卡片管理器（搜索 / 四筛选 / 排序 / 详情 / 改内容·卡组·标签·暂停·搁置·删除·打开来源笔记 / 多选批量）；core 新增 `card_query.dart`（27 项测试，搜索筛选排序全在纯 Dart 层）。
 
 v0.5.0（P8–P15）新增：图片/视频插入与排版（长按工具栏、拖角缩放、宽度侧车）、全屏视频播放器（倍速/书签/长按 2×）、Live 实况照片、图片遮挡卡、卡片折叠面板、复习页 Anki 化改造、附件管理（扫描/引用/压缩/清理）、版本更新（检查/下载/安装/忽略）。
 
