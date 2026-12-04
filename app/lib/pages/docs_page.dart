@@ -84,10 +84,24 @@ class _DocsPageState extends State<DocsPage> {
 
   bool _loading = true;
 
+  // ── v0.7.1：搜索 / 类型筛选 / 最近打开 ─────────
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+  String _filter = '全部';
+  Map<String, String> _bodies = const {};
+  bool _bodiesLoaded = false;
+  List<nc.NoteHit> _hits = const [];
+
   @override
   void initState() {
     super.initState();
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -196,12 +210,14 @@ class _DocsPageState extends State<DocsPage> {
             ? const Center(child: CircularProgressIndicator())
             : Column(
                 children: [
-                  if (_dir.isNotEmpty) _breadcrumb(_colors),
+                  _searchBar(_colors),
+                  _filterChips(_colors),
+                  if (_dir.isNotEmpty && _query.isEmpty) _breadcrumb(_colors),
                   if (_sorting) _sortBar(_colors),
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _refresh,
-                      child: _body(),
+                      child: _query.isEmpty ? _body() : _resultList(),
                     ),
                   ),
                 ],
@@ -293,17 +309,39 @@ class _DocsPageState extends State<DocsPage> {
   }
 
   Widget _body() {
-    final entries = _entries;
-    if (entries.isEmpty) return _empty();
+    final colors = _colors;
+    final all = _entries;
+    final entries = all.where((e) => _typePasses(_typeOf(e))).toList();
+    final recent = _recentSection(colors);
+    if (entries.isEmpty && recent.isEmpty) return _empty();
+    if (entries.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+        children: recent,
+      );
+    }
     if (_sorting) return _sortable(entries);
+    final header = recent;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-      itemCount: entries.length,
+      itemCount: entries.length + header.length,
       itemBuilder: (context, i) {
-        final e = entries[i];
-        return _row(e, sortable: false);
+        if (i < header.length) return header[i];
+        return _row(entries[i - header.length], sortable: false);
       },
     );
+  }
+
+  /// 条目类型（chips 筛选用）。
+  String _typeOf(nc.WorkspaceEntry e) {
+    switch (e.type) {
+      case nc.EntryType.database:
+        return '表格';
+      case nc.EntryType.mindmap:
+        return '导图';
+      default:
+        return '笔记';
+    }
   }
 
   Widget _empty() {

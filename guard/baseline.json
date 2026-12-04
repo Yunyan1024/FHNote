@@ -227,6 +227,16 @@
     ],
     "F-102": [
       "core/test/fusion/fusion_format_test.dart"
+    ],
+    "F-103": [
+      "app/test/docs_search_test.dart",
+      "core/test/markdown/search_test.dart"
+    ],
+    "F-104": [
+      "app/test/docs_search_test.dart"
+    ],
+    "F-105": [
+      "app/test/docs_search_test.dart"
     ]
   },
   "ciFiles": {
@@ -275,6 +285,7 @@
     "app/test/database_page_test.dart": 2,
     "app/test/docs_folder_nav_test.dart": 9,
     "app/test/docs_page_test.dart": 17,
+    "app/test/docs_search_test.dart": 6,
     "app/test/docs_sort_mode_test.dart": 5,
     "app/test/editor_inline_edit_test.dart": 4,
     "app/test/editor_make_cards_test.dart": 2,
@@ -310,6 +321,7 @@
     "core/test/markdown/media_ops_test.dart": 26,
     "core/test/markdown/media_test.dart": 13,
     "core/test/markdown/parser_test.dart": 17,
+    "core/test/markdown/search_test.dart": 6,
     "core/test/media/attachments_test.dart": 14,
     "core/test/media/bookmark_test.dart": 10,
     "core/test/media/live_photo_test.dart": 11,
@@ -327,8 +339,8 @@
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 61,
-    "testFiles": 58,
-    "cases": 578
+    "features": 64,
+    "testFiles": 60,
+    "cases": 590
   }
 }

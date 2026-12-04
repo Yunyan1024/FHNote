@@ -571,6 +571,25 @@
         "core/test/fusion/fusion_format_test.dart"
       ],
       "note": "2 条：日期/日期时间补零格式、解析 yyyy-MM-dd 且非法月日返回 null"
+    },
+    "F-103": {
+      "files": [
+        "app/test/docs_search_test.dart",
+        "core/test/markdown/search_test.dart"
+      ],
+      "note": "app 4 条：搜标题带路径、搜正文给片段、搜不到有提示、点结果进编辑器；core 6 条守住标题优先排序、片段截取与省略号、大小写、空查询、路径解析"
+    },
+    "F-104": {
+      "files": [
+        "app/test/docs_search_test.dart"
+      ],
+      "note": "选「表格」后只显示表格条目，普通笔记被过滤"
+    },
+    "F-105": {
+      "files": [
+        "app/test/docs_search_test.dart"
+      ],
+      "note": "最近打开区出现、点了直接进编辑器（数据来自 recent.json）"
     }
   }
 }
