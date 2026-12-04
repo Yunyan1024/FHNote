@@ -12,6 +12,7 @@ import android.widget.TextView;
 import com.notecode.data.CardInfo;
 import com.notecode.data.CardStore;
 import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.app.R;
 
@@ -49,8 +50,7 @@ public class CardsActivity extends Activity {
             }
         });
         bar.addView(occ);
-        root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(bar);
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
@@ -59,6 +59,7 @@ public class CardsActivity extends Activity {
         list.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 40));
         sv.addView(list);
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(Design.bottomNav(this, 1));
         setContentView(root);
         render();
     }

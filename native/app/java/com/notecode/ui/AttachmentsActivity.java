@@ -36,7 +36,7 @@ public class AttachmentsActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
 
-        LinearLayout bar = Ui.topBar(this, getString(R.string.ne_attachments));
+        LinearLayout bar = Design.topBar(this, getString(R.string.ne_attachments));
         TextView clean = Ui.action(this, getString(R.string.ne_delete_orphans));
         clean.setOnClickListener(new View.OnClickListener() {
             @Override

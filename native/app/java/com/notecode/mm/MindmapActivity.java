@@ -21,6 +21,7 @@ import com.notecode.data.FileNoteRepository;
 import com.notecode.data.MindmapStore;
 import com.notecode.data.NoteRepository;
 import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.MindTree;
 
@@ -50,7 +51,7 @@ public class MindmapActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
 
-        LinearLayout bar = Ui.topBar(this, name);
+        LinearLayout bar = Design.topBar(this, name);
         TextView add = Ui.action(this, getString(R.string.ne_mm_add_child));
         add.setOnClickListener(new View.OnClickListener() {
             @Override

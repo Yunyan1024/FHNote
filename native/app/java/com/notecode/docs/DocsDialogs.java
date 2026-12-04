@@ -6,9 +6,11 @@ import android.content.DialogInterface;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import com.notecode.app.R;
 import com.notecode.data.Entry;
 import com.notecode.data.NoteRef;
 import com.notecode.data.NoteRepository;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.Paths;
 
@@ -72,17 +74,18 @@ final class DocsDialogs {
 
     // ── 新建 ─────────────────────────────────────
     void createMenu() {
-        String where = host.currentDir().isEmpty() ? "根目录" : host.currentDir();
-        new AlertDialog.Builder(act)
-                .setTitle("新建（位置：" + where + "）")
-                .setItems(new String[]{"新建笔记", "新建文件夹"}, new DialogInterface.OnClickListener() {
+        String where = host.currentDir().isEmpty() ? act.getString(R.string.ne_root_dir)
+                : host.currentDir();
+        Design.sheet(act, act.getString(R.string.ne_create_where, where),
+                new String[]{act.getString(R.string.ne_new_note_action),
+                        act.getString(R.string.ne_new_folder_action)},
+                new Design.OnPick() {
                     @Override
-                    public void onClick(DialogInterface d, int which) {
-                        if (which == 0) newNote();
+                    public void onPick(int index) {
+                        if (index == 0) newNote();
                         else newFolder();
                     }
-                })
-                .show();
+                });
     }
 
     private void newNote() {
@@ -116,19 +119,19 @@ final class DocsDialogs {
 
     // ── 行菜单 ───────────────────────────────────
     void entryMenu(final Entry e) {
-        new AlertDialog.Builder(act)
-                .setTitle(e.title)
-                .setItems(new String[]{"打开", "重命名", "复制", "删除"},
-                        new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface d, int which) {
-                                if (which == 0) host.openEntry(e);
-                                else if (which == 1) rename(e);
-                                else if (which == 2) copy(e);
-                                else confirmDelete(e);
-                            }
-                        })
-                .show();
+        Design.sheet(act, e.title, new String[]{act.getString(R.string.ne_action_open),
+                        act.getString(R.string.ne_action_rename),
+                        act.getString(R.string.ne_action_copy),
+                        act.getString(R.string.ne_action_delete)},
+                new Design.OnPick() {
+                    @Override
+                    public void onPick(int index) {
+                        if (index == 0) host.openEntry(e);
+                        else if (index == 1) rename(e);
+                        else if (index == 2) copy(e);
+                        else confirmDelete(e);
+                    }
+                });
     }
 
     private void rename(final Entry e) {
@@ -150,18 +153,14 @@ final class DocsDialogs {
     }
 
     private void confirmDelete(final Entry e) {
-        new AlertDialog.Builder(act)
-                .setTitle("删除")
-                .setMessage("确定删除「" + e.title + "」吗？删除后不可恢复。")
-                .setPositiveButton("确定", new DialogInterface.OnClickListener() {
+        Design.confirm(act, act.getString(R.string.ne_action_delete),
+                act.getString(R.string.ne_delete_entry_confirm, e.title), new Runnable() {
                     @Override
-                    public void onClick(DialogInterface d, int w) {
+                    public void run() {
                         repo.delete(e.path);
                         host.refresh();
                     }
-                })
-                .setNegativeButton("取消", null)
-                .show();
+                });
     }
 
     // ── 文件夹菜单 ───────────────────────────────

@@ -43,6 +43,30 @@ public final class Ui {
         return d;
     }
 
+    /** 点击水波纹（Flutter 的 InkWell 观感）。 */
+    public static android.graphics.drawable.Drawable ripple(Context c, int baseColor) {
+        android.content.res.ColorStateList tint = android.content.res.ColorStateList
+                .valueOf(Color.argb(40, 255, 255, 255));
+        return new android.graphics.drawable.RippleDrawable(tint,
+                new android.graphics.drawable.ColorDrawable(baseColor), null);
+    }
+
+    /** 系统可点击背景（列表行 / 弹层项）。 */
+    public static android.graphics.drawable.Drawable pressable(Context c) {
+        android.util.TypedValue tv = new android.util.TypedValue();
+        c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        return c.getResources().getDrawable(tv.resourceId, c.getTheme());
+    }
+
+    /** 底部弹层背景：上圆角、elev 底色。 */
+    public static GradientDrawable sheetBackground(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(ELEV);
+        float r = dp(c, 18);
+        d.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        return d;
+    }
+
     public static LinearLayout.LayoutParams lp(int w, int h) {
         return new LinearLayout.LayoutParams(w, h);
     }

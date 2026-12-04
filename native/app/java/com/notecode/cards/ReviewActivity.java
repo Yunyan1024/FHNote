@@ -16,6 +16,7 @@ import com.notecode.data.CardStore;
 import com.notecode.data.FileNoteRepository;
 import com.notecode.data.NoteRepository;
 import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.app.R;
 import com.notecode.util.Cloze;
@@ -61,7 +62,7 @@ public class ReviewActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
-        LinearLayout bar = Ui.topBar(this, deck);
+        LinearLayout bar = Design.topBar(this, deck);
         progress = new TextView(this);
         progress.setTextColor(Ui.TEXT3);
         progress.setTextSize(11);

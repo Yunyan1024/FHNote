@@ -19,6 +19,7 @@ import com.notecode.data.Entry;
 import com.notecode.data.FileNoteRepository;
 import com.notecode.data.NoteRepository;
 import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.app.R;
 import com.notecode.util.Paths;
@@ -166,59 +167,17 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         FrameLayout frame = new FrameLayout(this);
         frame.addView(list, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        TextView fab = Ui.fab(this);
-        fab.setOnClickListener(new View.OnClickListener() {
+        final FrameLayout stage = frame;
+        TextView fab = Design.fab(this, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 dialogs.createMenu();
             }
         });
-        FrameLayout.LayoutParams fabLp = new FrameLayout.LayoutParams(
-                Ui.dp(this, 56), Ui.dp(this, 56), Gravity.BOTTOM | Gravity.END);
-        fabLp.setMargins(0, 0, Ui.dp(this, 20), Ui.dp(this, 28));
-        frame.addView(fab, fabLp);
+        Design.attachFab(stage, fab);
         root.addView(frame, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        root.addView(bottomTabs());
+        root.addView(Design.bottomNav(this, 0));
         setContentView(root);
-    }
-
-    /** 底部两个入口：文档 / 闪卡（完整 Tab 壳后续再换）。 */
-    private LinearLayout bottomTabs() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Ui.SIDE);
-        bar.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 10));
-        TextView docs = Ui.action(this, getString(R.string.ne_docs_tab));
-        docs.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView cards = Ui.action(this, getString(R.string.ne_cards));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.leftMargin = Ui.dp(this, 8);
-        cards.setLayoutParams(lp);
-        cards.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(DocsActivity.this,
-                        com.notecode.cards.CardsActivity.class));
-            }
-        });
-        TextView settings = Ui.action(this, "设置");
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp2.leftMargin = Ui.dp(this, 8);
-        settings.setLayoutParams(lp2);
-        settings.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(DocsActivity.this,
-                        com.notecode.settings.SettingsActivity.class));
-            }
-        });
-        bar.addView(docs);
-        bar.addView(cards);
-        bar.addView(settings);
-        return bar;
     }
 
     // ── 渲染 ─────────────────────────────────────
@@ -243,9 +202,9 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     }
 
     private LinearLayout normalBar() {
-        LinearLayout bar = Ui.topBar(this, dir.isEmpty() ? "NoteCode" : Paths.name(dir));
+        LinearLayout bar = Design.topBar(this, dir.isEmpty() ? "NoteCode" : Paths.name(dir));
         if (!dir.isEmpty()) {
-            TextView back = Ui.iconButton(this, "←", Ui.TEXT);
+            TextView back = Design.iconAction(this, "←");
             back.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -255,7 +214,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
             });
             bar.addView(back, 0);
         }
-        TextView more = Ui.iconButton(this, "⋮", Ui.TEXT2);
+        TextView more = Design.iconAction(this, "⋮");
         more.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -267,7 +226,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     }
 
     private LinearLayout selectBar() {
-        LinearLayout bar = Ui.topBar(this, "已选 " + selected.size());
+        LinearLayout bar = Design.topBar(this, getString(R.string.ne_selected_count, selected.size()));
         bar.addView(action("全选", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -301,7 +260,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     }
 
     private TextView action(String label, View.OnClickListener l) {
-        TextView t = Ui.action(this, label);
+        TextView t = Design.textAction(this, label);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = Ui.dp(this, 6);

@@ -8,6 +8,7 @@ import android.widget.ScrollView;
 
 import com.notecode.data.WorkspacePaths;
 import com.notecode.docs.PreviewView;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 
 import java.io.ByteArrayOutputStream;
@@ -27,7 +28,7 @@ public class DocViewerActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
         String title = asset.endsWith(".md") ? asset.substring(0, asset.length() - 3) : asset;
-        root.addView(Ui.topBar(this, title), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+        root.addView(Design.topBar(this, title), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         PreviewView view = new PreviewView(this, WorkspacePaths.root(this));

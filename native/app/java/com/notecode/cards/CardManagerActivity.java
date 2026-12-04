@@ -20,6 +20,7 @@ import com.notecode.data.CardInfo;
 import com.notecode.data.CardStore;
 import com.notecode.data.WorkspacePaths;
 import com.notecode.docs.EditorActivity;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.CardQuery;
 import com.notecode.util.Texts;
@@ -141,13 +142,13 @@ public class CardManagerActivity extends Activity implements CardRows.Host {
     private void renderTop() {
         topHolder.removeAllViews();
         if (!selecting) {
-            LinearLayout bar = Ui.topBar(this, getString(R.string.ne_card_manager));
+            LinearLayout bar = Design.topBar(this, getString(R.string.ne_card_manager));
             TextView count = Ui.action(this, String.valueOf(shown.size()));
             bar.addView(count);
             topHolder.addView(bar);
             return;
         }
-        LinearLayout bar = Ui.topBar(this, getString(R.string.ne_selected_count, selected.size()));
+        LinearLayout bar = Design.topBar(this, getString(R.string.ne_selected_count, selected.size()));
         bar.addView(action(getString(R.string.ne_select_all), new View.OnClickListener() {
             @Override
             public void onClick(View v) {

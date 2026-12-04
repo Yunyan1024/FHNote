@@ -10,6 +10,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.notecode.app.R;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 
 /** 项目文档：PRD / 开发计划 / 融合约定，随 APK 打包（assets/docs）。 */
@@ -26,7 +27,7 @@ public class ProjectDocsActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, getString(R.string.ne_project_docs)), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+        root.addView(Design.topBar(this, getString(R.string.ne_project_docs)), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(this);

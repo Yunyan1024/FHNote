@@ -126,4 +126,13 @@
     <string name="ne_open_source_note">打开来源笔记</string>
     <string name="ne_card_deleted">已删除这张卡</string>
     <string name="ne_mm_cards_made">已生成 %1$d 张挖空卡（卡组：默认）</string>
+    <string name="ne_root_dir">根目录</string>
+    <string name="ne_create_where">新建 · 位置：%1$s</string>
+    <string name="ne_new_note_action">新建笔记</string>
+    <string name="ne_new_folder_action">新建文件夹</string>
+    <string name="ne_action_open">打开</string>
+    <string name="ne_action_rename">重命名</string>
+    <string name="ne_action_copy">复制</string>
+    <string name="ne_action_delete">删除</string>
+    <string name="ne_delete_entry_confirm">确定删除「%1$s」吗？删除后不可恢复。</string>
 </resources>

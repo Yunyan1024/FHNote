@@ -25,6 +25,7 @@ import com.notecode.data.CardInfo;
 import com.notecode.data.CardStore;
 import com.notecode.data.FileNoteRepository;
 import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.Occlusion;
 
@@ -44,7 +45,7 @@ public class OcclusionActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, getString(R.string.ne_occlusion_title)),
+        root.addView(Design.topBar(this, getString(R.string.ne_occlusion_title)),
                 Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(new TextView(this));   // 占位，实际内容在选择后填
         FrameLayout stage = new FrameLayout(this);

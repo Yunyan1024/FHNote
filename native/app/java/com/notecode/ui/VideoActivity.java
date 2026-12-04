@@ -40,7 +40,7 @@ public class VideoActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
 
-        LinearLayout bar = Ui.topBar(this, Texts.titleOf(rel));
+        LinearLayout bar = Design.topBar(this, Texts.titleOf(rel));
         speedLabel = Ui.action(this, "1x");
         speedLabel.setOnClickListener(new View.OnClickListener() {
             @Override

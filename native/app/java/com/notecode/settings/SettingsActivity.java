@@ -18,6 +18,7 @@ import com.notecode.data.FileNoteRepository;
 import com.notecode.data.NoteRef;
 import com.notecode.data.NoteRepository;
 import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.FusionExport;
 
@@ -88,6 +89,7 @@ public class SettingsActivity extends Activity {
                 }));
         sv.addView(list);
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(Design.bottomNav(this, 2));
         setContentView(root);
     }
 
