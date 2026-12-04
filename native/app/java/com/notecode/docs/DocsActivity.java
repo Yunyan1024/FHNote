@@ -15,6 +15,7 @@ import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -25,6 +26,8 @@ import com.notecode.ui.Ui;
 import com.notecode.util.Texts;
 
 import java.io.File;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,6 +51,34 @@ public class DocsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            buildUi();
+        } catch (Throwable e) {
+            showCrash(e);
+            return;
+        }
+        reload();
+    }
+
+    /** 启动失败时把异常直接显示在屏幕上（手搓 APK 没有 logcat）。 */
+    private void showCrash(Throwable e) {
+        String path = com.notecode.app.CrashApp.write(e);
+        StringWriter sw = new StringWriter();
+        e.printStackTrace(new PrintWriter(sw));
+        TextView t = new TextView(this);
+        t.setTextColor(0xFFFF8888);
+        t.setTextSize(12);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 64), Ui.dp(this, 16), Ui.dp(this, 16));
+        t.setText("启动失败：" + e.getClass().getSimpleName() + "\n" + e.getMessage()
+                + "\n\n" + (path == null ? "(日志写不进去)" : "已写入 " + path)
+                + "\n\n" + sw.toString());
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Ui.BG);
+        sv.addView(t);
+        setContentView(sv);
+    }
+
+    private void buildUi() {
         ensurePermission();
         repo = new FileNoteRepository(new File(workspaceRoot()));
 
@@ -105,7 +136,6 @@ public class DocsActivity extends Activity {
 
         setContentView(root);
         renderTopBar();
-        reload();
     }
 
     @Override

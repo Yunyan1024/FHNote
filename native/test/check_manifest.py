@@ -16,13 +16,19 @@ JAVA = ROOT / "app" / "java"
 text = MANIFEST.read_text(encoding="utf-8")
 pkg = re.search(r'package="([^"]+)"', text).group(1)
 names = re.findall(r'<activity[^>]*android:name="([^"]+)"', text)
+app_name = re.search(r'<application[^>]*android:name="([^"]+)"', text)
+if app_name:
+    names = names + ["(application) " + app_name.group(1)]
 
 problems = []
 for name in names:
+    label = name
+    if name.startswith("(application) "):
+        name = name[len("(application) "):]
     full = pkg + name if name.startswith(".") else name
     path = JAVA.joinpath(*full.split(".")).with_suffix(".java")
     if not path.exists():
-        problems.append(f"清单声明 {name} → 解析为 {full}，但找不到 {path.relative_to(ROOT)}")
+        problems.append(f"清单声明 {label} → 解析为 {full}，但找不到 {path.relative_to(ROOT)}")
 
 if problems:
     print("✗ 清单与代码不一致：")
