@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -14,7 +15,7 @@ abstract class ByteSinkWriter {
 
 bool fileExistsSync(String path) => File(path).existsSync();
 
-Future<List<int>> readBytes(String path) => File(path).readAsBytes();
+Future<Uint8List> readBytes(String path) => File(path).readAsBytes();
 
 Future<String?> readText(String path) async {
   final f = File(path);

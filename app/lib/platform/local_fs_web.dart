@@ -17,7 +17,7 @@ abstract class ByteSinkWriter {
 
 bool fileExistsSync(String path) => false;
 
-Future<List<int>> readBytes(String path) async => const [];
+Future<Uint8List> readBytes(String path) async => Uint8List(0);
 
 Future<String?> readText(String path) async => null;
 
