@@ -137,6 +137,60 @@ function listTestFiles() {
   return out.sort();
 }
 
+// 去掉注释和字符串字面量，避免把测试数据里的 "skip: false" 误判成真的跳过
+function stripCode(src) {
+  const out = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') {
+      const j = src.indexOf('\n', i);
+      i = j < 0 ? n : j;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const j = src.indexOf('*/', i + 2);
+      i = j < 0 ? n : j + 2;
+      continue;
+    }
+    const raw = (c === 'r' || c === 'R') && (src[i + 1] === "'" || src[i + 1] === '"');
+    const q0 = raw ? i + 1 : i;
+    const q = src[q0];
+    if (q === "'" || q === '"') {
+      const triple = src.startsWith(q.repeat(3), q0);
+      const close = triple ? q.repeat(3) : q;
+      let j = q0 + close.length;
+      while (j < n) {
+        if (!raw && src[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (src.startsWith(close, j)) {
+          j += close.length;
+          break;
+        }
+        j++;
+      }
+      i = j;
+      continue;
+    }
+    out.push(c);
+    i++;
+  }
+  return out.join('');
+}
+
+// 测试被悄悄「跳过 / 独跑」是护栏最大的绕过口子：用例数不变，但根本没跑。
+function checkSkipped(file) {
+  const src = stripCode(read(file));
+  const hits = [];
+  if (/\bskip\s*:/.test(src)) hits.push('skip:');
+  if (/\.only\s*\(/.test(src)) hits.push('.only(');
+  if (/\bfocusedTest\s*:/.test(src)) hits.push('focusedTest:');
+  return hits;
+}
+
 // ---------- CI 守卫（不是测试，但同样由脚本机器校验） ----------
 
 // entry.ciChecks 例：[{ file: '.github/workflows/verify.yml', mustContain: ['dart test'] }]
@@ -216,6 +270,12 @@ for (const f of active) {
       fail(`[无测试守护] ${f.id} ${f.name} —— 没有任何测试或 CI 守卫；要么补测试，要么在 guard/allow-untested.json 写明 why 和计划`);
     }
   }
+}
+
+// 跳过 / 独跑 = 假装有测试，直接红
+for (const file of files) {
+  const hits = checkSkipped(file);
+  if (hits.length) fail(`[跳过测试] ${file} 里出现 ${hits.join('、')} —— 不许用跳过/独跑让护栏和 CI 变绿`);
 }
 
 // 台账里登记了 FEATURES.md 里没有的编号 → 过期条目
@@ -327,7 +387,7 @@ console.log(lines.join('\n'));
 
 if (UPDATE) {
   // 台账与代码不一致时，基线不能写：否则会把「登记了但文件不存在」这种脏状态固化成基线。
-  const BLOCKING = ['[缩减]', '[台账缺登记]', '[过期条目]', '[文件不存在]', '[空测试文件]', '[替换', '[CI 守卫失效]'];
+  const BLOCKING = ['[缩减]', '[台账缺登记]', '[过期条目]', '[文件不存在]', '[空测试文件]', '[替换', '[CI 守卫失效]', '[跳过测试]', '[台账不完整]'];
   const shrinkProblems = problems.filter((p) => BLOCKING.some((b) => p.startsWith(b)));
   if (shrinkProblems.length && !FORCE) {
     console.log(`\n拒绝写基线：有 ${shrinkProblems.length} 个缩减/一致性问题，先修好（或加 --force 并说明原因）。`);
