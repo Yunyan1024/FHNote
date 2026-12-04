@@ -176,3 +176,22 @@ git fetch origin && git reset --hard origin/master
 
 **环境提醒**：`git config --local http.proxy` 仍指向 `127.0.0.1:7890`（Clash）。VPN 没开时直连可用，
 用 `git -c http.proxy= push ...` 覆盖即可。
+
+## 11. 原生版试验（2026-12-05，已放弃 —— 用户决定）
+
+**结论：放弃原生 Java 版，回到 Flutter。** 原因不是技术不可行，是我自己做砸了：
+
+- 好处确实有：无 Gradle 构建 **3 秒出包**，本机能改能编（`aapt+javac+d8+apksigner`，脚本在 `feature/native-skeleton` 分支的 `native/`）
+- 但 **UI 没法对齐**：本机没有模拟器/截图能力，我改了三版渐变一次，用户看到的是「更丑了」
+- 12 轮做出 18 个功能块、110 条断言、141 KB APK，**功能都在，但观感不达标 = 用不了**
+
+**处置**：
+- 代码全部封存在分支 `feature/native-skeleton`（已推 GitHub），**不合并进 master**
+- 工作区回到 `feature/fusion-prep`（Flutter：v0.7.0 文档页重做 + 融合前置）
+- `master` 从未被污染，仍是 v0.6.3 + 网页版
+- `/sdcard/Download/DSH-Go/notecode-native-*.apk` 是废弃产物，别再装
+
+**教训（下次换栈前先问自己）**：
+1. 没有可视化验证手段（模拟器/截屏）时，不要接「UI 还原」类的迁移
+2. 性能/出包速度不是唯一指标，「能不能改对」才是
+
