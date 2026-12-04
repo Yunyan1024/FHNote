@@ -397,6 +397,80 @@
         "core/test/update/version_test.dart"
       ],
       "note": "断言 Tag/日志/APK 地址解析、无 apk 资产时 apkUrl 为空、版本逐级比较（HttpUpdateService 的请求层未测）"
+    },
+    "F-84": {
+      "ciChecks": [
+        {
+          "file": "tool/guard/feature_guard.mjs",
+          "mustContain": [
+            "guard/baseline.json",
+            "guard/coverage.json",
+            "allow-untested.json"
+          ]
+        },
+        {
+          "file": "guard/baseline.json",
+          "mustExist": true
+        },
+        {
+          "file": "guard/coverage.json",
+          "mustContain": [
+            "F-01"
+          ]
+        },
+        {
+          "file": ".github/workflows/verify.yml",
+          "mustContain": [
+            "feature_guard.mjs"
+          ]
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "mustContain": [
+            "feature_guard.mjs"
+          ]
+        }
+      ],
+      "note": "护栏自己也被守：脚本、基线、台账、两处 CI 引用任一被删就红"
+    },
+    "F-85": {
+      "ciChecks": [
+        {
+          "file": "templates/project-guard/scaffold.mjs",
+          "mustContain": [
+            "guard/coverage.json",
+            "guard/allow-untested.json",
+            "tool/guard/feature_guard.mjs"
+          ]
+        },
+        {
+          "file": "templates/project-guard/tool/guard/feature_guard.mjs",
+          "mustContain": [
+            "[缩减]"
+          ]
+        },
+        {
+          "file": "templates/project-guard/FEATURES.md",
+          "mustContain": [
+            "F-xx",
+            "D-01"
+          ]
+        },
+        {
+          "file": "templates/project-guard/AGENTS.append.md",
+          "mustContain": [
+            "功能只增不减",
+            "不许放水"
+          ]
+        },
+        {
+          "file": "templates/project-guard/.github/workflows/verify-guard.yml",
+          "mustContain": [
+            "feature_guard.mjs"
+          ]
+        }
+      ],
+      "note": "模板被删/关键文件缺失会让新项目装不出护栏，所以也在台账里"
     }
   }
 }

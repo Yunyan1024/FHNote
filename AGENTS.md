@@ -25,3 +25,4 @@
 8. **加功能四步走**：`FEATURES.md` 加编号 → 写测试（测试名带 `[F-xx]`）→ 登记 `coverage.json` → `node tool/guard/feature_guard.mjs --update` 刷基线。
 9. **改老功能先看红灯**：先跑护栏拿到受影响编号；老测试红了就是「正在改变老功能」，必须停下来报备，不许改测试迁就代码。
 10. **禁止手改基线**：`guard/baseline.json` 只由脚本写；不许用 `--force` 刷基线掩盖缩减；确实测不了的功能写进 `guard/allow-untested.json` 并写清 `why` 和 `plan`。
+11. **发版必须写公告**：改 `app/pubspec.yaml` 的版本号时，同期在 `app/lib/changelog.dart` 顶部加一条 `kChangelog`（有测试守着，漏了 CI 会红）。

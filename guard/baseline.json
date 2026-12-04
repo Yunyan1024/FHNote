@@ -199,7 +199,9 @@
     "F-82": [],
     "F-83": [
       "core/test/update/version_test.dart"
-    ]
+    ],
+    "F-84": [],
+    "F-85": []
   },
   "ciFiles": {
     "F-81": [
@@ -211,6 +213,20 @@
     "F-82": [
       ".github/workflows/verify.yml",
       ".github/workflows/build.yml"
+    ],
+    "F-84": [
+      "tool/guard/feature_guard.mjs",
+      "guard/baseline.json",
+      "guard/coverage.json",
+      ".github/workflows/verify.yml",
+      ".github/workflows/build.yml"
+    ],
+    "F-85": [
+      "templates/project-guard/scaffold.mjs",
+      "templates/project-guard/tool/guard/feature_guard.mjs",
+      "templates/project-guard/FEATURES.md",
+      "templates/project-guard/AGENTS.append.md",
+      "templates/project-guard/.github/workflows/verify-guard.yml"
     ]
   },
   "testFiles": {
@@ -218,7 +234,7 @@
     "app/test/card_manager_page_test.dart": 27,
     "app/test/cards_add_sheet_test.dart": 12,
     "app/test/cards_page_test.dart": 8,
-    "app/test/changelog_page_test.dart": 2,
+    "app/test/changelog_page_test.dart": 3,
     "app/test/database_page_test.dart": 2,
     "app/test/docs_page_test.dart": 16,
     "app/test/editor_inline_edit_test.dart": 4,
@@ -265,8 +281,8 @@
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 51,
+    "features": 53,
     "testFiles": 49,
-    "cases": 519
+    "cases": 520
   }
 }

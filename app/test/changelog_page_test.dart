@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
@@ -37,6 +39,19 @@ Future<void> _scrollToChangelog(WidgetTester tester) async {
 }
 
 void main() {
+  test('更新记录：最新一条的版本号必须等于 pubspec 里的版本', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)', multiLine: true)
+        .firstMatch(pubspec)
+        ?.group(1);
+    expect(version, isNotNull, reason: 'pubspec.yaml 里应当有 version: x.y.z');
+    expect(
+      kChangelog.first.version,
+      version,
+      reason: '发了 $version 却没在 kChangelog 顶部补公告，用户点开「更新记录」看不到这次改了什么',
+    );
+  });
+
   testWidgets('更新记录：版本严格倒序，最新一条在最上面', (tester) async {
     final versions = kChangelog.map((e) => e.version).toList();
     expect(versions.length, greaterThan(1), reason: '更新记录只有一条时这条测试没意义');

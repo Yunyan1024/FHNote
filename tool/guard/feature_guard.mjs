@@ -314,7 +314,7 @@ console.log(lines.join('\n'));
 
 if (UPDATE) {
   // 台账与代码不一致时，基线不能写：否则会把「登记了但文件不存在」这种脏状态固化成基线。
-  const BLOCKING = ['[缩减]', '[台账缺登记]', '[过期条目]', '[文件不存在]', '[空测试文件]', '[替换'];
+  const BLOCKING = ['[缩减]', '[台账缺登记]', '[过期条目]', '[文件不存在]', '[空测试文件]', '[替换', '[CI 守卫失效]'];
   const shrinkProblems = problems.filter((p) => BLOCKING.some((b) => p.startsWith(b)));
   if (shrinkProblems.length && !FORCE) {
     console.log(`\n拒绝写基线：有 ${shrinkProblems.length} 个缩减/一致性问题，先修好（或加 --force 并说明原因）。`);
