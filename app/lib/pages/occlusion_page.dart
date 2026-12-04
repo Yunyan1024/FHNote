@@ -197,11 +197,25 @@ class _OcclusionPageState extends State<OcclusionPage> {
                       children: [
                         if (_loadFailed)
                           Container(
+                            key: const Key('occ-load-failed'),
                             color: colors.elev,
                             alignment: Alignment.center,
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: colors.text3,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.broken_image_outlined,
+                                  color: colors.text3,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '图片加载失败，返回重选一张',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.text3,
+                                  ),
+                                ),
+                              ],
                             ),
                           )
                         else

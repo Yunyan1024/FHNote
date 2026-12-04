@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
+import 'package:notecode_app/media_picker.dart';
 import 'package:notecode_app/pages/cards_page.dart';
 import 'package:notecode_app/pages/occlusion_page.dart';
+import 'package:notecode_app/widgets/add_card_sheet.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
+
+/// 假的相册选择器：不碰系统相册，直接返回一张图。
+class _FakePicker implements MediaPicker {
+  @override
+  Future<PickedMedia?> pickImage() async =>
+      const PickedMedia(path: '/tmp/picked.png', kind: nc.MediaKind.image);
+
+  @override
+  Future<PickedMedia?> pickVideo() async => null;
+}
 
 /// 添加卡片弹层：卡组 / 模板 / 标签 / 内容一屏 + 连续添加。
 void main() {
@@ -180,12 +192,15 @@ void main() {
     expect(state.cardIndex.cards.single.tags, ['英语']);
   });
 
-  testWidgets('遮挡：没有附件图片时提示', (tester) async {
+  testWidgets('遮挡：没有附件图片时仍能从相册选', (tester) async {
     await openSheet(tester);
     await pickTemplate(tester, 'occlusion');
 
     await tapVisible(tester, const Key('add-occ-pick'));
-    expect(find.textContaining('先去笔记里插入一张图片'), findsOneWidget);
+
+    // 相册入口始终在；没有已有图片时不显示「选已有图片」
+    expect(find.byKey(const Key('add-pick-gallery')), findsOneWidget);
+    expect(find.byKey(const Key('add-pick-existing')), findsNothing);
     expect(find.byKey(const Key('add-sheet')), findsOneWidget);
   });
 
@@ -195,6 +210,9 @@ void main() {
     await pickTemplate(tester, 'occlusion');
 
     await tapVisible(tester, const Key('add-occ-pick'));
+    expect(find.byKey(const Key('add-pick-gallery')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('add-pick-existing')));
+    await tester.pumpAndSettle();
     expect(find.text('选一张图片'), findsOneWidget);
 
     await tester.tap(find.text('Attachments/pic.png'));
@@ -245,5 +263,43 @@ void main() {
     // 再建一个也会自动选中
     await newDeck('编程');
     expect(find.text('保存到：编程'), findsOneWidget);
+  });
+
+  testWidgets('遮挡：从相册选图后写进附件并进框选页', (tester) async {
+    AddCardResult? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                result = await showAddCardSheet(
+                  ctx,
+                  state: state,
+                  picker: _FakePicker(),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('add-template-occlusion')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-occ-pick')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('add-pick-gallery')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('add-pick-gallery')));
+    await tester.pumpAndSettle();
+
+    expect(result, isNotNull);
+    expect(result!.imageUrl, 'Attachments/picked.png');
+    expect(await state.listAttachments(), contains('Attachments/picked.png'));
+    expect(find.byKey(const Key('add-sheet')), findsNothing);
   });
 }

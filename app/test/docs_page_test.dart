@@ -177,7 +177,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('a.md')),
       );
-      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 700));
       await gesture.moveBy(const Offset(0, 120));
       await tester.pump(const Duration(milliseconds: 50));
       await gesture.up();

@@ -55,6 +55,12 @@ class _EditorPageState extends State<EditorPage> {
   /// 是否处于「在当前文档移动位置」的排序模式。
   bool _sorting = false;
 
+  /// 预览模式下正在就地编辑的块下标（v1.4）。
+  int? _editingBlock;
+
+  /// 就地编辑的输入框（内容为该块的 Markdown 源码）。
+  final TextEditingController _blockEditor = TextEditingController();
+
   // 撤销/重做快照栈
   final List<String> _undo = [];
   final List<String> _redo = [];
@@ -75,7 +81,52 @@ class _EditorPageState extends State<EditorPage> {
   void dispose() {
     _body.removeListener(_onChanged);
     _body.dispose();
+    _blockEditor.dispose();
     super.dispose();
+  }
+
+  /// 预览里点某一块 → 该块原地变成输入框。
+  void _startBlockEdit(int index) {
+    final blocks = nc.parseMarkdown(_body.text).blocks;
+    if (index < 0 || index >= blocks.length) return;
+    _commitBlockEdit();
+    setState(() {
+      _blockEditor.text = blocks[index].raw;
+      _editingBlock = index;
+    });
+  }
+
+  /// 提交就地编辑：把改过的块源码写回正文，重新渲染。
+  void _commitBlockEdit() {
+    final index = _editingBlock;
+    if (index == null) return;
+    final newRaw = _blockEditor.text.trimRight();
+    final blocks = nc.parseMarkdown(_body.text).blocks;
+    if (index < blocks.length && newRaw != blocks[index].raw) {
+      _body.text = _replaceBlockRaw(_body.text, blocks, index, newRaw);
+    }
+    setState(() => _editingBlock = null);
+  }
+
+  /// 用新的块源码替换正文里第 [index] 块的原文。
+  String _replaceBlockRaw(
+    String markdown,
+    List<nc.Block> blocks,
+    int index,
+    String newRaw,
+  ) {
+    var cursor = 0;
+    for (var i = 0; i < blocks.length; i++) {
+      final at = markdown.indexOf(blocks[i].raw, cursor);
+      if (at < 0) return markdown; // 兜底：找不到就保持原样
+      if (i == index) {
+        return markdown.substring(0, at) +
+            newRaw +
+            markdown.substring(at + blocks[i].raw.length);
+      }
+      cursor = at + blocks[i].raw.length;
+    }
+    return markdown;
   }
 
   void _onChanged() {
@@ -104,6 +155,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _save() async {
+    _commitBlockEdit();
     final note = await widget.state.readNote(widget.notePath);
     await widget.state.writeNote(
       nc.Note(
@@ -642,10 +694,13 @@ class _EditorPageState extends State<EditorPage> {
             ),
             tooltip: _preview ? '编辑' : '预览',
             onPressed: _loaded
-                ? () => setState(() {
-                    _preview = !_preview;
-                    if (!_preview) _sorting = false;
-                  })
+                ? () {
+                    _commitBlockEdit();
+                    setState(() {
+                      _preview = !_preview;
+                      if (!_preview) _sorting = false;
+                    });
+                  }
                 : null,
           ),
           IconButton(
@@ -690,6 +745,10 @@ class _EditorPageState extends State<EditorPage> {
                               setState(() => _mediaIndex.setWidth(url, f)),
                           onMediaWidthChangeEnd: _persistMedia,
                           onBlocksReordered: _onBlocksReordered,
+                          editingIndex: _editingBlock,
+                          editingController: _blockEditor,
+                          onBlockTap: _sorting ? null : _startBlockEdit,
+                          onEditDone: _commitBlockEdit,
                         )
                       : Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

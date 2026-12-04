@@ -24,6 +24,10 @@ class EditorPreview extends StatelessWidget {
     this.showResizeHandle = true,
     this.sortMode = false,
     this.onBlocksReordered,
+    this.editingIndex,
+    this.editingController,
+    this.onBlockTap,
+    this.onEditDone,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 8),
   });
 
@@ -59,6 +63,18 @@ class EditorPreview extends StatelessWidget {
   /// 排序完成后回调新顺序的源码块。
   final ValueChanged<List<String>>? onBlocksReordered;
 
+  /// 正在就地编辑的块下标（v1.4：预览里点一段改一段）。
+  final int? editingIndex;
+
+  /// 就地编辑用的输入框控制器（由编辑页持有，内容为块的源码）。
+  final TextEditingController? editingController;
+
+  /// 点了某个块（进入就地编辑或切换编辑目标）。
+  final ValueChanged<int>? onBlockTap;
+
+  /// 就地编辑「完成」/输入框提交。
+  final VoidCallback? onEditDone;
+
   final EdgeInsets padding;
 
   @override
@@ -88,10 +104,58 @@ class EditorPreview extends StatelessWidget {
       itemCount: parsed.blocks.length,
       itemBuilder: (context, i) {
         final block = parsed.blocks[i];
-        return Container(
+        if (editingIndex == i && editingController != null) {
+          return Padding(
+            key: Key('md-editing-$i'),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('preview-edit-field'),
+                  controller: editingController,
+                  autofocus: true,
+                  maxLines: null,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.6,
+                    color: colors.text,
+                    fontFamily: 'monospace',
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: const EdgeInsets.all(10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: colors.accent),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: colors.accent, width: 1.5),
+                    ),
+                  ),
+                  onSubmitted: (_) => onEditDone?.call(),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const Key('preview-edit-done'),
+                    onPressed: onEditDone,
+                    child: const Text('完成'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return GestureDetector(
           key: Key('md-${block.type.name}-$i'),
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: _buildBlock(block, colors),
+          behavior: HitTestBehavior.opaque,
+          onTap: onBlockTap == null ? null : () => onBlockTap!(i),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: _buildBlock(block, colors),
+          ),
         );
       },
     );

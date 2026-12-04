@@ -38,26 +38,38 @@ void main() {
     );
   });
 
-  testWidgets('点 ＋ 弹出二级菜单：添加卡片 / 新建卡组 / 卡片管理器', (tester) async {
+  testWidgets('点 ＋ 弹出二级菜单：只有添加卡片 / 新建卡组', (tester) async {
     await pumpPage(tester);
     await openMenu(tester);
 
     expect(find.byKey(const Key('menu-add-card')), findsOneWidget);
     expect(find.byKey(const Key('menu-new-deck')), findsOneWidget);
-    expect(find.byKey(const Key('menu-manager')), findsOneWidget);
+    expect(find.byKey(const Key('menu-manager')), findsNothing);
     expect(find.text('添加卡片'), findsOneWidget);
     expect(find.text('新建卡组'), findsOneWidget);
-    expect(find.text('卡片管理器'), findsOneWidget);
   });
 
-  testWidgets('菜单第三项进入卡片管理器', (tester) async {
+  testWidgets('卡片管理器入口在右上角，点开进入管理器', (tester) async {
     await pumpPage(tester);
-    await openMenu(tester);
 
-    await tester.tap(find.byKey(const Key('menu-manager')));
+    final managerBtn = find.byKey(const Key('cards-manager'));
+    expect(managerBtn, findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: managerBtn),
+      findsOneWidget,
+    );
+
+    await tester.tap(managerBtn);
     await tester.pumpAndSettle();
 
     expect(find.byType(CardManagerPage), findsOneWidget);
+  });
+
+  testWidgets('菜单里不再提供卡片管理器', (tester) async {
+    await pumpPage(tester);
+    await openMenu(tester);
+
+    expect(find.text('卡片管理器'), findsNothing);
   });
 
   testWidgets('空状态提示点右下角 + 手动添加', (tester) async {

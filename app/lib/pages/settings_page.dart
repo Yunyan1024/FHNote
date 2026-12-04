@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../app_state.dart';
 import '../changelog.dart';
@@ -23,10 +24,27 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool _hasUnread = false;
 
+  /// 安装包真实版本号（v1.4：不再硬编码）。
+  String _version = '';
+
   @override
   void initState() {
     super.initState();
     _loadUnread();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    var text = '';
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final build = info.buildNumber.isEmpty ? '' : ' (${info.buildNumber})';
+      text = 'v${info.version}$build';
+    } catch (_) {
+      text = '';
+    }
+    if (!mounted) return;
+    setState(() => _version = text);
   }
 
   Future<void> _loadUnread() async {
@@ -179,7 +197,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 colors: colors,
                 icon: Icons.info_outline,
                 title: '版本',
-                value: 'v0.5.0',
+                value: _version.isEmpty ? '读取中…' : _version,
               ),
               _SettingsItem(
                 colors: colors,
