@@ -1,4 +1,4 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
@@ -10,6 +10,7 @@ import com.notecode.util.FrontMatter;
 import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.MindTree;
+import com.notecode.util.Occlusion;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
@@ -224,6 +225,18 @@ public final class TestMain {
         check("大小格式 KB", "2 KB".equals(Attachments.humanSize(2048)));
         check("大小格式 MB", "1.0 MB".equals(Attachments.humanSize(1024 * 1024)));
         check("正文引用提取", Attachments.referencedIn("![](Attachments/x.png)").contains("Attachments/x.png"));
+
+        // G14 遮挡框：视图坐标归一化、存取格式、面积过滤
+        Occlusion box = Occlusion.fromPoints(100, 50, 300, 150, 400, 200);
+        check("遮挡框归一化", Math.abs(box.x - 0.25f) < 1e-6
+                && Math.abs(box.w - 0.5f) < 1e-6 && Math.abs(box.h - 0.5f) < 1e-6);
+        check("反向拖动也归一化", Math.abs(Occlusion.fromPoints(300, 150, 100, 50, 400, 200).x
+                - 0.25f) < 1e-6);
+        Occlusion parsed = Occlusion.parse(box.format());
+        check("遮挡框存取往返", parsed != null && Math.abs(parsed.w - 0.5f) < 1e-4);
+        check("非法文本返回 null", Occlusion.parse("1,2,3") == null);
+        check("太小的框不算", !Occlusion.fromPoints(10, 10, 11, 11, 400, 200).isUsable());
+        check("正常框可用", Occlusion.fromPoints(0, 0, 100, 100, 400, 200).isUsable());
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

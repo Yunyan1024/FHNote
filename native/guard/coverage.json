@@ -78,6 +78,12 @@
         "test/java/TestMain.java"
       ],
       "note": "附件扫描：被引用/孤儿判定、总占用、人类可读大小、正文里提取附件路径（与 Flutter 版 scanAttachments 同规则）"
+    },
+    "G14": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "遮挡框：视图坐标归一化（含反向拖动）、存取格式往返、非法文本拒绝、太小误触不算"
     }
   }
 }

@@ -71,9 +71,21 @@ public final class CardStore {
             c.reps = o.optInt("reps", 0);
             c.lapses = o.optInt("lapses", 0);
             c.suspended = o.optBoolean("suspended", false);
+            c.image = o.optString("image", "");
+            c.occlusion = o.toString().isEmpty() ? "" : occlusionText(o);
             out.add(c);
         }
         return out;
+    }
+
+    private static String occlusionText(JSONObject o) {
+        JSONObject occ = o.optJSONObject("occlusion");
+        if (occ == null) return "";
+        double x = occ.optDouble("x", 0);
+        double y = occ.optDouble("y", 0);
+        double w = occ.optDouble("w", 0);
+        double h = occ.optDouble("h", 0);
+        return String.format(java.util.Locale.US, "%.4f,%.4f,%.4f,%.4f", x, y, w, h);
     }
 
     public Set<String> decks() {
@@ -128,6 +140,18 @@ public final class CardStore {
         base.put("lapses", c.lapses);
         if (c.suspended) base.put("suspended", true);
         else base.remove("suspended");
+        if (c.image != null && !c.image.isEmpty()) base.put("image", c.image);
+        if (c.occlusion != null && !c.occlusion.isEmpty()) {
+            String[] parts = c.occlusion.split(",");
+            if (parts.length == 4) {
+                JSONObject occ = new JSONObject();
+                occ.put("x", Double.parseDouble(parts[0]));
+                occ.put("y", Double.parseDouble(parts[1]));
+                occ.put("w", Double.parseDouble(parts[2]));
+                occ.put("h", Double.parseDouble(parts[3]));
+                base.put("occlusion", occ);
+            }
+        }
         return base;
     }
 

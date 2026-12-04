@@ -120,6 +120,10 @@ public class ReviewActivity extends Activity {
             return;
         }
         CardInfo c = queue.get(index);
+        if ("occlusion".equals(c.type)) {
+            showOcclusion(c, false);
+            return;
+        }
         progress.setText((index + 1) + " / " + queue.size());
         title.setText(Texts.titleOf(c.source) + " · " + stateLabel(c.state));
         String text = notes.read(c.source);
@@ -131,6 +135,95 @@ public class ReviewActivity extends Activity {
                 reveal();
             }
         }));
+    }
+
+    /** 遮挡卡：图片 + 遮住框内区域；显示答案时揭掉。 */
+    private void showOcclusion(CardInfo c, boolean revealed) {
+        progress.setText((index + 1) + " / " + queue.size());
+        title.setText(Texts.titleOf(c.source == null ? "" : c.source)
+                + getString(R.string.ne_occlusion_tag));
+        body.setText("");
+        actions.removeAllViews();
+        java.io.File file = new java.io.File(
+                WorkspacePaths.rootString(this), c.image == null ? "" : c.image);
+        android.graphics.Bitmap bmp = null;
+        try {
+            bmp = android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
+        } catch (Throwable ignored) {
+        }
+        if (bmp == null) {
+            body.setText(getString(R.string.ne_image_missing, c.image == null ? "" : c.image));
+            actions.addView(big(getString(R.string.ne_show_answer), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    next();
+                }
+            }));
+            return;
+        }
+        final android.graphics.Bitmap bitmap = bmp;
+        android.view.View img = new android.view.View(this) {
+            private final com.notecode.util.Occlusion box =
+                    com.notecode.util.Occlusion.parse(
+                            queue.get(index).occlusion == null ? "" : queue.get(index).occlusion);
+            private final boolean reveal = revealed;
+
+            @Override
+            protected void onDraw(android.graphics.Canvas canvas) {
+                float scale = Math.min(getWidth() / (float) bitmap.getWidth(),
+                        getHeight() / (float) bitmap.getHeight());
+                float w = bitmap.getWidth() * scale;
+                float h = bitmap.getHeight() * scale;
+                float ox = (getWidth() - w) / 2f;
+                float oy = (getHeight() - h) / 2f;
+                canvas.drawBitmap(bitmap, null,
+                        new android.graphics.RectF(ox, oy, ox + w, oy + h), null);
+                if (reveal || box == null) return;
+                float[] px = box.toPixels(w, h);
+                android.graphics.Paint p = new android.graphics.Paint();
+                p.setColor(android.graphics.Color.BLACK);
+                canvas.drawRect(ox + px[0], oy + px[1], ox + px[2], oy + px[3], p);
+            }
+        };
+        actions.addView(img, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 320)));
+        actions.addView(revealed ? ratingRow() : big(getString(R.string.ne_show_answer),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showOcclusion(queue.get(index), true);
+                    }
+                }));
+    }
+
+    private void next() {
+        index++;
+        showCurrent();
+    }
+
+    /** 四档评分的按钮行（遮挡卡揭晓后复用）。 */
+    private LinearLayout ratingRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String[] labels = {getString(R.string.ne_again), getString(R.string.ne_hard),
+                getString(R.string.ne_good), getString(R.string.ne_easy)};
+        final int[] ratings = {Fsrs.AGAIN, Fsrs.HARD, Fsrs.GOOD, Fsrs.EASY};
+        for (int i = 0; i < labels.length; i++) {
+            final int rating = ratings[i];
+            TextView b = Ui.action(this, labels[i]);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, 6);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    grade(rating);
+                }
+            });
+            row.addView(b);
+        }
+        return row;
     }
 
     private void reveal() {

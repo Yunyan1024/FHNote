@@ -41,6 +41,14 @@ public class CardsActivity extends Activity {
             }
         });
         bar.addView(manage);
+        TextView occ = Ui.action(this, getString(R.string.ne_add_occlusion));
+        occ.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(CardsActivity.this, OcclusionActivity.class));
+            }
+        });
+        bar.addView(occ);
         root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 

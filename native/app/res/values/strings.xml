@@ -92,4 +92,12 @@
     <string name="ne_no_attachments">工作区还没有图片附件</string>
     <string name="ne_attach_sub">占用 / 引用 / 孤儿清理</string>
     <string name="ne_import_failed">导入失败：%1$s</string>
+    <string name="ne_occlusion_title">新建遮挡卡</string>
+    <string name="ne_occlusion_drag">在图片上拖一个框，把要遮住的部分圈起来</string>
+    <string name="ne_occlusion_need_box">先拖出遮挡框</string>
+    <string name="ne_occlusion_saved">已生成遮挡卡（卡组：默认）</string>
+    <string name="ne_occlusion_too_small">框太小了，再拖大一点</string>
+    <string name="ne_add_occlusion">＋遮挡卡</string>
+    <string name="ne_occlusion_tag"> · 遮挡</string>
+    <string name="ne_image_missing">图片找不到：%1$s</string>
 </resources>

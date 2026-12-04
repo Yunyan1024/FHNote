@@ -14,6 +14,8 @@ public final class CardInfo {
     public int reps;
     public int lapses;
     public boolean suspended;
+    public String image = "";
+    public String occlusion = "";
 
     public boolean isDue(long nowMs) {
         if (suspended) return false;
