@@ -67,4 +67,10 @@
     <string name="ne_db_add_row">新增一行</string>
     <string name="ne_db_row_added">已加一行</string>
     <string name="ne_databases">多维表格</string>
+    <string name="ne_save">保存</string>
+    <string name="ne_mm_add_child">＋子节点</string>
+    <string name="ne_mm_pick_first">先点一个气泡，再加子节点</string>
+    <string name="ne_mm_new_node">新节点</string>
+    <string name="ne_mm_edit_node">编辑气泡</string>
+    <string name="ne_mindmaps">思维导图</string>
 </resources>

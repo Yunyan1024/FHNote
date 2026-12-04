@@ -1,4 +1,4 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
@@ -8,6 +8,7 @@ import com.notecode.util.DbSchema;
 import com.notecode.util.FrontMatter;
 import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
+import com.notecode.util.MindTree;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
@@ -190,6 +191,20 @@ public final class TestMain {
         check("解析列数", table.columns.size() == 2);
         check("标题列", "书名".equals(table.titleColumn()));
         check("单选选项", table.columns.get(1).options.size() == 3);
+
+        // G12 导图：大纲解析 / 还原 / 自动布局
+        MindTree tree = MindTree.parse("语文", "- 古诗\n  - 静夜思\n- 文言文\n");
+        check("导图顶层节点数", tree.root.children.size() == 2);
+        check("导图嵌套子节点", tree.root.children.get(0).children.size() == 1);
+        check("导图节点层级", tree.root.children.get(0).children.get(0).level == 1);
+        String outline = tree.toMarkdown();
+        check("大纲可以写回", outline.contains("- 古诗") && outline.contains("  - 静夜思"));
+        MindTree roundTrip = MindTree.parse("语文", outline);
+        check("往返结构不变", roundTrip.root.children.size() == 2
+                && roundTrip.root.children.get(0).children.size() == 1);
+        tree.autoLayout(40, 40, 170, 56);
+        check("自动布局给坐标", tree.root.children.get(0).x > tree.root.x);
+        check("按文本找节点", tree.find("静夜思") != null);
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

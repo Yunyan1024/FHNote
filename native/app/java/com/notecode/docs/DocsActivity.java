@@ -360,6 +360,15 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
             render();
             return;
         }
+        if (e.path.startsWith("Mindmaps/")) {
+            Intent m = new Intent(this, com.notecode.mm.MindmapActivity.class);
+            String[] parts = e.path.split("/");
+            String file = parts[parts.length - 1];
+            if (file.endsWith(".md")) file = file.substring(0, file.length() - 3);
+            m.putExtra(com.notecode.mm.MindmapActivity.EXTRA_NAME, file);
+            startActivity(m);
+            return;
+        }
         Intent i = new Intent(this, EditorActivity.class);
         i.putExtra(EditorActivity.EXTRA_PATH, e.path);
         startActivity(i);
