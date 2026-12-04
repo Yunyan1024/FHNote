@@ -32,7 +32,16 @@ public class CardsActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
-        root.addView(Ui.topBar(this, getString(R.string.ne_cards)), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+        LinearLayout bar = Ui.topBar(this, getString(R.string.ne_cards));
+        TextView manage = Ui.action(this, getString(R.string.ne_card_manager));
+        manage.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(CardsActivity.this, CardManagerActivity.class));
+            }
+        });
+        bar.addView(manage);
+        root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(this);

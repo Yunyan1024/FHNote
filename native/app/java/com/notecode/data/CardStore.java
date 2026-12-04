@@ -131,6 +131,33 @@ public final class CardStore {
         return base;
     }
 
+    /** 删除一张卡（按 id）。 */
+    public void remove(String id) {
+        JSONArray arr = root.optJSONArray("cards");
+        if (arr == null) return;
+        JSONArray next = new JSONArray();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            if (!id.equals(o.optString("id", ""))) next.put(o);
+        }
+        try {
+            root.put("cards", next);
+            persist();
+        } catch (JSONException ignored) {
+        }
+    }
+
+    /** 暂停 / 恢复一张卡。 */
+    public void setSuspended(String id, boolean suspended) {
+        for (CardInfo c : cards()) {
+            if (!c.id.equals(id)) continue;
+            c.suspended = suspended;
+            save(c);
+            return;
+        }
+    }
+
     private void persist() {
         OutputStreamWriter w = null;
         try {

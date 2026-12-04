@@ -48,4 +48,19 @@
     <string name="ne_exported">已导出到 %1$s</string>
     <string name="ne_export_failed">导出失败：%1$s</string>
     <string name="ne_docs_tip">内容随 App 打包，构建时从仓库根复制。</string>
+    <string name="ne_card_manager">卡片管理器</string>
+    <string name="ne_card_search_hint">搜索来源 / 卡组 / 状态</string>
+    <string name="ne_selected_count">已选 %1$d</string>
+    <string name="ne_select_all">全选</string>
+    <string name="ne_suspend">暂停</string>
+    <string name="ne_menu_delete">删除</string>
+    <string name="ne_cards_suspended">已暂停</string>
+    <string name="ne_delete_cards_confirm">确定删除选中的 %1$d 张卡吗？</string>
+    <string name="ne_card_detail">来源：%1$s\n卡组：%2$s\n状态：%3$s\n到期：%4$s\n复习 %5$d 次 · 遗忘 %6$d 次\n已暂停：%7$s</string>
+    <string name="ne_card_detail_title">卡片详情</string>
+    <string name="ne_open_source">打开来源笔记</string>
+    <string name="ne_suspend_toggle">暂停 / 恢复</string>
+    <string name="ne_yes">是</string>
+    <string name="ne_no">否</string>
+    <string name="ne_paused">已暂停</string>
 </resources>

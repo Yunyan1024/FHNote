@@ -7,7 +7,8 @@ OUT="build/test-classes"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 echo "==> 编译 util（无 android 依赖）"
-javac -encoding UTF-8 -d "$OUT" $(find app/java/com/notecode/util -name '*.java') test/java/TestMain.java
+javac -encoding UTF-8 -d "$OUT" $(find app/java/com/notecode/util -name '*.java') \
+  app/java/com/notecode/data/CardInfo.java test/java/TestMain.java
 
 echo "==> 运行自测"
 java -cp "$OUT" TestMain

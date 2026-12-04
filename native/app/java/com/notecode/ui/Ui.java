@@ -36,6 +36,13 @@ public final class Ui {
         return d;
     }
 
+    /** 圆角 + 细边框（输入框、卡片用）。 */
+    public static GradientDrawable roundBorder(Context c, int color, float radiusDp) {
+        GradientDrawable d = round(c, color, radiusDp);
+        d.setStroke(dp(c, 1), BORDER);
+        return d;
+    }
+
     public static LinearLayout.LayoutParams lp(int w, int h) {
         return new LinearLayout.LayoutParams(w, h);
     }

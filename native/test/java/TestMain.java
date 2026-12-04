@@ -1,12 +1,15 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
+import com.notecode.data.CardInfo;
+import com.notecode.util.CardQuery;
 import com.notecode.util.Cloze;
 import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -144,6 +147,30 @@ public final class TestMain {
         check("正面遮住", "a ▢▢▢ b".equals(Cloze.front("a ==X== b")));
         check("背面去掉标记", "a X b".equals(Cloze.back("a ==X== b")));
         check("没有挖空就不算卡", !Cloze.hasCloze("普通正文"));
+
+        // G10 卡片管理器查询：搜索 / 状态筛选 / 暂停排最后
+        CardInfo c1 = new CardInfo();
+        c1.id = "1";
+        c1.source = "语文/静夜思.md";
+        c1.deck = "语文";
+        c1.state = "newCard";
+        CardInfo c2 = new CardInfo();
+        c2.id = "2";
+        c2.source = "英语/单词.md";
+        c2.deck = "英语";
+        c2.state = "review";
+        c2.due = "2026-01-01T00:00:00.000";
+        c2.suspended = true;
+        List<CardInfo> all = new ArrayList<CardInfo>();
+        all.add(c2);
+        all.add(c1);
+        check("搜索命中来源", CardQuery.query(all, "静夜", "").size() == 1);
+        check("搜索命中卡组", CardQuery.query(all, "英语", "").size() == 1);
+        check("空搜索不过滤", CardQuery.query(all, "", "").size() == 2);
+        check("状态筛选新卡", CardQuery.query(all, "", CardQuery.NEW).size() == 1);
+        check("暂停卡不进普通筛选", CardQuery.query(all, "", CardQuery.REVIEW).isEmpty());
+        check("暂停筛选单独看", CardQuery.query(all, "", CardQuery.SUSPENDED).size() == 1);
+        check("暂停排最后", CardQuery.sortByDue(all).get(1).id.equals("2"));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

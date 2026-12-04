@@ -53,7 +53,9 @@ for path in sorted((ROOT / "app" / "java").rglob("*.java")):
     if re.search(r"Activity\.java$", rel) and "new File(" in text:
         stats["activityFileIo"].append(rel)
 
-    for lit in re.findall(r'"([^"\n]*[\u4e00-\u9fff][^"\n]*)"', text):
+    # CardQuery 里的中文是「状态标签数据」（要跨端比对，不能进 strings.xml），跳过
+    skip_cjk = rel.endswith("util/CardQuery.java")
+    for lit in ([] if skip_cjk else re.findall(r'"([^"\n]*[\u4e00-\u9fff][^"\n]*)"', text)):
         if "$" in lit or "\\n" in lit:
             continue
         stats["cjkLiterals"].append(f"{rel}:{lit[:12]}")
