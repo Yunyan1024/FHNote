@@ -79,6 +79,13 @@ public class SettingsActivity extends Activity {
         }));
         list.addView(section(getString(R.string.ne_about)));
         list.addView(row(getString(R.string.ne_version), versionText(), null));
+        list.addView(row(getString(R.string.ne_check_update),
+                getString(R.string.ne_check_update_sub), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        checkUpdate();
+                    }
+                }));
         sv.addView(list);
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
@@ -121,6 +128,50 @@ public class SettingsActivity extends Activity {
         } catch (Exception e) {
             return getString(R.string.ne_native_tag);
         }
+    }
+
+    /** 检查更新：子线程拉 GitHub，主线程弹结果。 */
+    private void checkUpdate() {
+        Toast.makeText(this, R.string.ne_checking, Toast.LENGTH_SHORT).show();
+        final String current = versionText();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final com.notecode.data.UpdateChecker.Release rel =
+                        com.notecode.data.UpdateChecker.fetch();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        showUpdate(rel, current);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void showUpdate(com.notecode.data.UpdateChecker.Release rel, String current) {
+        if (rel == null || rel.tag == null || rel.tag.isEmpty()) {
+            Toast.makeText(this, R.string.ne_check_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String now = current.replace("v", "").split(" ")[0];
+        if (com.notecode.util.Versions.compare(rel.tag, now) <= 0) {
+            Toast.makeText(this, getString(R.string.ne_up_to_date, rel.tag),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.ne_update_available, rel.tag, now))
+                .setPositiveButton(R.string.ne_open_download, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        String url = rel.apkUrl == null || rel.apkUrl.isEmpty()
+                                ? com.notecode.data.UpdateChecker.DOWNLOAD_PAGE : rel.apkUrl;
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                    }
+                })
+                .setNegativeButton(R.string.ne_cancel, null)
+                .show();
     }
 
     private void pickWorkspace() {

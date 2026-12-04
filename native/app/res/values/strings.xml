@@ -100,4 +100,14 @@
     <string name="ne_add_occlusion">＋遮挡卡</string>
     <string name="ne_occlusion_tag"> · 遮挡</string>
     <string name="ne_image_missing">图片找不到：%1$s</string>
+    <string name="ne_laser">激光</string>
+    <string name="ne_laser_on">激光笔开启：按住屏幕画重点</string>
+    <string name="ne_laser_off">激光笔关闭</string>
+    <string name="ne_check_update">检查更新</string>
+    <string name="ne_check_update_sub">读 GitHub 最新版本</string>
+    <string name="ne_checking">正在检查…</string>
+    <string name="ne_up_to_date">已是最新版本（%1$s）</string>
+    <string name="ne_update_available">发现新版本 %1$s（当前 %2$s）</string>
+    <string name="ne_open_download">打开下载页</string>
+    <string name="ne_check_failed">检查失败：拿不到最新版本</string>
 </resources>

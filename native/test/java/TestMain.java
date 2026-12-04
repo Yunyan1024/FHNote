@@ -1,4 +1,4 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
@@ -11,6 +11,7 @@ import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.MindTree;
 import com.notecode.util.Occlusion;
+import com.notecode.util.Versions;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
@@ -237,6 +238,13 @@ public final class TestMain {
         check("非法文本返回 null", Occlusion.parse("1,2,3") == null);
         check("太小的框不算", !Occlusion.fromPoints(10, 10, 11, 11, 400, 200).isUsable());
         check("正常框可用", Occlusion.fromPoints(0, 0, 100, 100, 400, 200).isUsable());
+
+        // G15 版本比较（检查更新用）
+        check("版本号规范化", "0.9.9".equals(Versions.normalize("v0.9.9+18")));
+        check("按数字比较而不是字符串", Versions.compare("0.10.0", "0.9.9") > 0);
+        check("同版本为 0", Versions.compare("1.0", "1.0.0") == 0);
+        check("旧版本为负", Versions.compare("0.9.8", "0.9.9") < 0);
+        check("带 v 前缀也能比", Versions.compare("v0.9.9", "0.9.8") > 0);
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

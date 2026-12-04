@@ -41,6 +41,7 @@ public class ReviewActivity extends Activity {
     private TextView progress;
     private TextView body;
     private LinearLayout actions;
+    private LaserView laser;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,6 +65,18 @@ public class ReviewActivity extends Activity {
         progress.setTextSize(11);
         progress.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 12), 0);
         bar.addView(progress);
+        TextView laserBtn = Ui.action(this, getString(R.string.ne_laser));
+        laserBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (laser == null) return;
+                laser.setLaserOn(!laser.isLaserOn());
+                Toast.makeText(ReviewActivity.this,
+                        laser.isLaserOn() ? R.string.ne_laser_on : R.string.ne_laser_off,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        bar.addView(laserBtn);
         root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -83,7 +96,13 @@ public class ReviewActivity extends Activity {
         body.setPadding(0, Ui.dp(this, 14), 0, 0);
         pad.addView(body);
         sv.addView(pad);
-        root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
+        stage.addView(sv, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        laser = new LaserView(this);
+        stage.addView(laser, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(stage, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.VERTICAL);
