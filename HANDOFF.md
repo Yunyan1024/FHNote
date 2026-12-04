@@ -1,6 +1,6 @@
 # NoteCode 交接摘要（HANDOFF）
 
-> 写于 2026-12-04，v0.4.0+1 已交付并安装到手机。新会话读这一份即可接上，不必翻旧对话。
+> 写于 2026-12-04。v0.5.0+1（P8–P16 全部完成）。新会话读这一份即可接上，不必翻旧对话。
 
 ## 1. 项目是什么
 
@@ -8,55 +8,66 @@
 数据是纯 Markdown，存手机公开目录，电脑 Typora/Obsidian 可直读。
 仓库：https://github.com/Yunyan1024/NoteCode.git （公开，master）
 
-## 2. 当前状态：P1–P7 全部完成
+## 2. 当前状态：P1–P16 全部完成
 
 | 内容 | 结果 |
 |------|------|
-| `core/` 纯 Dart 核心包 | ✅ 152 项 `dart test` 全绿，`dart analyze` 0 问题 |
-| `app/` Flutter UI 层 | ✅ 13 项 widget 测试 + `flutter analyze` + CI build APK 全绿 |
-| 版本 | `v0.4.0+1`（`app/pubspec.yaml`） |
-| APK | https://github.com/Yunyan1024/NoteCode/releases/download/apk-latest/notecode.apk （固定链接，push 自动覆盖） |
-| 手机安装 | 已下载安装到本机，**待用户手测反馈** |
+| `core/` 纯 Dart 核心包 | ✅ **296 项** `dart test` 全绿，`dart analyze` 0 问题 |
+| `app/` Flutter UI 层 | ✅ **116 项** widget 测试全绿；`flutter analyze` 0 error（info/warning 不拦构建） |
+| 版本 | `v0.5.0+1`（`app/pubspec.yaml`） |
+| APK（固定链接） | https://github.com/Yunyan1024/NoteCode/releases/download/apk-latest/notecode.apk |
+| 带版本号的 Release | `v0.5.0`（App 内「设置 → 检查更新」读它），CI 每次打包自动更新 |
 
-v0.4.0 新增：思维导图自由画布、自定义本地存储文件夹、设置→更新记录（红点）。
+v0.5.0（P8–P15）新增：图片/视频插入与排版（长按工具栏、拖角缩放、宽度侧车）、全屏视频播放器（倍速/书签/长按 2×）、Live 实况照片、图片遮挡卡、卡片折叠面板、复习页 Anki 化改造、附件管理（扫描/引用/压缩/清理）、版本更新（检查/下载/安装/忽略）。
 
 ## 3. 硬约束（每次都要记得）
 
-- **本机无法编译 Flutter**：aarch64 proot，官方无 arm64 Linux Flutter，aapt2 只有 x64。UI 只能写代码 → push → GitHub Actions 验证（3–6 分钟）。
-- 核心逻辑可本机验证：`/opt/dart-arm64/dart-sdk/bin/dart test`（在 `core/` 下跑）。
-- 查 CI 结果：token 在 `/root/.notecode_token`、`/root/.git-credentials`，可
-  `curl -H "Authorization: token $T" https://api.github.com/repos/Yunyan1024/NoteCode/actions/runs?per_page=3`
-- Dart SDK：`/opt/dart-arm64/dart-sdk/bin/dart`（本机 PATH 默认没有）。
+- **本机无法编译 Flutter**：aarch64 proot，官方无 arm64 Linux Flutter。UI 只能写代码 → push → GitHub Actions 验证（3–6 分钟；新增原生插件后第一次打包会更久）。
+- 核心逻辑可本机验证：`cd core && /opt/dart-arm64/dart-sdk/bin/dart test`（296 项，约 1 秒）。
+- 查 CI 结果：token 在 `/root/.notecode_token`、`/tmp/ghtok`；`/tmp/poll_ci.sh <sha> 900` 轮询某个提交。
+- 拉失败日志：`curl -sL -H "Authorization: Bearer $T" .../actions/runs/<id>/logs -o l.zip` → unzip → grep `❌`。
+- Dart SDK：`/opt/dart-arm64/dart-sdk/bin/dart`（PATH 里默认没有）。
 
 ## 4. 目录速查
 
 ```
 /sdcard/dshGo_App/NoteCode/
-├── core/lib/src/        fsrs/ markdown/ models/ storage/ database/ sync/
-├── core/test/           152 项测试
-├── app/lib/             main.dart app_state.dart theme.dart changelog.dart pages/
-├── .github/workflows/build.yml   CI：dart test → flutter analyze → build apk → 发布 apk-latest
-├── PRD.md               v1.1 需求（已全部实现）
-├── DEVELOPMENT_PLAN.md  P1–P7 计划与验收（已勾完）
-└── preview/             UI 原型
+├── core/lib/src/        fsrs/ markdown/ media/ models/ storage/ database/ sync/ update/
+├── core/test/           296 项测试
+├── app/lib/             main.dart app_state.dart theme.dart changelog.dart
+│   ├── update_service.dart     检查更新/下载/安装
+│   ├── video_engine.dart       播放引擎接口 + FileVideoEngine
+│   ├── media_picker.dart       相册选图（测试可注入）
+│   ├── pages/          docs cards review editor video_player occlusion attachments update settings …
+│   └── widgets/        editor_preview media_block media_toolbar live_image
+├── .github/workflows/  build.yml（打包 APK + 发 Release）verify.yml（core 测试 + widget 测试 + analyze）
+├── PRD.md              v1.2 需求（5.12–5.20 已全部实现）
+├── DEVELOPMENT_PLAN.md P8–P16 计划与验收（已全部勾完）
+└── preview/            设计稿
 ```
 
 ## 5. 踩过的坑（别重犯）
 
 1. `theme.dart` 的常量不能叫 `dark`/`light`（与 `ThemeData.dark()` 重名），已改名 `darkColors`/`lightColors`。
-2. `app/` 没有 `android/` 目录，由 CI 用 `flutter create --platforms=android` 现场生成后再注入权限。
+2. `app/` 没有 `android/` 目录，由 CI 用 `flutter create --platforms=android` 现场生成后再 sed 注入权限（INTERNET / MANAGE_EXTERNAL_STORAGE / REQUEST_INSTALL_PACKAGES）。
 3. `AppState.readPrefs` 必须返回可变副本（`Map.from`），否则改 `const {}` 会崩。
-4. 自定义存储根存在 App 私有目录 `getExternalStorageDirectory()/.notecode_root`，`relocateWorkspace` 建 Notes/Databases/Mindmaps 骨架并写探针测可写性。
-5. 导图：正文仍是 Markdown 大纲，坐标/颜色/形状存侧车 `.notecode/mindmaps/<name>.json`。
-6. 底部面板全要包 `SingleChildScrollView` 防溢出。
-7. CI 里 `flutter create` 后 sed 注入 `MANAGE_EXTERNAL_STORAGE`/`INTERNET` 权限与 label=NoteCode。
+4. 自定义存储根存在 App 私有目录 `getExternalStorageDirectory()/.notecode_root`。
+5. 导图：正文是 Markdown 大纲，坐标/颜色/形状存侧车 `.notecode/mindmaps/<name>.json`；媒体宽度 / Live 配对存 `.notecode/media.json`；视频书签存 `.notecode/bookmarks.json`。
+6. 底部面板 / 弹层全要包 `SingleChildScrollView` 防溢出（倍速菜单踩过）。
+7. **ListTile 不能直接放在带背景色的 `Container`/`DecoratedBox` 里**，Flutter 会报 `ListTile background color or ink splashes may be invisible`，要用 `Material(color:)`。
+8. 画布类手势（框选）用 `Listener`（原始指针）比 `GestureDetector.onPan*` 稳，没有 18px 触摸容差。
+9. widget 测试里 `Image.file` / 真实文件 IO 别指望完成，页面要有 `errorBuilder` 和非阻塞兜底（不要用转圈动画挡着）。
+10. 测试窗口默认 800×600，长菜单会被裁掉：需要长菜单的测试把 `tester.view.physicalSize` 调到 800×1400。
+11. 内存模式的附件是 `_memoryAttachments`（带 `_memoryAttachmentSizes`），不是 `_files`（那是文档）。
+12. CI 的 `flutter analyze` 只记录不拦路；`dart analyze` 是硬门槛（core 必须 0 问题）。
 
-## 6. 下一步候选（按 PRD 里「暂缓」项排）
+## 6. 下一步候选
 
-1. 用户手测 v0.4.0 报的 bug —— 优先修，修完 push 即可出新 APK。
-2. 白板（PRD 标 v1.5 暂缓）。
-3. 旧数据迁移（app 私有目录 → 公开目录，第一版特意没做）。
-4. 桌面版（代码/数据格式已预留，需 x64 环境）。
+1. 用户手测 v0.5.0 报的 bug —— 优先修，修完 push 即可出新 APK（固定链接自动覆盖）。
+2. 厂商私有 Live 格式（Google XMP 微视频 / 三星 Motion Photo）。
+3. 视频压缩（需系统硬编码，PRD 5.19 已标第二版）。
+4. 复习页「标记笔记 / 添加旗帜」的真实动作（现在先 toast 占位）。
+5. 白板（PRD 标 v1.5 暂缓）、桌面版。
 
 ## 7. 新会话第一条消息可以这样写
 
