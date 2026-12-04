@@ -1,6 +1,8 @@
 package com.notecode.cards;
 
 import android.app.Activity;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -77,6 +79,14 @@ public class ReviewActivity extends Activity {
             }
         });
         bar.addView(laserBtn);
+        TextView more = Ui.iconButton(this, "⋮", Ui.TEXT2);
+        more.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cardMenu();
+            }
+        });
+        bar.addView(more);
         root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -213,6 +223,39 @@ public class ReviewActivity extends Activity {
                         showOcclusion(queue.get(index), true);
                     }
                 }));
+    }
+
+    /** 卡面 ⋮：打开来源笔记 / 暂停这张卡 / 删除。 */
+    private void cardMenu() {
+        if (index >= queue.size()) return;
+        final CardInfo c = queue.get(index);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.ne_card_actions)
+                .setItems(new String[]{getString(R.string.ne_open_source_note),
+                                getString(R.string.ne_suspend), getString(R.string.ne_menu_delete)},
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                if (which == 0) {
+                                    Intent i = new Intent(ReviewActivity.this,
+                                            com.notecode.docs.EditorActivity.class);
+                                    i.putExtra(com.notecode.docs.EditorActivity.EXTRA_PATH,
+                                            c.source);
+                                    startActivity(i);
+                                } else if (which == 1) {
+                                    store.setSuspended(c.id, true);
+                                    Toast.makeText(ReviewActivity.this, R.string.ne_cards_suspended,
+                                            Toast.LENGTH_SHORT).show();
+                                    next();
+                                } else {
+                                    store.remove(c.id);
+                                    Toast.makeText(ReviewActivity.this, R.string.ne_card_deleted,
+                                            Toast.LENGTH_SHORT).show();
+                                    next();
+                                }
+                            }
+                        })
+                .show();
     }
 
     private void next() {

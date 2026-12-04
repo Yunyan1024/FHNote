@@ -119,6 +119,8 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
         editor.addTextChangedListener(new SimpleWatcher());
 
         preview = new PreviewView(this, WorkspacePaths.root(this));
+        preview.setMediaIndex(new com.notecode.data.MediaIndex(
+                new com.notecode.data.FileNoteRepository(WorkspacePaths.root(this))));
         previewScroll = new ScrollView(this);
         previewScroll.setBackgroundColor(Ui.BG);
         previewScroll.addView(preview, new FrameLayout.LayoutParams(

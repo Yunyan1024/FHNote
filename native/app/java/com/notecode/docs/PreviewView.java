@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 /** 预览：把 Markdown 块渲染成纵向 TextView 列表（真机可滚动）。 */
 public class PreviewView extends LinearLayout {
     private final File root;
+    private com.notecode.data.MediaIndex mediaIndex;
+    private String inspectUrl;
     private static final Pattern BOLD = Pattern.compile("\\*\\*(.+?)\\*\\*");
     private static final Pattern CODE = Pattern.compile("`([^`]+)`");
 
@@ -34,7 +36,12 @@ public class PreviewView extends LinearLayout {
         setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 40));
     }
 
+    public void setMediaIndex(com.notecode.data.MediaIndex index) {
+        this.mediaIndex = index;
+    }
+
     public void render(String markdown) {
+        cached = markdown == null ? "" : markdown;
         removeAllViews();
         List<Markdown.Block> blocks = Markdown.parse(markdown);
         if (blocks.isEmpty()) {
@@ -156,11 +163,48 @@ public class PreviewView extends LinearLayout {
         android.widget.ImageView iv = new android.widget.ImageView(getContext());
         iv.setAdjustViewBounds(true);
         iv.setVisibility(android.view.View.GONE);
+        double ratio = mediaIndex == null ? 1.0 : mediaIndex.widthOf(b.url);
+        int w = (int) (getResources().getDisplayMetrics().widthPixels * ratio
+                - Ui.dp(getContext(), 70) * ratio);
         box.addView(iv, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                Math.max(Ui.dp(getContext(), 80), w), LinearLayout.LayoutParams.WRAP_CONTENT));
+        box.setOnLongClickListener(new OnLongClickListener() {
+            @Override
+            public boolean onLongClick(android.view.View v) {
+                pickWidth(b.url);
+                return true;
+            }
+        });
         int maxPx = getResources().getDisplayMetrics().widthPixels - Ui.dp(getContext(), 60);
         ImageLoader.load(iv, file, maxPx);
         return box;
+    }
+
+    /** 长按图片：选宽度比例，存进 .notecode/media.json（F-14 的宽度侧车）。 */
+    private void pickWidth(final String url) {
+        if (mediaIndex == null) return;
+        final String[] labels = {getContext().getString(com.notecode.app.R.string.ne_width_25),
+                getContext().getString(com.notecode.app.R.string.ne_width_50),
+                getContext().getString(com.notecode.app.R.string.ne_width_75),
+                getContext().getString(com.notecode.app.R.string.ne_width_100)};
+        final double[] ratios = {0.25, 0.5, 0.75, 1.0};
+        new android.app.AlertDialog.Builder(getContext())
+                .setTitle(getContext().getString(com.notecode.app.R.string.ne_width_title))
+                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        mediaIndex.setWidth(url, ratios[which]);
+                        inspectUrl = url;
+                        render(currentMarkdown());
+                    }
+                })
+                .show();
+    }
+
+    private String cached = "";
+
+    private String currentMarkdown() {
+        return cached;
     }
 
     private TextView styled(String text, float size, int color, boolean bold) {

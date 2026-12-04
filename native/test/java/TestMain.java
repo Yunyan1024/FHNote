@@ -1,4 +1,4 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
@@ -14,6 +14,7 @@ import com.notecode.util.MindTree;
 import com.notecode.util.Occlusion;
 import com.notecode.util.MediaKind;
 import com.notecode.util.Versions;
+import com.notecode.util.Widths;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
@@ -289,6 +290,14 @@ public final class TestMain {
         // 按字典序：三(U+4E09) < 活(U+6D3B)，升序第二个是「活着」
         check("文本列排序", "活着".equals(
                 DbQuery.sortBy(rows, "书名", false, false).get(1).title()));
+
+        // G18 图片宽度比例：夹紧 / 百分比 / 解析
+        check("宽度下限", Math.abs(Widths.clamp(0.05) - 0.2) < 1e-9);
+        check("宽度上限", Math.abs(Widths.clamp(0.9) - 0.9) < 1e-9);
+        check("百分比文案", "50%".equals(Widths.percent(0.5)));
+        check("解析百分比", Math.abs(Widths.parse("75%") - 0.75) < 1e-9);
+        check("解析裸数字当百分比", Math.abs(Widths.parse("50") - 0.5) < 1e-9);
+        check("非法值回退铺满", Math.abs(Widths.parse("abc") - 1.0) < 1e-9);
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

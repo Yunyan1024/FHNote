@@ -117,4 +117,12 @@
     <string name="ne_db_search_hint">筛选：输入关键字</string>
     <string name="ne_db_view_table">表格视图</string>
     <string name="ne_db_view_gallery">画廊视图</string>
+    <string name="ne_width_title">图片宽度</string>
+    <string name="ne_width_25">25%</string>
+    <string name="ne_width_50">50%</string>
+    <string name="ne_width_75">75%</string>
+    <string name="ne_width_100">100%（铺满）</string>
+    <string name="ne_card_actions">卡片操作</string>
+    <string name="ne_open_source_note">打开来源笔记</string>
+    <string name="ne_card_deleted">已删除这张卡</string>
 </resources>
