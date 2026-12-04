@@ -40,8 +40,10 @@ def strip_literals(src):
                 if src[i] == quote:
                     i += 1
                     break
+                if src[i] == "\n":
+                    out.append("\n")
                 i += 1
-            out.append(" " if quote == '"' else " ")
+            out.append(" ")
             continue
         if c == "/" and i + 1 < n and src[i + 1] == "/":
             while i < n and src[i] != "\n":
@@ -50,6 +52,8 @@ def strip_literals(src):
         if c == "/" and i + 1 < n and src[i + 1] == "*":
             i += 2
             while i + 1 < n and not (src[i] == "*" and src[i + 1] == "/"):
+                if src[i] == "\n":
+                    out.append("\n")          # 行数必须和原文一一对应
                 i += 1
             i += 2
             continue
