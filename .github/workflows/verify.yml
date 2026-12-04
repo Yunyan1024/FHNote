@@ -19,6 +19,11 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
+      # 最先跑，几秒出结果：功能编号有没有被删、测试有没有被删、新功能有没有带测试。
+      # 规则见 guard/README.md，脚本是纯 Node，不需要 Flutter。
+      - name: 功能护栏（F-xx ↔ 测试，只增不减）
+        run: node tool/guard/feature_guard.mjs
+
       - name: 安装 Flutter（最新稳定版）
         uses: subosito/flutter-action@v2
         with:

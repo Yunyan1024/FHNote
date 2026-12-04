@@ -1,0 +1,42 @@
+name: 功能护栏
+
+# 只跑护栏 + 测试，几分钟内出结果。按项目类型改「跑测试」那一步即可。
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: 护栏与测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # 最先跑，几秒出结果：功能被删 / 测试被删 / 新功能没带测试，都在这儿红。
+      - name: 功能护栏（F-xx ↔ 测试，只增不减）
+        run: node tool/guard/feature_guard.mjs
+
+      # ---- 按项目类型保留一份 ----
+
+      # Flutter：
+      - name: 依赖
+        run: flutter pub get
+      - name: 全量测试（不是只跑改动的文件）
+        run: flutter test --timeout 90s
+
+      # Node：
+      # - run: npm ci
+      # - run: npm test
+
+      # Python：
+      # - run: pip install -r requirements.txt
+      # - run: pytest -q

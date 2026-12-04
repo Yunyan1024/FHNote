@@ -20,6 +20,10 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
+      # 先过功能护栏：功能编号被删、测试被删、新功能没带测试，都不许出 APK。
+      - name: 功能护栏（F-xx ↔ 测试，只增不减）
+        run: node tool/guard/feature_guard.mjs
+
       - name: 安装 Flutter（最新稳定版）
         uses: subosito/flutter-action@v2
         with:

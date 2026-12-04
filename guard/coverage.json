@@ -1,0 +1,402 @@
+{
+  "generatedFor": "NoteCode v0.6.2 · FEATURES.md v1.4",
+  "features": {
+    "F-01": {
+      "files": [
+        "app/test/docs_page_test.dart",
+        "core/test/storage/workspace_attachment_test.dart"
+      ],
+      "note": "首页用例断言根目录笔记平铺、不出现 Notes 父目录，ensureDirs 用例断言只建根目录与 .notecode"
+    },
+    "F-02": {
+      "files": [
+        "app/test/docs_page_test.dart"
+      ],
+      "note": "「新工作区首页空白」用例断言 docs-empty 出现且四个旧默认文件夹一个都不显示"
+    },
+    "F-03": {
+      "files": [
+        "app/test/docs_page_test.dart",
+        "core/test/storage/workspace_flat_test.dart"
+      ],
+      "note": "点 ＋ 新建后断言文件落在根目录（无 Notes/ 前缀），重名时断言自动加序号且旧文件内容不被覆盖"
+    },
+    "F-04": {
+      "files": [
+        "app/test/docs_page_test.dart",
+        "core/test/storage/workspace_flat_test.dart"
+      ],
+      "note": "长按拖动后断言 order.json 里的顺序变化，读写顺序、损坏降级、applyRootOrder 排序各有单测"
+    },
+    "F-05": {
+      "files": [
+        "app/test/docs_page_test.dart"
+      ],
+      "note": "逐一断言 ⋮ 菜单的打开/重命名/复制/删除，含删除二次确认、取消删除保留、表格条目只有打开和删除"
+    },
+    "F-06": {
+      "files": [
+        "app/test/docs_page_test.dart",
+        "core/test/storage/workspace_flat_test.dart"
+      ],
+      "note": "init 时把 Notes/ 内容搬到根目录并删空目录，重名加序号、无 Notes/ 时为空操作都有用例"
+    },
+    "F-07": {
+      "files": [
+        "app/test/docs_page_test.dart",
+        "core/test/storage/workspace_flat_test.dart",
+        "core/test/storage/workspace_attachment_test.dart"
+      ],
+      "note": "目录扁平化用例断言 Attachments 不展示、表格/导图拆成单行，internalDirNames 覆盖旧版四个目录"
+    },
+    "F-10": {
+      "files": [
+        "app/test/editor_page_test.dart",
+        "core/test/models/note_test.dart",
+        "core/test/storage/workspace_test.dart"
+      ],
+      "note": "编辑器用例操作源码 TextField，frontmatter 解析/序列化与笔记读写 round-trip 保证存回 .md 不丢属性"
+    },
+    "F-11": {
+      "files": [
+        "app/test/editor_page_test.dart"
+      ],
+      "note": "断言标题插入、加粗包裹选区、撤销回退、⚙ 隐藏加粗按钮后按钮消失（其余按钮未逐一断言）"
+    },
+    "F-12": {
+      "files": [
+        "core/test/markdown/parser_test.dart",
+        "core/test/fsrs/card_service_test.dart"
+      ],
+      "note": "高亮候选提取与批量建卡有单测，编辑器右上角 ✨ 按钮本身还没有端到端用例"
+    },
+    "F-13": {
+      "files": [
+        "app/test/editor_media_test.dart",
+        "core/test/storage/workspace_attachment_test.dart"
+      ],
+      "note": "断言点图片/视频按钮后插入 Markdown 媒体语法、取消不改正文、插入可撤销，附件复制进 Attachments 有单测"
+    },
+    "F-14": {
+      "files": [
+        "app/test/editor_media_toolbar_test.dart",
+        "app/test/media_block_test.dart",
+        "app/test/editor_preview_test.dart",
+        "core/test/markdown/media_ops_test.dart"
+      ],
+      "note": "长按弹出工具栏并执行复制/删除/移动/宽度，底层删行、复制行、移行、宽度写侧车都有单测"
+    },
+    "F-15": {
+      "files": [
+        "app/test/media_block_test.dart",
+        "core/test/media/media_index_test.dart"
+      ],
+      "note": "拖角向外/向内断言宽度比例增减、拖动不触发长按、极小宽度不越界，宽度夹在 0.1–1.0 有单测"
+    },
+    "F-16": {
+      "files": [
+        "app/test/live_image_test.dart",
+        "core/test/media/live_photo_test.dart",
+        "core/test/media/media_type_test.dart"
+      ],
+      "note": "同名 mp4 识别为 Live 配对，长按播配对视频、松手回静态图、引擎失败保持静态图"
+    },
+    "F-17": {
+      "files": [
+        "app/test/editor_preview_test.dart",
+        "core/test/markdown/parser_test.dart",
+        "core/test/markdown/media_test.dart"
+      ],
+      "note": "断言标题/列表/待办/引用/代码/分割线/媒体块渲染结果，解析器单测保证块结构与行内样式正确"
+    },
+    "F-18": {
+      "files": [
+        "app/test/editor_media_toolbar_test.dart",
+        "core/test/markdown/media_ops_test.dart"
+      ],
+      "note": "进入排序模式拖动后断言正文块顺序真的改变，moveMediaLine 上移/下移/换段保持段落完整"
+    },
+    "F-19": {
+      "files": [
+        "app/test/editor_inline_edit_test.dart"
+      ],
+      "note": "点段落出现输入框、改完重渲染并写回正文，未保存不落盘、切回编辑模式会提交未完成编辑"
+    },
+    "F-21": {
+      "files": [
+        "app/test/database_page_test.dart",
+        "core/test/database/view_filter_test.dart"
+      ],
+      "note": "点图标切到画廊后只断言标题仍可见，gallery 类型的解析/序列化有单测",
+      "smokeOnly": true
+    },
+    "F-22": {
+      "files": [
+        "app/test/database_page_test.dart",
+        "core/test/database/schema_test.dart"
+      ],
+      "note": "断言表头 ＋ 加列、底部 ＋ 新增行后列名与行标题出现，行的属性映射 round-trip 有单测（单选/日期/勾选单元格编辑未断言）"
+    },
+    "F-23": {
+      "files": [
+        "core/test/database/schema_test.dart",
+        "app/test/database_page_test.dart"
+      ],
+      "note": "columnTypeFromString 覆盖标题/文本/数字/日期/单选/多选/勾选七种并断言 Column round-trip，加列时能从菜单选类型"
+    },
+    "F-24": {
+      "files": [
+        "core/test/database/view_filter_test.dart",
+        "core/test/database/schema_test.dart"
+      ],
+      "note": "filterRows 断言等值/空值过滤，sortRows 断言数字升降序、空值排后、文本字典序"
+    },
+    "F-25": {
+      "files": [
+        "core/test/database/schema_test.dart",
+        "core/test/database/view_filter_test.dart"
+      ],
+      "note": "视图定义随 schema frontmatter 解析与序列化 round-trip，View json 往返保留 gallery 类型（单独 views.json 文件未落测）"
+    },
+    "F-31": {
+      "files": [
+        "app/test/mindmap_page_test.dart",
+        "core/test/models/mindmap_test.dart"
+      ],
+      "note": "画布⇄大纲互切后断言大纲变输入框、切回还能看到中心主题，解析/序列化 round-trip 保证两态数据互通"
+    },
+    "F-32": {
+      "files": [
+        "app/test/mindmap_canvas_test.dart"
+      ],
+      "note": "拖气泡断言节点 x/y 落到侧车；双指张开断言屏幕位置变但数据坐标不变"
+    },
+    "F-33": {
+      "files": [
+        "app/test/mindmap_page_test.dart",
+        "core/test/models/mindmap_test.dart"
+      ],
+      "note": "点选气泡后断言出现编辑/删除按钮，加粗后正文与侧车同步；坐标/颜色/形状序列化 round-trip 有单测"
+    },
+    "F-34": {
+      "files": [
+        "core/test/models/mindmap_test.dart",
+        "core/test/fsrs/card_service_test.dart"
+      ],
+      "note": "整树挖空统计与挖空文本提取、批量建卡有单测，导图页「整图生成闪卡」按钮本身没有用例"
+    },
+    "F-35": {
+      "files": [
+        "app/test/mindmap_page_test.dart",
+        "core/test/models/mindmap_test.dart"
+      ],
+      "note": "改样式后断言侧车文件有 nodes 且正文同步变化，侧车 JSON 读写往返与旧数据回落默认值有单测"
+    },
+    "F-41": {
+      "files": [
+        "app/test/cards_page_test.dart",
+        "core/test/fsrs/deck_test.dart",
+        "core/test/fsrs/card_service_test.dart"
+      ],
+      "note": "卡组行断言「新 1 · 学 0 · 复 0」统计并点击进入复习页，空卡组登记与 deckStats 统计有单测"
+    },
+    "F-42": {
+      "files": [
+        "app/test/cards_page_test.dart",
+        "core/test/fsrs/deck_test.dart"
+      ],
+      "note": "断言右下角 ＋ 弹出且只有「添加卡片/新建卡组」两项，新建卡组成功/取消、空名与重名拒绝都有用例"
+    },
+    "F-43": {
+      "files": [
+        "app/test/cards_add_sheet_test.dart",
+        "app/test/occlusion_page_test.dart",
+        "core/test/fsrs/basic_anchor_test.dart"
+      ],
+      "note": "断言卡组/模板/标签/内容同屏、换模板文案切换、填空缺 == 拦下、问答锚点编码、遮挡卡框选生成"
+    },
+    "F-44": {
+      "files": [
+        "app/test/cards_add_sheet_test.dart",
+        "app/test/occlusion_page_test.dart"
+      ],
+      "note": "断言遮挡模板既可从相册选图（写进附件）也可选已有图片并进框选页，框选归一化坐标生成卡片"
+    },
+    "F-45": {
+      "files": [
+        "app/test/card_manager_page_test.dart",
+        "core/test/fsrs/card_query_test.dart",
+        "core/test/fsrs/card_edit_test.dart",
+        "core/test/fsrs/card_index_test.dart"
+      ],
+      "note": "管理器 27 个用例覆盖搜索/筛选/排序/详情/改内容卡组标签/暂停搁置/删除/批量，查询与编辑逻辑各有单测"
+    },
+    "F-46": {
+      "files": [
+        "app/test/review_page_test.dart",
+        "core/test/fsrs/fsrs_test.dart",
+        "core/test/fsrs/card_service_test.dart"
+      ],
+      "note": "断言四档常显、评分推进队列直到完成、掩码卡正反面，FSRS-5 稳定性/难度/间隔公式与调度推进有单测"
+    },
+    "F-47": {
+      "files": [
+        "app/test/review_page_test.dart"
+      ],
+      "note": "断言写字笔产生笔迹且翻卡清空、橡皮擦除、三点菜单存在、自定义工具栏挪到二级后顶栏消失、字号 50%–250% 夹紧"
+    },
+    "F-48": {
+      "files": [
+        "app/test/review_page_test.dart"
+      ],
+      "note": "断言默认不显示下次复习时长、打开后四档带间隔且写进 prefs，面包屑开关后卡组路径用 › 连接"
+    },
+    "F-49": {
+      "files": [
+        "app/test/review_page_test.dart",
+        "app/test/card_manager_page_test.dart",
+        "core/test/fsrs/card_edit_test.dart",
+        "core/test/fsrs/card_query_test.dart"
+      ],
+      "note": "断言暂停/搁置后卡移出队列并写入 suspended 与 bury 时间、管理器徽标、标签与来源路径筛选"
+    },
+    "F-50": {
+      "files": [
+        "app/test/card_manager_page_test.dart",
+        "core/test/fsrs/card_query_test.dart"
+      ],
+      "note": "断言从卡片打开来源笔记（存在进编辑器、不存在提示），且搜索能命中来源笔记路径"
+    },
+    "F-51": {
+      "files": [
+        "app/test/cards_page_test.dart"
+      ],
+      "note": "断言管理器入口在 AppBar 右上角、点开进入管理器，且 ＋ 菜单里不再提供该入口"
+    },
+    "F-61": {
+      "files": [
+        "app/test/attachments_page_test.dart",
+        "core/test/media/attachments_test.dart",
+        "core/test/storage/workspace_attachment_test.dart"
+      ],
+      "note": "断言附件数/占用/无引用数、查引用、清理只删孤儿、单个删除要确认，扫描引用与图片压缩有单测"
+    },
+    "F-62": {
+      "files": [
+        "app/test/video_player_page_test.dart",
+        "core/test/media/bookmark_test.dart"
+      ],
+      "note": "断言倍速菜单生效、长按满 1 秒变 2× 松手恢复、进度条 seek、书签增删改名并持久化，书签索引有单测"
+    },
+    "F-63": {
+      "files": [
+        "app/test/live_image_test.dart",
+        "core/test/media/media_type_test.dart",
+        "core/test/media/live_photo_test.dart",
+        "core/test/media/media_index_test.dart"
+      ],
+      "note": "断言预览里 Live 图带 LIVE 角标而普通图片没有，同名图片+视频配对、配对索引读写有单测"
+    },
+    "F-71": {
+      "files": [
+        "app/test/settings_theme_test.dart"
+      ],
+      "note": "三态循环 + 每步写入 prefs['theme'] + 深色时实际用的是 darkTheme"
+    },
+    "F-72": {
+      "files": [
+        "app/test/folder_picker_test.dart"
+      ],
+      "note": "断言文件夹选择器返回当前路径、手动输入路径可前往、设置页切换后 rootPath 更新（迁到新工作区未断言）"
+    },
+    "F-73": {
+      "files": [
+        "core/test/sync/backup_test.dart"
+      ],
+      "note": "断言清单哈希、增量 diff（新增/修改/删除）、完整备份上传与恢复校验，云端用假实现（真实 OSS 签名未测）"
+    },
+    "F-74": {
+      "files": [
+        "core/test/fsrs/fsrs_test.dart"
+      ],
+      "note": "断言 R(S,S)=0.9、期望回忆率提高间隔缩短，对应官方默认参数与 90% 目标"
+    },
+    "F-75": {
+      "files": [
+        "app/test/update_page_test.dart",
+        "core/test/update/version_test.dart"
+      ],
+      "note": "断言自动检查/手动重查、有新版展示、忽略此版本记忆、下载进度与安装成功失败提示，版本比较与 release 解析有单测"
+    },
+    "F-76": {
+      "files": [
+        "app/test/changelog_page_test.dart"
+      ],
+      "note": "版本严格倒序、最新在顶部；未读红点出现→点开→清除并写 lastSeenVersion"
+    },
+    "F-77": {
+      "files": [
+        "app/test/settings_page_test.dart"
+      ],
+      "note": "断言关于里显示安装包真实版本 v0.6.2 (4)，且不出现硬编码的 v0.5.0"
+    },
+    "F-81": {
+      "ciChecks": [
+        {
+          "file": "app/android-keys/notecode-release.jks",
+          "mustExist": true
+        },
+        {
+          "file": ".github/scripts/verify_signing.py",
+          "mustContain": [
+            "EXPECTED_SHA256",
+            "CF:E4:99:10"
+          ]
+        },
+        {
+          "file": ".github/scripts/inject_signing.py",
+          "mustContain": [
+            "storeFile",
+            "keyAlias"
+          ]
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "mustContain": [
+            "inject_signing.py",
+            "verify_signing.py"
+          ]
+        }
+      ],
+      "note": "签名靠 CI 脚本守：固定密钥在仓库、打包前注入、打完比对证书指纹"
+    },
+    "F-82": {
+      "ciChecks": [
+        {
+          "file": ".github/workflows/verify.yml",
+          "mustContain": [
+            "dart test",
+            "flutter test",
+            "feature_guard.mjs"
+          ]
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "mustContain": [
+            "dart test",
+            "flutter test",
+            "flutter build apk",
+            "feature_guard.mjs"
+          ]
+        }
+      ],
+      "note": "CI 串联本身被守：测试步骤和护栏步骤被删掉就红"
+    },
+    "F-83": {
+      "files": [
+        "core/test/update/version_test.dart"
+      ],
+      "note": "断言 Tag/日志/APK 地址解析、无 apk 资产时 apkUrl 为空、版本逐级比较（HttpUpdateService 的请求层未测）"
+    }
+  }
+}

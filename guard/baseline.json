@@ -1,0 +1,272 @@
+{
+  "note": "自动生成，勿手改。刷新方式：node tool/guard/feature_guard.mjs --update",
+  "features": {
+    "F-01": [
+      "app/test/docs_page_test.dart",
+      "core/test/storage/workspace_attachment_test.dart"
+    ],
+    "F-02": [
+      "app/test/docs_page_test.dart"
+    ],
+    "F-03": [
+      "app/test/docs_page_test.dart",
+      "core/test/storage/workspace_flat_test.dart"
+    ],
+    "F-04": [
+      "app/test/docs_page_test.dart",
+      "core/test/storage/workspace_flat_test.dart"
+    ],
+    "F-05": [
+      "app/test/docs_page_test.dart"
+    ],
+    "F-06": [
+      "app/test/docs_page_test.dart",
+      "core/test/storage/workspace_flat_test.dart"
+    ],
+    "F-07": [
+      "app/test/docs_page_test.dart",
+      "core/test/storage/workspace_flat_test.dart",
+      "core/test/storage/workspace_attachment_test.dart"
+    ],
+    "F-10": [
+      "app/test/editor_page_test.dart",
+      "core/test/models/note_test.dart",
+      "core/test/storage/workspace_test.dart"
+    ],
+    "F-11": [
+      "app/test/editor_page_test.dart"
+    ],
+    "F-12": [
+      "core/test/markdown/parser_test.dart",
+      "core/test/fsrs/card_service_test.dart"
+    ],
+    "F-13": [
+      "app/test/editor_media_test.dart",
+      "core/test/storage/workspace_attachment_test.dart"
+    ],
+    "F-14": [
+      "app/test/editor_media_toolbar_test.dart",
+      "app/test/media_block_test.dart",
+      "app/test/editor_preview_test.dart",
+      "core/test/markdown/media_ops_test.dart"
+    ],
+    "F-15": [
+      "app/test/media_block_test.dart",
+      "core/test/media/media_index_test.dart"
+    ],
+    "F-16": [
+      "app/test/live_image_test.dart",
+      "core/test/media/live_photo_test.dart",
+      "core/test/media/media_type_test.dart"
+    ],
+    "F-17": [
+      "app/test/editor_preview_test.dart",
+      "core/test/markdown/parser_test.dart",
+      "core/test/markdown/media_test.dart"
+    ],
+    "F-18": [
+      "app/test/editor_media_toolbar_test.dart",
+      "core/test/markdown/media_ops_test.dart"
+    ],
+    "F-19": [
+      "app/test/editor_inline_edit_test.dart"
+    ],
+    "F-21": [
+      "app/test/database_page_test.dart",
+      "core/test/database/view_filter_test.dart"
+    ],
+    "F-22": [
+      "app/test/database_page_test.dart",
+      "core/test/database/schema_test.dart"
+    ],
+    "F-23": [
+      "core/test/database/schema_test.dart",
+      "app/test/database_page_test.dart"
+    ],
+    "F-24": [
+      "core/test/database/view_filter_test.dart",
+      "core/test/database/schema_test.dart"
+    ],
+    "F-25": [
+      "core/test/database/schema_test.dart",
+      "core/test/database/view_filter_test.dart"
+    ],
+    "F-31": [
+      "app/test/mindmap_page_test.dart",
+      "core/test/models/mindmap_test.dart"
+    ],
+    "F-32": [
+      "app/test/mindmap_canvas_test.dart"
+    ],
+    "F-33": [
+      "app/test/mindmap_page_test.dart",
+      "core/test/models/mindmap_test.dart"
+    ],
+    "F-34": [
+      "core/test/models/mindmap_test.dart",
+      "core/test/fsrs/card_service_test.dart"
+    ],
+    "F-35": [
+      "app/test/mindmap_page_test.dart",
+      "core/test/models/mindmap_test.dart"
+    ],
+    "F-41": [
+      "app/test/cards_page_test.dart",
+      "core/test/fsrs/deck_test.dart",
+      "core/test/fsrs/card_service_test.dart"
+    ],
+    "F-42": [
+      "app/test/cards_page_test.dart",
+      "core/test/fsrs/deck_test.dart"
+    ],
+    "F-43": [
+      "app/test/cards_add_sheet_test.dart",
+      "app/test/occlusion_page_test.dart",
+      "core/test/fsrs/basic_anchor_test.dart"
+    ],
+    "F-44": [
+      "app/test/cards_add_sheet_test.dart",
+      "app/test/occlusion_page_test.dart"
+    ],
+    "F-45": [
+      "app/test/card_manager_page_test.dart",
+      "core/test/fsrs/card_query_test.dart",
+      "core/test/fsrs/card_edit_test.dart",
+      "core/test/fsrs/card_index_test.dart"
+    ],
+    "F-46": [
+      "app/test/review_page_test.dart",
+      "core/test/fsrs/fsrs_test.dart",
+      "core/test/fsrs/card_service_test.dart"
+    ],
+    "F-47": [
+      "app/test/review_page_test.dart"
+    ],
+    "F-48": [
+      "app/test/review_page_test.dart"
+    ],
+    "F-49": [
+      "app/test/review_page_test.dart",
+      "app/test/card_manager_page_test.dart",
+      "core/test/fsrs/card_edit_test.dart",
+      "core/test/fsrs/card_query_test.dart"
+    ],
+    "F-50": [
+      "app/test/card_manager_page_test.dart",
+      "core/test/fsrs/card_query_test.dart"
+    ],
+    "F-51": [
+      "app/test/cards_page_test.dart"
+    ],
+    "F-61": [
+      "app/test/attachments_page_test.dart",
+      "core/test/media/attachments_test.dart",
+      "core/test/storage/workspace_attachment_test.dart"
+    ],
+    "F-62": [
+      "app/test/video_player_page_test.dart",
+      "core/test/media/bookmark_test.dart"
+    ],
+    "F-63": [
+      "app/test/live_image_test.dart",
+      "core/test/media/media_type_test.dart",
+      "core/test/media/live_photo_test.dart",
+      "core/test/media/media_index_test.dart"
+    ],
+    "F-71": [
+      "app/test/settings_theme_test.dart"
+    ],
+    "F-72": [
+      "app/test/folder_picker_test.dart"
+    ],
+    "F-73": [
+      "core/test/sync/backup_test.dart"
+    ],
+    "F-74": [
+      "core/test/fsrs/fsrs_test.dart"
+    ],
+    "F-75": [
+      "app/test/update_page_test.dart",
+      "core/test/update/version_test.dart"
+    ],
+    "F-76": [
+      "app/test/changelog_page_test.dart"
+    ],
+    "F-77": [
+      "app/test/settings_page_test.dart"
+    ],
+    "F-81": [],
+    "F-82": [],
+    "F-83": [
+      "core/test/update/version_test.dart"
+    ]
+  },
+  "ciFiles": {
+    "F-81": [
+      "app/android-keys/notecode-release.jks",
+      ".github/scripts/verify_signing.py",
+      ".github/scripts/inject_signing.py",
+      ".github/workflows/build.yml"
+    ],
+    "F-82": [
+      ".github/workflows/verify.yml",
+      ".github/workflows/build.yml"
+    ]
+  },
+  "testFiles": {
+    "app/test/attachments_page_test.dart": 7,
+    "app/test/card_manager_page_test.dart": 27,
+    "app/test/cards_add_sheet_test.dart": 12,
+    "app/test/cards_page_test.dart": 8,
+    "app/test/changelog_page_test.dart": 2,
+    "app/test/database_page_test.dart": 2,
+    "app/test/docs_page_test.dart": 16,
+    "app/test/editor_inline_edit_test.dart": 4,
+    "app/test/editor_media_test.dart": 8,
+    "app/test/editor_media_toolbar_test.dart": 7,
+    "app/test/editor_page_test.dart": 3,
+    "app/test/editor_preview_test.dart": 10,
+    "app/test/folder_picker_test.dart": 3,
+    "app/test/live_image_test.dart": 6,
+    "app/test/media_block_test.dart": 8,
+    "app/test/mindmap_canvas_test.dart": 1,
+    "app/test/mindmap_page_test.dart": 3,
+    "app/test/occlusion_page_test.dart": 6,
+    "app/test/review_page_test.dart": 18,
+    "app/test/settings_page_test.dart": 1,
+    "app/test/settings_theme_test.dart": 2,
+    "app/test/update_page_test.dart": 11,
+    "app/test/video_player_page_test.dart": 13,
+    "core/test/database/schema_test.dart": 15,
+    "core/test/database/view_filter_test.dart": 7,
+    "core/test/fsrs/basic_anchor_test.dart": 4,
+    "core/test/fsrs/card_edit_test.dart": 13,
+    "core/test/fsrs/card_index_test.dart": 13,
+    "core/test/fsrs/card_query_test.dart": 27,
+    "core/test/fsrs/card_service_test.dart": 8,
+    "core/test/fsrs/deck_test.dart": 8,
+    "core/test/fsrs/fsrs_test.dart": 25,
+    "core/test/fsrs/occlusion_test.dart": 8,
+    "core/test/markdown/media_ops_test.dart": 26,
+    "core/test/markdown/media_test.dart": 13,
+    "core/test/markdown/parser_test.dart": 17,
+    "core/test/media/attachments_test.dart": 14,
+    "core/test/media/bookmark_test.dart": 10,
+    "core/test/media/live_photo_test.dart": 11,
+    "core/test/media/media_index_test.dart": 11,
+    "core/test/media/media_type_test.dart": 9,
+    "core/test/models/mindmap_test.dart": 15,
+    "core/test/models/note_test.dart": 13,
+    "core/test/smoke_test.dart": 2,
+    "core/test/storage/workspace_attachment_test.dart": 14,
+    "core/test/storage/workspace_flat_test.dart": 18,
+    "core/test/storage/workspace_test.dart": 13,
+    "core/test/sync/backup_test.dart": 16,
+    "core/test/update/version_test.dart": 11
+  },
+  "totals": {
+    "features": 51,
+    "testFiles": 49,
+    "cases": 519
+  }
+}
