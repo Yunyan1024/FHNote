@@ -37,6 +37,10 @@ void main() {
     final anchors = state.cardIndex.cards.map((c) => c.anchor ?? '').toList();
     expect(anchors.any((a) => a.contains('叶绿体')), isTrue);
     expect(anchors.any((a) => a.contains('光照')), isTrue);
+
+    // 让 SnackBar 的 4 秒计时器走完，否则测试结束时会报 pending timer
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('✨ 整图制卡：没有挖空节点时给提示且不建卡', (tester) async {
@@ -59,5 +63,9 @@ void main() {
       findsOneWidget,
     );
     expect(state.cardIndex.cards, isEmpty);
+
+    // 让 SnackBar 的 4 秒计时器走完，否则测试结束时会报 pending timer
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 }

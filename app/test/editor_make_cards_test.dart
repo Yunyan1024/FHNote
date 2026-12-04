@@ -47,6 +47,10 @@ void main() {
       containsAll(<String>['==光合作用==', '==呼吸作用==']),
       reason: '锚点必须是原文里的高亮片段，否则复习时找不到出处',
     );
+
+    // 让 SnackBar 的 4 秒计时器走完，否则测试结束时会报 pending timer
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('✨ 一键制卡：没有高亮时给提示且不建空卡', (tester) async {
@@ -68,5 +72,9 @@ void main() {
       findsOneWidget,
     );
     expect(state.cardIndex.cards, isEmpty);
+
+    // 让 SnackBar 的 4 秒计时器走完，否则测试结束时会报 pending timer
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 }
