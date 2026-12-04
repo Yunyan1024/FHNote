@@ -69,6 +69,16 @@ git config core.hooksPath .githooks
 装好后删测试、删功能、新功能漏登记，**提交那一步就失败**，不用等 CI。
 真需要临时跳过：`git commit --no-verify`（会用红字写进历史，慎用）。
 
+> 手机上的限制：`/sdcard` 是 exFAT/FUSE，**存不了可执行位**，所以钩子在这台手机上不会自动执行
+> （`git` 会提示 hook ignored）。本机用别名代替：
+>
+> ```bash
+> git config --local alias.check '!sh .githooks/pre-commit'
+> git check      # 提交前手动跑，效果一样
+> ```
+>
+> 在 PC / CI / 正常文件系统里 clone，钩子本身就是可执行的，不用别名。
+
 ## 加新功能的标准动作（顺序不能反）
 
 1. `FEATURES.md` 末尾加新编号 `F-84`，状态 ✅。
