@@ -5,9 +5,13 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.notecode.data.FileNoteRepository;
@@ -17,15 +21,19 @@ import com.notecode.util.Texts;
 
 import java.io.File;
 
-/** 编辑器（G02）：Markdown 源码编辑，停手 0.8 秒自动保存，退出再存一次。 */
+/** 编辑器（G02 保存 / G04 预览）：源码编辑 + 块级预览，停手 0.8 秒自动保存。 */
 public class EditorActivity extends Activity {
     public static final String EXTRA_PATH = "path";
 
     private NoteRepository repo;
     private EditText editor;
+    private PreviewView preview;
+    private ScrollView previewScroll;
     private TextView status;
+    private TextView toggle;
     private String path = "";
     private boolean dirty;
+    private boolean previewing;
     private final Runnable saveTask = new Runnable() {
         @Override
         public void run() {
@@ -48,14 +56,24 @@ public class EditorActivity extends Activity {
         status = new TextView(this);
         status.setTextColor(Ui.TEXT3);
         status.setTextSize(11);
-        status.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 12), 0);
+        status.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 10), 0);
         bar.addView(status);
+
+        toggle = Ui.action(this, "预览");
+        toggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setPreviewing(!previewing);
+            }
+        });
+        bar.addView(toggle);
         root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         editor = new EditText(this);
         editor.setBackgroundColor(Ui.BG);
         editor.setTextColor(Ui.TEXT);
+        editor.setHint("开始写 Markdown…");
         editor.setHintTextColor(Ui.TEXT3);
         editor.setGravity(Gravity.TOP | Gravity.START);
         editor.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
@@ -78,10 +96,49 @@ public class EditorActivity extends Activity {
                 editor.postDelayed(saveTask, 800);
             }
         });
-        root.addView(editor, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0));
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) editor.getLayoutParams();
-        lp.weight = 1f;
+
+        preview = new PreviewView(this);
+        previewScroll = new ScrollView(this);
+        previewScroll.setBackgroundColor(Ui.BG);
+        previewScroll.addView(preview, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        previewScroll.setVisibility(View.GONE);
+
+        FrameLayout stage = new FrameLayout(this);
+        stage.addView(editor, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        stage.addView(previewScroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(stage, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        LinearLayout.LayoutParams stageLp = (LinearLayout.LayoutParams) stage.getLayoutParams();
+        stageLp.weight = 1f;
+
         setContentView(root);
+    }
+
+    private void setPreviewing(boolean on) {
+        if (on) save();                       // 切预览前先落盘，避免看到旧内容
+        previewing = on;
+        if (on) {
+            preview.render(editor.getText().toString());
+            previewScroll.setVisibility(View.VISIBLE);
+            editor.setVisibility(View.GONE);
+            toggle.setText("编辑");
+            hideKeyboard();
+        } else {
+            previewScroll.setVisibility(View.GONE);
+            editor.setVisibility(View.VISIBLE);
+            editor.requestFocus();
+            toggle.setText("预览");
+        }
+    }
+
+    private void hideKeyboard() {
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(editor.getWindowToken(), 0);
+        } catch (Exception ignored) {
+        }
     }
 
     private String workspaceRoot() {

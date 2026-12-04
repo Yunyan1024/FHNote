@@ -1,11 +1,13 @@
-// covers: G01 G02 G03
+// covers: G01 G02 G03 G04
 import com.notecode.util.FusionExport;
+import com.notecode.util.Markdown;
 import com.notecode.util.Texts;
 
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** 纯逻辑自测（不碰 android.jar，可在 JDK 上直接跑）。 */
@@ -54,6 +56,26 @@ public final class TestMain {
         check("设置项带出", json.contains("\"theme\": \"dark\""));
         check("正文转义换行", FusionExport.build(d, mapOf("x.md", "a\nb"), empty(), empty())
                 .contains("a\\nb"));
+
+        // G04 Markdown 块解析（预览用）
+        List<Markdown.Block> bs = Markdown.parse(
+                "# 大标题\n\n## 小标题\n\n第一行\n第二行\n\n- 列表项\n- [x] 做完了\n"
+                        + "> 引用一\n> 引用二\n\n```\ncode here\n```\n\n---\n\n![[media/a.jpg|320]]\n");
+        check("标题层级", bs.get(0).kind == Markdown.Kind.HEADING && bs.get(0).level == 1
+                && "大标题".equals(bs.get(0).text));
+        check("二级标题", bs.get(1).level == 2 && "小标题".equals(bs.get(1).text));
+        check("段落合并连续行", bs.get(2).kind == Markdown.Kind.PARAGRAPH
+                && "第一行 第二行".equals(bs.get(2).text));
+        check("列表项", bs.get(3).kind == Markdown.Kind.LIST && "列表项".equals(bs.get(3).text));
+        check("待办勾选", bs.get(4).kind == Markdown.Kind.TODO && bs.get(4).checked
+                && "做完了".equals(bs.get(4).text));
+        check("引用合并", bs.get(5).kind == Markdown.Kind.QUOTE
+                && "引用一 引用二".equals(bs.get(5).text));
+        check("代码块原样", bs.get(6).kind == Markdown.Kind.CODE
+                && bs.get(6).text.contains("code here"));
+        check("分割线", bs.get(7).kind == Markdown.Kind.HR);
+        check("Obsidian 嵌入取路径", bs.get(8).kind == Markdown.Kind.MEDIA
+                && "media/a.jpg".equals(bs.get(8).url));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

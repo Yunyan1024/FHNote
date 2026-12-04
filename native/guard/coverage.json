@@ -18,6 +18,12 @@
         "test/java/TestMain.java"
       ],
       "note": "融合导出 JSON：schema 1 + app 标识 + 按路径排序 + 元数据原样嵌入 + 换行转义"
+    },
+    "G04": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "Markdown 块解析：标题层级/段落合并/列表/待办勾选/引用合并/代码块/分割线/Obsidian 嵌入取路径"
     }
   }
 }

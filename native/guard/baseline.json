@@ -1,0 +1,25 @@
+{
+  "note": "自动生成，勿手改。刷新：python3 tool/guard/feature_guard.py --update",
+  "features": {
+    "G01": [
+      "test/java/TestMain.java"
+    ],
+    "G02": [
+      "test/java/TestMain.java"
+    ],
+    "G03": [
+      "test/java/TestMain.java"
+    ],
+    "G04": [
+      "test/java/TestMain.java"
+    ]
+  },
+  "files": {
+    "test/java/TestMain.java": 24
+  },
+  "totals": {
+    "features": 4,
+    "files": 1,
+    "cases": 24
+  }
+}

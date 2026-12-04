@@ -1,0 +1,157 @@
+package com.notecode.docs;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.notecode.ui.Ui;
+import com.notecode.util.Markdown;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** 预览：把 Markdown 块渲染成纵向 TextView 列表（真机可滚动）。 */
+public class PreviewView extends LinearLayout {
+    private static final Pattern BOLD = Pattern.compile("\\*\\*(.+?)\\*\\*");
+    private static final Pattern CODE = Pattern.compile("`([^`]+)`");
+
+    public PreviewView(Context c) {
+        super(c);
+        setOrientation(VERTICAL);
+        setBackgroundColor(Ui.BG);
+        setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 40));
+    }
+
+    public void render(String markdown) {
+        removeAllViews();
+        List<Markdown.Block> blocks = Markdown.parse(markdown);
+        if (blocks.isEmpty()) {
+            addView(hint("（空笔记，切回编辑写点什么）"));
+            return;
+        }
+        for (Markdown.Block b : blocks) {
+            addView(blockView(b));
+        }
+    }
+
+    private TextView hint(String text) {
+        TextView t = new TextView(getContext());
+        t.setText(text);
+        t.setTextSize(13);
+        t.setTextColor(Ui.TEXT3);
+        return t;
+    }
+
+    private View blockView(Markdown.Block b) {
+        switch (b.kind) {
+            case HEADING: {
+                TextView t = styled(b.text, b.level <= 1 ? 21 : (b.level == 2 ? 17 : 15),
+                        b.level <= 2 ? Ui.TEXT : Ui.TEXT2, true);
+                t.setPadding(0, Ui.dp(getContext(), b.level <= 2 ? 18 : 12), 0,
+                        Ui.dp(getContext(), 8));
+                return t;
+            }
+            case CODE: {
+                TextView t = new TextView(getContext());
+                t.setText(b.text);
+                t.setTypeface(Typeface.MONOSPACE);
+                t.setTextSize(12.5f);
+                t.setTextColor(Ui.TEXT2);
+                t.setBackground(Ui.round(getContext(), Ui.ELEV, 6));
+                t.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 8),
+                        Ui.dp(getContext(), 10), Ui.dp(getContext(), 8));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = Ui.dp(getContext(), 12);
+                t.setLayoutParams(lp);
+                t.setHorizontallyScrolling(true);
+                return t;
+            }
+            case HR: {
+                View v = new View(getContext());
+                v.setBackgroundColor(Ui.BORDER);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.topMargin = Ui.dp(getContext(), 14);
+                lp.bottomMargin = Ui.dp(getContext(), 14);
+                v.setLayoutParams(lp);
+                return v;
+            }
+            case QUOTE: {
+                TextView t = styled("▏ " + b.text, 13.5f, Ui.TEXT2, false);
+                t.setPadding(0, Ui.dp(getContext(), 4), 0, Ui.dp(getContext(), 8));
+                return t;
+            }
+            case TODO: {
+                TextView t = styled((b.checked ? "☑ " : "☐ ") + b.text, 15, Ui.TEXT, false);
+                t.setPadding(0, 0, 0, Ui.dp(getContext(), 5));
+                return t;
+            }
+            case LIST: {
+                TextView t = styled("• " + b.text, 15, Ui.TEXT, false);
+                t.setPadding(0, 0, 0, Ui.dp(getContext(), 5));
+                return t;
+            }
+            case MEDIA: {
+                TextView t = new TextView(getContext());
+                t.setText((b.video ? "🎬 " : "🖼 ") + b.url);
+                t.setTextSize(12.5f);
+                t.setTextColor(Ui.ACCENT2);
+                t.setGravity(Gravity.CENTER_VERTICAL);
+                t.setBackground(Ui.round(getContext(), Ui.ELEV, 6));
+                t.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 10),
+                        Ui.dp(getContext(), 10), Ui.dp(getContext(), 10));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = Ui.dp(getContext(), 10);
+                t.setLayoutParams(lp);
+                return t;
+            }
+            default: {
+                TextView t = styled(b.text, 15, Ui.TEXT, false);
+                t.setPadding(0, 0, 0, Ui.dp(getContext(), 10));
+                return t;
+            }
+        }
+    }
+
+    private TextView styled(String text, float size, int color, boolean bold) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setLineSpacing(Ui.dp(getContext(), 3), 1f);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setText(inlineSpan(text, bold));
+        return t;
+    }
+
+    /** 行内 `**粗体**` 与 `` `代码` ``（先粗体后代码，简单够用）。 */
+    private Spannable inlineSpan(String text, boolean boldBase) {
+        SpannableString s = new SpannableString(text);
+        Matcher m = BOLD.matcher(text);
+        while (m.find()) {
+            s.setSpan(new StyleSpan(Typeface.BOLD), m.start(), m.end(),
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        Matcher c = CODE.matcher(text);
+        while (c.find()) {
+            s.setSpan(new TypefaceSpan("monospace"), c.start(), c.end(),
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (boldBase) {
+            s.setSpan(new StyleSpan(Typeface.BOLD), 0, s.length(),
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return s;
+    }
+}
