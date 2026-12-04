@@ -42,6 +42,12 @@ class AppState extends ChangeNotifier {
     store.storeValue('${_storePrefix}m:$name', encoded);
   }
 
+  /// 空目录也得存，否则网页刷新后空文件夹会消失。
+  void _persistDirs() {
+    if (!_persist) return;
+    store.storeValue('${_storePrefix}d:', jsonEncode(_memoryDirs.toList()));
+  }
+
   /// 文件树整体同步（重命名 / 复制 / 删除之后调用）。
   void _syncFilesToStore() {
     if (!_persist) return;
@@ -65,6 +71,9 @@ class AppState extends ChangeNotifier {
         _files[key.substring(2)] = e.value;
       } else if (key.startsWith('m:')) {
         _meta[key.substring(2)] = e.value;
+      } else if (key.startsWith('d:')) {
+        final list = jsonDecode(e.value);
+        if (list is List) _memoryDirs.addAll(list.whereType<String>());
       }
     }
   }
@@ -81,6 +90,8 @@ class AppState extends ChangeNotifier {
   final Map<String, String> _meta = {}; // meta 文件名 -> JSON 内容
   final Set<String> _memoryAttachments = {}; // 内存模式的附件相对路径
   final Map<String, int> _memoryAttachmentSizes = {}; // 内存模式附件字节数
+  // 内存模式下显式建过的目录（没有真实目录，空文件夹要单独记）
+  final Set<String> _memoryDirs = {};
 
   // 自定义存储根目录（缓存 / inMemory 持久化）
   String? _customRoot;
@@ -149,7 +160,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _mkdir(String relDir) async {
-    if (_mem) return; // 目录隐式存在
+    if (_mem) {
+      // 内存模式没有真实目录：记下来，文件树的空文件夹才出得来
+      _memoryDirs.add(relDir);
+      _persistDirs();
+      return;
+    }
     await createDir('$_rootPath/$relDir');
   }
 
@@ -192,6 +208,13 @@ class AppState extends ChangeNotifier {
       } else {
         dirs.add(rest.substring(0, slash));
       }
+    }
+    // 内存模式没有真实目录：显式建过的空文件夹也要出现
+    for (final d in _memoryDirs) {
+      if (d == dirRel || !d.startsWith(prefix)) continue;
+      final rest = d.substring(prefix.length);
+      if (rest.contains('/')) continue;
+      dirs.add(rest);
     }
     final entries = <nc.WorkspaceEntry>[];
     for (final d in dirs) {
@@ -242,13 +265,18 @@ class AppState extends ChangeNotifier {
     if (_mem) {
       _files.remove(rel);
       _files.removeWhere((k, _) => k.startsWith('$rel/'));
+      _memoryDirs.removeWhere((d) => d == rel || d.startsWith('$rel/'));
+      _persistDirs();
       _syncFilesToStore();
       return;
     }
     await _ws!.delete(rel);
   }
 
-  Future<void> createFolder(String rel) => _mkdir(rel);
+  Future<void> createFolder(String rel) async {
+    await _mkdir(rel);
+    await touchRecent(rel);
+  }
 
   // ── 首页顺序 / 重命名 / 复制（v1.4） ─────────────
   /// 读取首页条目顺序；损坏或无记录时返回空。
@@ -277,7 +305,10 @@ class AppState extends ChangeNotifier {
       parent.isEmpty ? child : '$parent/$child';
 
   bool _memExists(String rel) =>
-      _files.containsKey(rel) || _files.keys.any((k) => k.startsWith('$rel/'));
+      _files.containsKey(rel) ||
+      _files.keys.any((k) => k.startsWith('$rel/')) ||
+      _memoryDirs.contains(rel) ||
+      _memoryDirs.any((d) => d.startsWith('$rel/'));
 
   /// 重命名条目；重名自动加序号，返回新路径。
   Future<String> renameEntry(String rel, String newName) async {
@@ -310,6 +341,14 @@ class AppState extends ChangeNotifier {
         final content = _files.remove(key)!;
         _files['$newRel/${key.substring(rel.length + 1)}'] = content;
       }
+      final moved = _memoryDirs
+          .where((d) => d == rel || d.startsWith('$rel/'))
+          .toList();
+      for (final d in moved) {
+        _memoryDirs.remove(d);
+        _memoryDirs.add('$newRel${d.substring(rel.length)}');
+      }
+      _persistDirs();
     }
     _syncFilesToStore();
     return newRel;

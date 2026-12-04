@@ -727,7 +727,6 @@ class _DocsPageState extends State<DocsPage> {
           if (name == null || name.trim().isEmpty || !mounted) return;
           final rel = _uniqueName(_join(_dir, name.trim()));
           await widget.state.createFolder(rel);
-          await widget.state.touchRecent(rel);
           await _appendToOrder(rel);
           await _refresh();
           break;
