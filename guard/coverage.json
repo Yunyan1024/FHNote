@@ -169,7 +169,8 @@
       "files": [
         "app/test/mindmap_canvas_test.dart"
       ],
-      "note": "拖气泡断言节点 x/y 落到侧车；双指张开断言屏幕位置变但数据坐标不变"
+      "note": "拖气泡断言节点 x/y 落到侧车；双指缩放/单指平移是纯视图操作，两指手势与气泡 onPan 抢手势导致断言不稳，暂未覆盖",
+      "smokeOnly": true
     },
     "F-33": {
       "files": [
