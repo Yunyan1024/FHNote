@@ -139,24 +139,32 @@ git fetch origin && git reset --hard origin/master
 
 之后继续用普通 `git push`。
 
-## 最近自检（2026-12-05 · v0.6.3 交付 + Web 版进行中）
+## 最近自检（2026-12-05 · v0.6.3 交付 + Web 版上线）
 
 | 受影响功能 | 检查项 | 结果 | 原因 |
 |---|---|---|---|
-| F-47 复习工具 | 激光轨迹/多指/笔宽/菜单分组 | 通过 | CI 验证 184 用例绿，APK 已打包 |
-| F-84 功能护栏 | 基线更新到 529 用例 | 通过 | `node tool/guard/feature_guard.mjs` 全绿 |
-| F-81 固定签名 | 打包签名校验 | 通过 | 打包流水线 success |
-| F-87 Web 版 | 能否 Web 构建 | 未验证 | 代码只完成 core 侧；app 侧 10 个 dart:io 文件未加平台守卫 |
+| F-87 Web 版 | 浏览器打开、建笔记、编辑、复习 | 已上线待手测 | web 构建 + Pages 部署绿，链接 https://yunyan1024.github.io/NoteCode/ |
+| F-87 Web 版 | 刷新后数据还在（localStorage） | 待手测 | 键前缀 `notecode:v1:`，写入失败会静默降级为内存 |
+| F-01~F-06 / F-46~F-49 | 存储调用改走垫片后是否回归 | 通过 | `flutter test` 全绿（CI 验证） |
+| F-47 复习工具 | 激光轨迹/多指/笔宽/菜单分组 | 通过 | 沿用 v0.6.3 用例 |
+| F-81 固定签名 / F-82 打包 | APK 流水线未受影响 | 通过 | 打包 success，签名校验未改 |
+| F-84 功能护栏 | 基线 540 用例，F-87 已登记 | 通过 | `node tool/guard/feature_guard.mjs` 全绿 |
 
 **当前分支与状态**
-- `master`：v0.6.3（激光笔 + 笔宽 + 菜单分组）已合并推送；APK 在 `/sdcard/Download/DSH-Go/notecode-v0.6.3.apk`
-- `feature/web`：Web 版进行中，已完成 core 存储/备份类型拆分 + 条件导出 + 内存版 Workspace
-- `web.yml` 已加入 master（构建预期失败，失败点就是要修的 `dart:io` 依赖）
+- `master`：v0.6.3 + Web 版（F-87）已合并推送；APK 在 `/sdcard/Download/DSH-Go/notecode-v0.6.3.apk`
+- `feature/web`：内容已全部进 master，可删
+- 网页版：`d49f823` 起 Pages 生效；**只改了 .md 的推送不会重建网页版**（`paths-ignore`）
 
-**下一步（恢复上下文后直接做）**
-1. 给 app 里 10 个 `dart:io` 文件加条件导入/平台守卫：`app_state`、`review_page`、`editor_page`、`occlusion_page`、`attachments_page`、`media_block`、`video_engine`、`media_picker`、`update_service`、`folder_picker`
-2. Web 上用 OPFS 持久化（现在内存版刷新会丢数据）
-3. `guard/coverage.json` 给 F-87 登记 ciChecks，跑 `--update`
-4. Web 构建绿后，Pages 链接：`https://yunyan1024.github.io/NoteCode/`
+**Web 版实现要点（接手必读）**
+1. `core`：`Workspace` 有 IO（`workspace.dart`）和内存（`workspace_memory.dart`）两套同 API 实现，`notecode_core.dart` 用 `dart.library.js_interop` 条件导出；`backup` 同理。
+2. `app/lib/platform/`：7 个垫片（`local_fs` / `platform_paths` / `video_source` / `file_opener` / `media_copy` / `local_store` / `caps`），Web 端一律条件导入，`dart:io` 不进 Web 构建。
+3. `AppState._mem => inMemory || kIsWeb`：网页版全走内存分支，写 `localStorage`（`notecode:v1:f:<相对路径>` / `notecode:v1:m:<元数据名>`），`init()` 里 `_restoreFromStore()` 读回。
+4. 网页版隐藏：插入图片/视频、附件管理、存储位置、云备份、检查更新（`caps.dart` 的四个开关）。
+5. `flutter build web` 只认 `app/web/`（不是仓库根 `web/`）；`kIsWeb` 要显式从 `foundation.dart` 导入。
 
-**环境提醒**：git 已配 `http.proxy=127.0.0.1:7890`（Clash），VPN 关掉时推送会失败；直连不通时先提示用户开 VPN。
+**下一步候选**
+1. 网页版手测（建笔记 / 编辑 / 复习 / 刷新不丢 / 手机上入口是否都隐藏），有 bug 先修。
+2. 网页版导出/导入（把 `.md` 打包成 zip 下载，换设备时能搬数据）。
+3. 新功能开发（按 `PRD.md` v1.7.1 → 初期 PRD → 设计稿 → 正式 PRD 流程）。
+
+**环境提醒**：`git config --local http.proxy` 仍指向 `127.0.0.1:7890`（Clash）。本次推送时 VPN 没开、直连可用，用的是 `git -c http.proxy= push`；要么开 VPN，要么继续加这个参数。

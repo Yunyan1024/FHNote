@@ -735,7 +735,8 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 
 ## 10. v1.7 开发计划：Web 版（F-87）
 
-> 依据 `PRD.md` v1.7 §17。分支：`feature/web`（叠在 `feature/laser-trail` 上）。
+> 依据 `PRD.md` v1.7.1 §17。分支：`feature/web`（已合并回 master）。
+> 状态（2026-12-05）：6 步全部完成，网页版已上线 https://yunyan1024.github.io/NoteCode/
 
 ### 10.1 目标与不做
 
@@ -777,3 +778,19 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 | localStorage 5MB 上限 | PRD 已写明；写入失败给提示 |
 | Web 构建下载依赖慢 | 只有新流水线受影响，不阻塞 APK |
 | 回滚 | 逐个提交可 revert；`web.yml` 独立文件，删掉即回到单平台 |
+
+### 10.6 交付结果（2026-12-05）
+
+| 步 | 结果 |
+|---|---|
+| 1–3 core | `Workspace` 拆出 `workspace_types` + 内存实现；`backup` 拆出 `backup_types` / `backup_web`；条件导出，Web 构建不再拉 `dart:io` |
+| 4 app | 新增 `app/lib/platform/` 七个垫片；9 个原 `dart:io` 文件全部改走垫片；`AppState._mem` 统一内存分支；网页版隐藏图片/视频/附件/存储位置/云备份/检查更新 |
+| 5 CI | `app/web/` 入口 + `web.yml`（构建 → Pages 部署）；Pages 首次需在仓库设置里开启（Source: GitHub Actions） |
+| 6 测试与护栏 | core 新增 11 条 `[F-87]` 用例（共 352）；widget 测试全绿；F-87 登记 + `ciChecks`；基线 540 用例 |
+| 验收 | Web 构建 + 部署成功；APK 流水线仍绿；`flutter test` / `feature_guard` 全绿 |
+
+已知坑（下次别再踩）：
+1. `flutter build web` 只认 `app/web/`，仓库根的 `web/` 会报 “not configured for the web”。
+2. `kIsWeb` 要从 `package:flutter/foundation.dart` 显式导入（`material.dart` 不带出来）。
+3. `ui.instantiateImageCodec` 要 `Uint8List`，垫片的 `readBytes` 不能声明成 `List<int>`。
+4. Page 部署 404 = 仓库没开 Pages，不是 workflow 写错。

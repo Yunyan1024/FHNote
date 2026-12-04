@@ -1,9 +1,10 @@
 # NoteCode 产品需求文档（PRD）
 
-> 当前版本：v1.7　·　最后更新：2026-12-05　·　对应功能日志版本：v1.7　·　状态：正式（已确认）
+> 当前版本：v1.7.1　·　最后更新：2026-12-05　·　对应功能日志版本：v1.7.1　·　状态：正式（已确认）
 > **文档整合（v1.5 起）**：v1.0–v1.5 的历史 PRD 已全部整合进本文件，不再单独保留历史文件；
 > 每版改了什么、新增了哪些章节、旧决策被谁替代，见 §15；逐字原文按 §15.4 的命令从 git 取回。
 > 旧结构 / 旧决策的原文保留在原章节内作历史参考，不删除。
+> v1.7.1 变更：按实现修正 §17.2（用条件导出换整套 `Workspace` 实现，而不是后端接口；app 侧是 9 个 `dart:io` 文件 + `platform/` 垫片；数据落 `localStorage`，键前缀 `notecode:v1:`），并补 §17.4 上线记录。需求范围不变。
 > v1.7 变更：新增 Web 版（浏览器直接打开即用，免安装包），存储层抽出可替换后端，网页不支持的能力明确降级（见 §17）。
 > v1.6 变更：复习页激光笔由「松手即消失的光点」改为**拖动留下随时间淡出的轨迹**（2 秒消失，翻卡清空），并补回归测试（见 §16）。
 > v1.5 变更：工程质量版——功能编号永久化、F-xx ↔ 测试覆盖台账、只增不减基线、CI 守卫、发版公告守门、新项目开工模板（见 §14）；同时把 v1.0–v1.4 的历史 PRD 合并进本文档（见 §15）。
@@ -669,15 +670,26 @@ git log --oneline -- PRD.md
 | 降级/隐藏 | 相册选图、视频播放、检查更新并安装、自定义存储文件夹、附件导入、备份导出 |
 | 不做 | 多端同步、服务器账号、Web 上的离线安装（PWA 缓存） |
 
-### 17.2 架构改动
+### 17.2 架构改动（v1.7.1 按实现修正）
 
-1. `core`：把 `Workspace` 的读写抽象成后端接口
-   - `WorkspaceBackend`（纯 Dart）：`list / read / write / delete / exists / rename`
-   - `IoWorkspaceBackend`：现实现（`dart:io`），手机端专用
-   - `WebWorkspaceBackend`：`localStorage` 键值存储（单文件上限 5 MB，先接受）
-   - `notecode_core.dart` 用条件导出，Web 构建不会拉到 `dart:io`
-2. `app`：`app_state.dart` 按平台选择后端；6 个用到 `dart:io` 的界面文件改为条件导入 + Web 空实现（按钮隐藏或提示「网页版暂不支持」）
-3. CI：新增 `web.yml`，`flutter build web --release` 后部署到 GitHub Pages
+1. `core`：不引入后端接口，改为**两套同 API 的 `Workspace` 实现 + 条件导出**
+   - `src/storage/workspace.dart`：原 `dart:io` 实现（手机端）
+   - `src/storage/workspace_memory.dart`：内存实现（Web），行为对齐 IO 版
+   - `src/storage/workspace_types.dart`：两边共用的类型与纯函数
+   - `notecode_core.dart` 用 `if (dart.library.js_interop)` 选实现；`sync/backup.dart` 同理拆出 `backup_types` / `backup_web`
+2. `app`：新增 `app/lib/platform/` 垫片层，全部条件导入（Web 端不编译 `dart:io`）
+   | 垫片 | 作用 | Web 端 |
+   |---|---|---|
+   | `local_fs` | 文件读写/列目录/建目录/可写探针/`Image.file` | 空实现，图片给占位图标 |
+   | `platform_paths` | 外部存储、文档、临时目录 | 返回 null |
+   | `video_source` | `VideoPlayerController.file` | 返回 null，播放器提示不支持 |
+   | `file_opener` | 调系统安装器（APK） | 返回 false |
+   | `media_copy` | 把手机文件复制进附件目录 | 返回 null |
+   | `local_store` | 浏览器 `localStorage` | 真实现（键前缀 `notecode:v1:`） |
+   | `caps` | 能力开关（`supportsLocalMedia` 等） | 网页版为 false |
+3. `AppState` 用 `_mem = inMemory || kIsWeb` 统一走内存分支；网页版每次写笔记/元数据同步写 `localStorage`，刷新时读回
+4. 网页版隐藏入口：插入图片/视频、附件管理、存储位置、云备份、检查更新（相册与 APK 安装都不存在）
+5. CI：`web.yml` 在 `app` 下 `flutter build web --release --base-href /NoteCode/` → `actions/deploy-pages`
 
 ### 17.3 验收
 
@@ -686,3 +698,13 @@ git log --oneline -- PRD.md
 3. 网页版不出现「检查更新/选相册/播放视频」这类点了会崩的入口
 4. `flutter test` 全部继续绿（524 + 新增）；`feature_guard` 全绿（新增 F-87 登记）
 5. CI 双绿：Web 构建与部署成功、原 APK 流水线不受影响
+
+### 17.4 上线记录（2026-12-05）
+
+| 项 | 结果 |
+|---|---|
+| 链接 | https://yunyan1024.github.io/NoteCode/ |
+| 构建 | `打包网页版` 绿（首次加载 `main.dart.js` 约 3.2 MB） |
+| 部署 | GitHub Pages（Source: GitHub Actions）；首次部署因 Pages 未开启失败，已在仓库设置里开启后重跑成功 |
+| 平台 | 手机端 APK 流水线不受影响，`flutter test` 全绿 |
+| 已知限制 | 数据只在本机浏览器（换设备/换浏览器不同步）；隐私模式下不持久化；localStorage 约 5 MB |
