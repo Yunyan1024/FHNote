@@ -15,5 +15,11 @@ public interface NoteRepository {
 
     void delete(String relativePath);
 
+    /** 移动到目标目录（相对路径，"" 表示根），返回新的相对路径。 */
+    String move(String relativePath, String targetDir);
+
     String rootPath();
+
+    /** 工作区里的目录（相对路径，"" 表示根；不含隐藏与附件目录）。 */
+    List<String> dirs();
 }

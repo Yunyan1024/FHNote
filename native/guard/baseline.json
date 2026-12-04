@@ -12,14 +12,17 @@
     ],
     "G04": [
       "test/java/TestMain.java"
+    ],
+    "G05": [
+      "test/java/TestMain.java"
     ]
   },
   "files": {
-    "test/java/TestMain.java": 24
+    "test/java/TestMain.java": 32
   },
   "totals": {
-    "features": 4,
+    "features": 5,
     "files": 1,
-    "cases": 24
+    "cases": 32
   }
 }

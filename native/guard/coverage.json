@@ -24,6 +24,12 @@
         "test/java/TestMain.java"
       ],
       "note": "Markdown 块解析：标题层级/段落合并/列表/待办勾选/引用合并/代码块/分割线/Obsidian 嵌入取路径"
+    },
+    "G05": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "多选批量：路径父目录/文件名/拼接（根目录不加斜杠）与重名自动加序号；批量移动走同一套命名规则（UI 由真机验收）"
     }
   }
 }

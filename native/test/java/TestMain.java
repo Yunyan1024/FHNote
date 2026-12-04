@@ -1,12 +1,15 @@
-// covers: G01 G02 G03 G04
+// covers: G01 G02 G03 G04 G05
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
+import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 
@@ -76,6 +79,19 @@ public final class TestMain {
         check("分割线", bs.get(7).kind == Markdown.Kind.HR);
         check("Obsidian 嵌入取路径", bs.get(8).kind == Markdown.Kind.MEDIA
                 && "media/a.jpg".equals(bs.get(8).url));
+
+        // G05 多选批量：路径工具与重名规则
+        check("取父目录", "a/b".equals(Paths.parent("a/b/c.md")));
+        check("根目录的父是空", "".equals(Paths.parent("x.md")));
+        check("取文件名", "c.md".equals(Paths.name("a/b/c.md")));
+        check("拼接目录", "a/b.md".equals(Paths.join("a", "b.md")));
+        check("根目录不加斜杠", "b.md".equals(Paths.join("", "b.md")));
+        Set<String> existing = new HashSet<String>();
+        existing.add("笔记.md");
+        check("重名加序号", "笔记 (2).md".equals(Paths.uniqueName(existing, "笔记.md")));
+        existing.add("笔记 (2).md");
+        check("重名继续加序号", "笔记 (3).md".equals(Paths.uniqueName(existing, "笔记.md")));
+        check("不重名原样返回", "新笔记.md".equals(Paths.uniqueName(existing, "新笔记.md")));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

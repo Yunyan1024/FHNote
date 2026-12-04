@@ -20,6 +20,7 @@ public final class Ui {
     public static final int TEXT3 = Color.parseColor("#7A7A7A");
     public static final int ACCENT = Color.parseColor("#8B5CF6");
     public static final int ACCENT2 = Color.parseColor("#A78BFA");
+    public static final int BAD = Color.parseColor("#E06C6C");
 
     private Ui() {}
 

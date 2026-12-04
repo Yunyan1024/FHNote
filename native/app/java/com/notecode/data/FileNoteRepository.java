@@ -1,5 +1,6 @@
 package com.notecode.data;
 
+import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
 import java.io.File;
@@ -14,7 +15,9 @@ import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** 一目录一堆 Markdown 的实现（数据仍是纯 .md，可被 Typora 直接打开）。 */
 public final class FileNoteRepository implements NoteRepository {
@@ -101,14 +104,60 @@ public final class FileNoteRepository implements NoteRepository {
     public NoteRef create(String title) {
         String base = title == null ? "" : title.trim();
         if (base.isEmpty()) base = "未命名";
-        String name = base + ".md";
-        int i = 2;
-        while (new File(root, name).exists()) {
-            name = base + " (" + i + ").md";
-            i++;
-        }
+        String name = Paths.uniqueName(namesIn(""), base + ".md");
         write(name, "");
         return new NoteRef(name, Texts.titleOf(name), "", System.currentTimeMillis());
+    }
+
+    /** 目录里已占用的文件名（不含隐藏与附件目录）。 */
+    private Set<String> namesIn(String dirRel) {
+        Set<String> out = new HashSet<String>();
+        File dir = dirRel.isEmpty() ? root : new File(root, dirRel);
+        File[] children = dir.listFiles();
+        if (children == null) return out;
+        for (File f : children) {
+            if (f.getName().startsWith(".")) continue;
+            out.add(f.getName());
+        }
+        return out;
+    }
+
+    @Override
+    public String move(String relativePath, String targetDir) {
+        String name = Paths.uniqueName(namesIn(targetDir), Paths.name(relativePath));
+        String targetRel = Paths.join(targetDir, name);
+        if (targetRel.equals(relativePath)) return relativePath;
+        File src = new File(root, relativePath);
+        File dst = new File(root, targetRel);
+        File parent = dst.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        if (!src.renameTo(dst)) {
+            // 跨分区等情况：读出来再写一遍
+            write(targetRel, read(relativePath));
+            src.delete();
+        }
+        return targetRel;
+    }
+
+    @Override
+    public List<String> dirs() {
+        List<String> out = new ArrayList<String>();
+        out.add("");
+        collectDirs(root, "", out);
+        Collections.sort(out);
+        return out;
+    }
+
+    private void collectDirs(File dir, String prefix, List<String> out) {
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File f : children) {
+            String name = f.getName();
+            if (!f.isDirectory() || name.startsWith(".") || "Attachments".equals(name)) continue;
+            String rel = prefix.isEmpty() ? name : prefix + "/" + name;
+            out.add(rel);
+            collectDirs(f, rel, out);
+        }
     }
 
     @Override

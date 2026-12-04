@@ -26,17 +26,21 @@ import com.notecode.util.Texts;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
-/** 文档列表（G01）：读工作区的 .md，点开进编辑器，长按删除。 */
+/** 文档列表：浏览、新建、多选批量（删除 / 移动）。 */
 public class DocsActivity extends Activity {
-    /** 与 Flutter 版同一个默认工作区（装在旧版之上就能看到老笔记）。 */
+    /** 默认工作区（与 Flutter 版同一套纯 .md 目录）。 */
     public static final String DEFAULT_ROOT = "/sdcard/NoteCode";
 
     private NoteRepository repo;
     private final List<NoteRef> items = new ArrayList<NoteRef>();
+    private final Set<String> selected = new LinkedHashSet<String>();
+    private boolean selecting;
     private LinearLayout content;
+    private LinearLayout topBarHolder;
     private ListView listView;
     private TextView emptyView;
     private NotesAdapter adapter;
@@ -51,17 +55,9 @@ public class DocsActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
 
-        LinearLayout bar = Ui.topBar(this,
-                getString(com.notecode.app.R.string.ne_docs_title));
-        TextView add = Ui.action(this, "\uFF0B");
-        add.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                newNote();
-            }
-        });
-        bar.addView(add);
-        root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+        topBarHolder = new LinearLayout(this);
+        topBarHolder.setOrientation(LinearLayout.VERTICAL);
+        root.addView(topBarHolder, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         adapter = new NotesAdapter();
@@ -72,13 +68,24 @@ public class DocsActivity extends Activity {
         listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                open(items.get(position));
+                NoteRef note = items.get(position);
+                if (selecting) {
+                    toggle(note.path);
+                } else {
+                    open(note);
+                }
             }
         });
         listView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                confirmDelete(items.get(position));
+                NoteRef note = items.get(position);
+                if (!selecting) {
+                    selecting = true;
+                    selected.clear();
+                    renderTopBar();
+                }
+                toggle(note.path);
                 return true;
             }
         });
@@ -97,6 +104,7 @@ public class DocsActivity extends Activity {
         contentLp.weight = 1f;
 
         setContentView(root);
+        renderTopBar();
         reload();
     }
 
@@ -112,9 +120,153 @@ public class DocsActivity extends Activity {
         return DEFAULT_ROOT;
     }
 
+    // ── 顶栏：普通 / 多选两种形态 ────────────────
+    private void renderTopBar() {
+        topBarHolder.removeAllViews();
+        if (!selecting) {
+            LinearLayout bar = Ui.topBar(this,
+                    getString(com.notecode.app.R.string.ne_docs_title));
+            TextView add = Ui.action(this, "\uFF0B");
+            add.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    newNote();
+                }
+            });
+            bar.addView(add);
+            topBarHolder.addView(bar);
+            return;
+        }
+
+        LinearLayout bar = Ui.topBar(this, "已选 " + selected.size());
+        TextView all = Ui.action(this, selected.size() == items.size() ? "取消全选" : "全选");
+        all.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (selected.size() == items.size()) {
+                    selected.clear();
+                } else {
+                    for (NoteRef n : items) selected.add(n.path);
+                }
+                renderTopBar();
+                adapter.notifyDataSetChanged();
+            }
+        });
+        TextView del = Ui.action(this, "删除");
+        del.setTextColor(Ui.BAD);
+        del.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                deleteSelected();
+            }
+        });
+        TextView move = Ui.action(this, "移动");
+        move.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                moveSelected();
+            }
+        });
+        TextView done = Ui.action(this, "取消");
+        done.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                exitSelecting();
+            }
+        });
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap.leftMargin = Ui.dp(this, 6);
+        bar.addView(all, gap);
+        LinearLayout.LayoutParams gap2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap2.leftMargin = Ui.dp(this, 6);
+        bar.addView(move, gap2);
+        LinearLayout.LayoutParams gap3 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap3.leftMargin = Ui.dp(this, 6);
+        bar.addView(del, gap3);
+        LinearLayout.LayoutParams gap4 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gap4.leftMargin = Ui.dp(this, 6);
+        bar.addView(done, gap4);
+        topBarHolder.addView(bar);
+    }
+
+    private void exitSelecting() {
+        selecting = false;
+        selected.clear();
+        renderTopBar();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void toggle(String path) {
+        if (!selected.remove(path)) selected.add(path);
+        if (selected.isEmpty()) {
+            exitSelecting();
+            return;
+        }
+        renderTopBar();
+        adapter.notifyDataSetChanged();
+    }
+
+    // ── 批量操作 ─────────────────────────────────
+    private void deleteSelected() {
+        final List<String> paths = new ArrayList<String>(selected);
+        AlertDialog.Builder b = new AlertDialog.Builder(this);
+        b.setTitle("删除");
+        b.setMessage("确定删除选中的 " + paths.size() + " 条笔记吗？删除后不可恢复。");
+        b.setPositiveButton("确定", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                for (String p : paths) repo.delete(p);
+                exitSelecting();
+                reload();
+                Toast.makeText(DocsActivity.this, "已删除 " + paths.size() + " 条",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        b.setNegativeButton("取消", null);
+        b.show();
+    }
+
+    private void moveSelected() {
+        final List<String> dirs = repo.dirs();
+        final String[] labels = new String[dirs.size()];
+        for (int i = 0; i < dirs.size(); i++) {
+            labels[i] = dirs.get(i).isEmpty() ? "根目录" : dirs.get(i);
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(this);
+        b.setTitle("移动到…");
+        b.setItems(labels, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                String target = dirs.get(which);
+                int moved = 0;
+                for (String p : new ArrayList<String>(selected)) {
+                    String from = com.notecode.util.Paths.parent(p);
+                    if (from.equals(target)) continue;
+                    repo.move(p, target);
+                    moved++;
+                }
+                exitSelecting();
+                reload();
+                Toast.makeText(DocsActivity.this, "已移动 " + moved + " 条", Toast.LENGTH_SHORT).show();
+            }
+        });
+        b.setNegativeButton("取消", null);
+        b.show();
+    }
+
+    // ── 列表 ─────────────────────────────────────
     private void reload() {
         items.clear();
         items.addAll(repo.list());
+        if (selecting) {
+            selected.retainAll(pathsOf(items));
+            if (selected.isEmpty()) selecting = false;
+            renderTopBar();
+        }
         adapter.notifyDataSetChanged();
         content.removeAllViews();
         if (items.isEmpty()) {
@@ -127,12 +279,17 @@ public class DocsActivity extends Activity {
         lp.weight = 1f;
     }
 
+    private static Set<String> pathsOf(List<NoteRef> list) {
+        Set<String> out = new LinkedHashSet<String>();
+        for (NoteRef n : list) out.add(n.path);
+        return out;
+    }
+
     private void newNote() {
         final EditText input = new EditText(this);
         input.setHint("笔记名称");
         input.setTextColor(Ui.TEXT);
         input.setHintTextColor(Ui.TEXT3);
-        if (input.getParent() != null) return;
         AlertDialog.Builder b = new AlertDialog.Builder(this);
         b.setTitle(getString(com.notecode.app.R.string.ne_new_note));
         b.setView(input);
@@ -152,22 +309,6 @@ public class DocsActivity extends Activity {
         Intent i = new Intent(this, EditorActivity.class);
         i.putExtra(EditorActivity.EXTRA_PATH, note.path);
         startActivity(i);
-    }
-
-    private void confirmDelete(final NoteRef note) {
-        AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle("删除");
-        b.setMessage("确定删除「" + note.title + "」吗？删除后不可恢复。");
-        b.setPositiveButton("确定", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                repo.delete(note.path);
-                reload();
-                Toast.makeText(DocsActivity.this, "已删除", Toast.LENGTH_SHORT).show();
-            }
-        });
-        b.setNegativeButton("取消", null);
-        b.show();
     }
 
     private void ensurePermission() {
@@ -228,10 +369,12 @@ public class DocsActivity extends Activity {
                 sub = (TextView) row.findViewWithTag("sub");
             }
             NoteRef n = items.get(position);
-            title.setText(n.title);
+            String prefix = selecting ? (selected.contains(n.path) ? "☑ " : "☐ ") : "";
+            title.setText(prefix + n.title);
+            title.setTextColor(selecting && selected.contains(n.path) ? Ui.ACCENT2 : Ui.TEXT);
             String preview = n.preview == null ? "" : n.preview;
             if (preview.length() > 34) preview = preview.substring(0, 34) + "\u2026";
-            sub.setText(Texts.dateTime(new Date(n.modified))
+            sub.setText(Texts.dateTime(new java.util.Date(n.modified))
                     + (preview.isEmpty() ? "" : "   " + preview));
             return row;
         }
