@@ -164,6 +164,8 @@ git fetch origin && git reset --hard origin/master
 
 **在途分支（2026-12-05）**
 - `feature/docs-page`：文档页重做 v0.7.0 第一版（F-95~F-99，PRD v1.8 §18），**不推 master**
+- `feature/fusion-prep`：**当前主线**（v0.7.0 + 融合前置 F-100~F-102 + v0.7.1 F-103~F-106）；
+  最新提交 `790bfca`，`verify` 与 `web` 两个 workflow 手动触发后**全绿**（592 用例 / PRD v1.10.1）
 - 演示方式：推分支 → 手动触发 `verify.yml` / `web.yml`（`workflow_dispatch` ref=分支），
   Pages 直接出分支构建；APK 流水线只认 master，所以不会出新 APK
 - 分支演示前置条件：`github-pages` 环境的部署分支策略要允许 `feature/*`（已加）
@@ -195,3 +197,22 @@ git fetch origin && git reset --hard origin/master
 1. 没有可视化验证手段（模拟器/截屏）时，不要接「UI 还原」类的迁移
 2. 性能/出包速度不是唯一指标，「能不能改对」才是
 
+## 12. v0.7.1 交付状态（2026-12-05）
+
+**已完成**（`feature/fusion-prep`，最新 `790bfca`，CI 全绿）
+- F-103 首页全文搜索：标题命中优先、正文命中给上下文片段、每条显示所在目录、搜不到有提示；逻辑在 `core/lib/src/markdown/search.dart`
+- F-104 类型筛选：全部 / 笔记 / 表格 / 导图，同时作用于目录列表与搜索结果
+- F-105 最近打开：首页顶部横排 5 条（`recent.json`），只在根目录 + 未搜索 + 未筛类型时出现；卡片名带 `↩` 前缀，避免与列表标题重复
+- **F-106（v0.7.0 遗留 bug）**：真机布局的表格是 `Databases/<名字>/_schema.md`（文件夹 + 侧车），首页扁平化只拆 `.md`，导致**表格在首页从来不可见**、类型筛选点「表格」是空的。已修，两种布局都认
+
+**踩坑（新会话别重犯）**
+1. 加常驻搜索框后，文档页有两个 `TextField`，老测试里 7 处 `find.byType(TextField)` 会匹配到两个 → 已改成「弹窗内的输入框」（`find.descendant(of: AlertDialog…)`），断言未改（用户已确认）
+2. **本机编不了 Flutter Web**：官方只有 x86_64 的 Linux SDK（`flutter_linux_*-stable.tar.xz`），arm64 proot 没有
+3. **不用等 Pages 也能本地试用**：`web.yml` 的 `github-pages` artifact 可以下载解包，
+   `python3 -m http.server 8765 --bind 127.0.0.1` 起在 `/tmp/webserve`，目录名要用 `NoteCode`（构建带 `--base-href /NoteCode/`），
+   浏览器打开 `http://127.0.0.1:8765/NoteCode/`；改了要换构建，用无痕窗口（service worker 会缓存）
+
+**下一步**
+1. 用户手测 v0.7.1（搜索 / 筛选 / 最近打开 / 表格可见）
+2. v0.7.2 写得安心：自动保存 + 顶栏保存状态
+3. 全部验收后再合并 master、一次性升版本号（pubspec + changelog）
