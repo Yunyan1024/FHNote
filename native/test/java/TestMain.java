@@ -1,10 +1,11 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
 import com.notecode.util.Attachments;
 import com.notecode.util.CardQuery;
 import com.notecode.util.Cloze;
+import com.notecode.util.DbQuery;
 import com.notecode.util.DbSchema;
 import com.notecode.util.FrontMatter;
 import com.notecode.util.Fsrs;
@@ -252,6 +253,42 @@ public final class TestMain {
         check("识别图片", MediaKind.isImage("Attachments/a.JPG") && MediaKind.isImage("b.png"));
         check("视频不算图片", !MediaKind.isImage("a.mp4") && !MediaKind.isVideo("a.png"));
         check("其他类型", "file".equals(MediaKind.label("a.pdf")));
+
+        // G17 表格查询：关键字过滤 + 按列排序
+        class FakeRow implements DbQuery.RowLike {
+            final String t;
+            final java.util.Map<String, String> v = new java.util.LinkedHashMap<String, String>();
+
+            FakeRow(String t, String n, String score) {
+                this.t = t;
+                v.put("书名", t);
+                v.put("评分", score);
+                v.put("状态", n);
+            }
+
+            @Override
+            public String title() {
+                return t;
+            }
+
+            @Override
+            public java.util.Map<String, String> values() {
+                return v;
+            }
+        }
+        java.util.List<FakeRow> rows = new ArrayList<FakeRow>();
+        rows.add(new FakeRow("三体", "读完", "9"));
+        rows.add(new FakeRow("活着", "在读", "10"));
+        check("关键字命中标题", DbQuery.filter(rows, "三体").size() == 1);
+        check("关键字命中别的列", DbQuery.filter(rows, "在读").size() == 1);
+        check("空关键字不过滤", DbQuery.filter(rows, "").size() == 2);
+        check("数字列按数值排序", "活着".equals(
+                DbQuery.sortBy(rows, "评分", true, false).get(1).title()));
+        check("倒序", "活着".equals(
+                DbQuery.sortBy(rows, "评分", true, true).get(0).title()));
+        // 按字典序：三(U+4E09) < 活(U+6D3B)，升序第二个是「活着」
+        check("文本列排序", "活着".equals(
+                DbQuery.sortBy(rows, "书名", false, false).get(1).title()));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

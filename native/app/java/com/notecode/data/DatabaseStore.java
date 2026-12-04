@@ -14,7 +14,7 @@ import java.util.Map;
 /** 多维表格存储：`Databases/<表名>/_schema.md` + 每行一个 .md（frontmatter 存列值）。 */
 public final class DatabaseStore {
     /** 一行。 */
-    public static final class Row {
+    public static final class Row implements com.notecode.util.DbQuery.RowLike {
         public final String path;
         public final String title;
         public final Map<String, String> values;
@@ -25,6 +25,16 @@ public final class DatabaseStore {
             this.title = title;
             this.values = values;
             this.body = body;
+        }
+
+        @Override
+        public String title() {
+            return title;
+        }
+
+        @Override
+        public Map<String, String> values() {
+            return values;
         }
     }
 

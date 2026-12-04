@@ -114,4 +114,7 @@
     <string name="ne_video_failed">这个视频打不开（编码不支持？）</string>
     <string name="ne_mm_zoom_hint">双指缩放，单指拖动</string>
     <string name="ne_video_play">▶ 点击播放</string>
+    <string name="ne_db_search_hint">筛选：输入关键字</string>
+    <string name="ne_db_view_table">表格视图</string>
+    <string name="ne_db_view_gallery">画廊视图</string>
 </resources>
