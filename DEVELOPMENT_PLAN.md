@@ -730,3 +730,50 @@ bash /tmp/poll_ci.sh $(git rev-parse --short HEAD) 900
 | 每帧重绘影响性能 | 无轨迹且无笔迹时停 Ticker |
 | 菜单重排漏项 | 测试断言四个分组标题 + 关键项存在 |
 | 回滚 | 单个提交，`git revert` 即回到改动前 |
+
+---
+
+## 10. v1.7 开发计划：Web 版（F-87）
+
+> 依据 `PRD.md` v1.7 §17。分支：`feature/web`（叠在 `feature/laser-trail` 上）。
+
+### 10.1 目标与不做
+
+- 目标：浏览器打开即用，数据存 localStorage；推送后自动部署 GitHub Pages。
+- 不做：同步、PWA 离线、Web 上的多媒体与安装更新。
+
+### 10.2 拆解与顺序
+
+| 步 | 任务 | 产出 |
+|---|---|---|
+| 1 | core 增加 `WorkspaceBackend` 接口；把 `Workspace` 的 IO 调用改为走后端 | core 编译过，IO 行为不变 |
+| 2 | 新增 `IoWorkspaceBackend`（现逻辑）与 `WebWorkspaceBackend`（localStorage） | 两套实现 |
+| 3 | `notecode_core.dart` 条件导出，`backup.dart` 在 Web 上不导出 | Web 构建不拉 `dart:io` |
+| 4 | app：`app_state.dart` 平台选择后端；`kIsWeb` 隐藏不支持入口（相册/视频/更新/选文件夹/附件/备份） | 网页可跑 |
+| 5 | 新增 `web/index.html` 与 `web.yml`（build web → deploy gh-pages） | 固定链接 |
+| 6 | 测试与护栏：core 测试全绿；新增 Web 后端单元测试；F-87 用 ciChecks 登记 | CI 双绿 |
+
+### 10.3 受影响旧功能
+
+| 功能 | 影响 | 隔离 |
+|---|---|---|
+| F-01~F-06 文档首页 | 存储调用改走后端 | 后端默认实现与旧行为逐行对齐 + 回归 |
+| F-46~F-49 闪卡复习 | 数据读写路径变化 | 复习页测试必须继续绿 |
+| F-81 签名 / F-82 CI | 不动 APK 流水线 | 新流水线独立文件 |
+| 现有 524 条测试 | 新增测试只增不减 | `feature_guard` 拦 |
+
+### 10.4 验证
+
+1. `flutter test` 全绿（本机无 Flutter → CI）
+2. Web 构建成功并部署，手机浏览器打开可用
+3. APK 流水线仍绿，签名指纹不变
+4. `feature_guard` 全绿（F-87 登记）
+
+### 10.5 风险与回滚
+
+| 风险 | 处理 |
+|---|---|
+| 存储抽象改动面大，可能弄坏手机端 | 后端接口只做机械替换；旧测试即回归网；单步提交 |
+| localStorage 5MB 上限 | PRD 已写明；写入失败给提示 |
+| Web 构建下载依赖慢 | 只有新流水线受影响，不阻塞 APK |
+| 回滚 | 逐个提交可 revert；`web.yml` 独立文件，删掉即回到单平台 |

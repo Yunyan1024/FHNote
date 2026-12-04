@@ -16,7 +16,11 @@ export 'src/media/media_index.dart';
 export 'src/media/media_type.dart';
 export 'src/models/note.dart';
 export 'src/models/mindmap.dart';
-export 'src/storage/workspace.dart';
+export 'src/storage/workspace_types.dart';
+export 'src/storage/workspace.dart'
+    if (dart.library.js_interop) 'src/storage/workspace_memory.dart';
 export 'src/update/version.dart';
 export 'src/database/schema.dart';
-export 'src/sync/backup.dart';
+export 'src/sync/backup_types.dart';
+export 'src/sync/backup.dart'
+    if (dart.library.js_interop) 'src/sync/backup_web.dart';
