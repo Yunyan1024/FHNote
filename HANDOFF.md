@@ -76,3 +76,65 @@ v0.5.0（P8–P15）新增：图片/视频插入与排版（长按工具栏、�
 ## 7. 新会话第一条消息可以这样写
 
 > 读 `/sdcard/dshGo_App/NoteCode/HANDOFF.md`，然后按第 6 节继续。
+
+---
+
+## 9. 功能护栏（2026-12-04 夜，防止「加新功能把旧功能改坏」）
+
+### 现在有什么
+
+| 文件 | 作用 |
+|---|---|
+| `FEATURES.md` | 功能台账，编号 `F-xx` 只增不删；🅿️ 已替换必须写替代编号 |
+| `guard/coverage.json` | `F-xx → 守护它的测试文件 / CI 守卫`，每条必须写 `note` |
+| `guard/baseline.json` | 自动生成的不缩减基线（测试文件、每文件用例数、每功能的测试） |
+| `guard/allow-untested.json` | 暂时没测试的功能，必须写 `why` + `plan`（欠债清单，每次运行都会打印） |
+| `tool/guard/feature_guard.mjs` | 纯 Node 校验脚本，几秒跑完，CI 第一步执行 |
+| `.githooks/pre-commit` | 提交前跑护栏（`/sdcard` 存不了可执行位，本机用 `git check` 别名） |
+| `templates/project-guard/` | 新项目开工模板：`node scaffold.mjs <新项目>` 一次装好全套 |
+
+### 常用命令
+
+```bash
+node tool/guard/feature_guard.mjs               # 检查（CI 跑的就是这个）
+node tool/guard/feature_guard.mjs --explain F-46 # 看某个功能被哪些用例守着
+node tool/guard/feature_guard.mjs --update      # 加了测试后刷基线
+git check                                        # 本机等价于 pre-commit（/sdcard 没可执行位）
+```
+
+护栏会拦的：功能没登记、测试文件不存在、空测试文件、用例数减少、功能编号消失、
+`skip:` / `.only(` / `focusedTest:`、`🅿️` 没写替代编号、台账 `note` 为空。
+
+### 本轮补的测试（10 条，CI 已验证 9 条绿）
+
+- `app/test/changelog_page_test.dart`：更新记录倒序 + 未读红点 + **版本号必须等于 pubspec 版本**（发版漏写公告会红）
+- `app/test/settings_theme_test.dart`：主题三态循环 + 每步写 prefs + 深色真的用 darkTheme
+- `app/test/editor_make_cards_test.dart`：编辑器 ✨ 一键制卡（F-12）UI 端到端
+- `app/test/mindmap_make_cards_test.dart`：导图整图制卡（F-34）UI 端到端
+
+顺带修了一个真 bug：`app/lib/changelog.dart` 停在 0.6.1，0.6.2 发版没写公告，已补。
+
+### 已知欠债：F-32 导图拖拽
+
+widget 测试里拖气泡：模型坐标会变并写进侧车，但屏幕上节点位置不动，断言稳不住。
+已在 `guard/allow-untested.json` 记录原因与 plan，**护栏每次运行都会把 F-32 打印出来**。
+**待真机确认**：在导图里拖气泡，是气泡跟着走，还是整个画布在平移？
+- 只会平移画布 → 真 bug（InteractiveViewer 抢手势），先修产品再补 integration_test
+- 气泡能动 → 测试环境问题，按 plan 用 integration_test 补
+
+### 推送到 GitHub：网络被墙时的备用通道
+
+`github.com:443` 在国内网络下经常超时，但 `api.github.com` 往往还通。此时用：
+
+```bash
+node tool/dev/api_push.mjs --dry   # 看要推几个提交
+node tool/dev/api_push.mjs         # 走 REST API 逐层建 blob/tree/commit，最后更新 master
+```
+
+⚠ 这条路会让远端提交 SHA 和本地不同（历史被改写）。网络恢复后收敛一次：
+
+```bash
+git fetch origin && git reset --hard origin/master
+```
+
+之后继续用普通 `git push`。
