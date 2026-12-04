@@ -151,6 +151,10 @@ class _ReviewPageState extends State<ReviewPage>
   double _penWidth = kPenDefaultWidth;
   double _laserWidth = kLaserDefaultWidth;
 
+  /// 激光时钟：由 Ticker 累计推进，事件回调里也能安全取值（测试可复现）。
+  Duration _laserClock = Duration.zero;
+  Duration _laserBase = Duration.zero;
+
   /// 写字笔当前手指；多点触控时只认第一根，避免两条笔迹串在一起。
   int? _penPointer;
 
@@ -171,7 +175,7 @@ class _ReviewPageState extends State<ReviewPage>
     _buildQueue();
     _loadPrefs();
     _loadMediaIndex();
-    _laserTicker = createTicker((_) => _onLaserTick());
+    _laserTicker = createTicker(_onLaserTick);
   }
 
   @override
@@ -183,14 +187,18 @@ class _ReviewPageState extends State<ReviewPage>
   /// 有轨迹要淡出时让 Ticker 跑，全部消失后停掉（省电）。
   void _ensureLaserTicker() {
     final t = _laserTicker;
-    if (t != null && !t.isActive) t.start();
+    if (t != null && !t.isActive) {
+      _laserBase = _laserClock;
+      t.start();
+    }
   }
 
-  /// 用帧时间戳当钟，widget 测试里可随 pump 前进。
-  Duration _frameNow() => SchedulerBinding.instance.currentFrameTimeStamp;
+  /// 当前激光时钟（随 Ticker 推进）。
+  Duration _frameNow() => _laserClock;
 
-  void _onLaserTick() {
-    final now = _frameNow();
+  void _onLaserTick(Duration elapsed) {
+    _laserClock = _laserBase + elapsed;
+    final now = _laserClock;
     var alive = false;
     for (final entry in _laserTrails.entries.toList()) {
       entry.value.removeWhere((p) => now - p.t > kLaserLife);
@@ -538,13 +546,13 @@ class _ReviewPageState extends State<ReviewPage>
             ),
           ),
       _menuItem(
-        'tool:penWidth',
+        'width:pen',
         '写字笔粗细 ${_fmtWidth(_penWidth)}',
         Icons.line_weight,
         colors,
       ),
       _menuItem(
-        'tool:laserWidth',
+        'width:laser',
         '激光笔粗细 ${_fmtWidth(_laserWidth)}',
         Icons.line_weight,
         colors,
@@ -1127,11 +1135,11 @@ class _ReviewPageState extends State<ReviewPage>
       await _savePrefs();
       return;
     }
-    if (value == 'tool:penWidth') {
+    if (value == 'width:pen') {
       await _showWidthSheet(pen: true);
       return;
     }
-    if (value == 'tool:laserWidth') {
+    if (value == 'width:laser') {
       await _showWidthSheet(pen: false);
       return;
     }
@@ -1386,7 +1394,7 @@ class ReviewInkPainter extends CustomPainter {
 
   void _paintLaser(Canvas canvas) {
     if (laserTrails.isEmpty) return;
-    final now = _now ?? SchedulerBinding.instance.currentFrameTimeStamp;
+    final now = _now ?? Duration.zero;
     for (final pts in laserTrails.values) {
       final live = <({Offset pos, double radius})>[];
       for (final lp in pts) {
