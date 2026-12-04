@@ -7,6 +7,12 @@ import 'package:notecode_app/pages/docs_page.dart';
 import 'package:notecode_app/pages/editor_page.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
+/// 弹窗里的输入框：文档页自带搜索框，按类型找会同时匹配到两个。
+final _docsPromptField = find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.byType(TextField),
+);
+
 /// 文档页 v1.4：根目录平铺、空白首页、长按排序、⋮ 二级菜单。
 void main() {
   late AppState state;
@@ -44,7 +50,7 @@ void main() {
       await tester.tap(cta);
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '第一条');
+      await tester.enterText(_docsPromptField, '第一条');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 
@@ -70,7 +76,7 @@ void main() {
       await tester.tap(find.byKey(const Key('docs-new-note')));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '新笔记');
+      await tester.enterText(_docsPromptField, '新笔记');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 
@@ -87,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('docs-new-note')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '同名');
+      await tester.enterText(_docsPromptField, '同名');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 
@@ -120,7 +126,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('entry-rename')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '新名字');
+      await tester.enterText(_docsPromptField, '新名字');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 

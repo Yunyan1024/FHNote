@@ -5,6 +5,12 @@ import 'package:notecode_app/pages/docs_page.dart';
 import 'package:notecode_app/pages/editor_page.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
+/// 弹窗里的输入框：文档页自带搜索框，按类型找会同时匹配到两个。
+final _docsPromptField = find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.byType(TextField),
+);
+
 /// F-95 / F-98 / F-96：文件夹进子页面、子条目 ⋮ 菜单、新建落在当前文件夹。
 ///
 /// 这三条是「文档页无法正常使用」的核心：以前文件夹只能展开一层，
@@ -115,7 +121,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('entry-rename')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '望庐山瀑布');
+      await tester.enterText(_docsPromptField, '望庐山瀑布');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 
@@ -151,7 +157,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('docs-new-note')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '静夜思');
+      await tester.enterText(_docsPromptField, '静夜思');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 
@@ -183,7 +189,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('docs-new-folder')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '古诗');
+      await tester.enterText(_docsPromptField, '古诗');
       await tester.tap(find.text('确定'));
       await tester.pumpAndSettle();
 
