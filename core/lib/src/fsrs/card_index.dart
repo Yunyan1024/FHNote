@@ -143,6 +143,8 @@ class CardInfo {
     this.tags = const [],
     this.occlusion,
     this.image,
+    this.suspended = false,
+    this.buriedUntil,
   });
 
   final String id;
@@ -150,14 +152,14 @@ class CardInfo {
   /// 卡片类型。
   final CardType type;
 
-  /// 所属卡组名。
-  final String deck;
+  /// 所属卡组名（可移动卡组，因此可变）。
+  String deck;
 
   /// 来源笔记路径。
   final String source;
 
-  /// 来源锚点（段落 ID 或挖空序号）。
-  final String? anchor;
+  /// 来源锚点（段落 ID 或挖空序号；编辑内容后可变）。
+  String? anchor;
 
   /// FSRS 状态。
   CardState state;
@@ -167,8 +169,14 @@ class CardInfo {
   int reps;
   int lapses;
 
-  /// 附加标签。
-  final List<String> tags;
+  /// 附加标签（可编辑）。
+  List<String> tags;
+
+  /// 是否被「暂停」（手动挂起，不进复习队列，也不受日程影响）。
+  bool suspended;
+
+  /// 「搁置」到期时间：在此之前不进复习队列（Anki 的 bury）。
+  DateTime? buriedUntil;
 
   /// 图片遮挡卡：被遮住的区域（图片坐标 0–1）。
   final Occlusion? occlusion;
@@ -212,6 +220,8 @@ class CardInfo {
         if (tags.isNotEmpty) 'tags': tags,
         if (occlusion != null) 'occlusion': occlusion!.toJson(),
         if (image != null) 'image': image,
+        if (suspended) 'suspended': true,
+        if (buriedUntil != null) 'buriedUntil': buriedUntil!.toIso8601String(),
       };
 
   factory CardInfo.fromJson(Map<String, dynamic> json) {
@@ -233,6 +243,10 @@ class CardInfo {
             )
           : null,
       image: json['image'] as String?,
+      suspended: json['suspended'] == true,
+      buriedUntil: json['buriedUntil'] is String
+          ? DateTime.tryParse(json['buriedUntil'] as String)
+          : null,
     );
     final due = json['due'] as String?;
     if (due != null) {

@@ -103,6 +103,87 @@ class CardService {
   /// 删除一张卡。
   void deleteCard(String cardId) => index.removeCard(cardId);
 
+  /// 卡片现在是否该复习（未被暂停、未被搁置）。
+  bool isDue(CardInfo card, {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    if (card.suspended) return false;
+    final buried = card.buriedUntil;
+    if (buried != null && buried.isAfter(at)) return false;
+    return true;
+  }
+
+  /// 卡片是否在「暂停」状态。
+  bool isSuspended(String cardId) => index.cardById(cardId)?.suspended ?? false;
+
+  /// 暂停 / 恢复某张卡；返回是否找到。
+  bool setSuspended(String cardId, bool suspended) {
+    final card = index.cardById(cardId);
+    if (card == null) return false;
+    card.suspended = suspended;
+    return true;
+  }
+
+  /// 搁置到指定时间（默认明天零点）；返回是否找到。
+  bool buryCard(String cardId, {DateTime? until}) {
+    final card = index.cardById(cardId);
+    if (card == null) return false;
+    final now = DateTime.now();
+    card.buriedUntil =
+        until ?? DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+    return true;
+  }
+
+  /// 取消搁置。
+  bool unburyCard(String cardId) {
+    final card = index.cardById(cardId);
+    if (card == null) return false;
+    card.buriedUntil = null;
+    return true;
+  }
+
+  /// 移动卡片到别的卡组；返回是否找到。
+  bool moveToDeck(String cardId, String deck) {
+    final card = index.cardById(cardId);
+    if (card == null) return false;
+    if (deck.trim().isEmpty) return false;
+    card.deck = deck.trim();
+    return true;
+  }
+
+  /// 改卡片内容（锚点）；返回是否找到。
+  bool updateAnchor(String cardId, String? anchor) {
+    final card = index.cardById(cardId);
+    if (card == null) return false;
+    card.anchor = anchor;
+    return true;
+  }
+
+  /// 改卡片标签；返回是否找到。
+  bool updateTags(String cardId, List<String> tags) {
+    final card = index.cardById(cardId);
+    if (card == null) return false;
+    card.tags = List<String>.of(tags);
+    return true;
+  }
+
+  /// 预览四档评分的下次间隔（不改卡片状态）。
+  ///
+  /// 复习页「显示下次复习时长」用它给四个按钮加 `1m / 6m / 10m / 4d` 文案。
+  Map<Rating, Duration> previewIntervals(String cardId, {DateTime? now}) {
+    final card = index.cardById(cardId);
+    if (card == null) return const {};
+    final at = now ?? DateTime.now();
+    final result = <Rating, Duration>{};
+    for (final rating in Rating.values) {
+      // scheduler.review 内部先 copy，再改副本，不会动到原卡。
+      final log = scheduler.review(card.toFsrsCard(), rating, now: at);
+      final due = log.card.due ?? at;
+      final gap = due.difference(at);
+      result[rating] = gap.isNegative ? Duration.zero : gap;
+    }
+    return result;
+  }
+
   String _generateId() {
     final now = DateTime.now().microsecondsSinceEpoch;
     return 'card-$now';
