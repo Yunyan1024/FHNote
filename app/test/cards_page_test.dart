@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
+import 'package:notecode_app/pages/card_manager_page.dart';
 import 'package:notecode_app/pages/cards_page.dart';
 import 'package:notecode_app/pages/review_page.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
@@ -37,14 +38,26 @@ void main() {
     );
   });
 
-  testWidgets('点 ＋ 弹出二级菜单：添加卡片 / 新建卡组', (tester) async {
+  testWidgets('点 ＋ 弹出二级菜单：添加卡片 / 新建卡组 / 卡片管理器', (tester) async {
     await pumpPage(tester);
     await openMenu(tester);
 
     expect(find.byKey(const Key('menu-add-card')), findsOneWidget);
     expect(find.byKey(const Key('menu-new-deck')), findsOneWidget);
+    expect(find.byKey(const Key('menu-manager')), findsOneWidget);
     expect(find.text('添加卡片'), findsOneWidget);
     expect(find.text('新建卡组'), findsOneWidget);
+    expect(find.text('卡片管理器'), findsOneWidget);
+  });
+
+  testWidgets('菜单第三项进入卡片管理器', (tester) async {
+    await pumpPage(tester);
+    await openMenu(tester);
+
+    await tester.tap(find.byKey(const Key('menu-manager')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CardManagerPage), findsOneWidget);
   });
 
   testWidgets('空状态提示点右下角 + 手动添加', (tester) async {

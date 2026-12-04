@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/add_card_sheet.dart';
+import 'card_manager_page.dart';
 import 'occlusion_page.dart';
 import 'review_page.dart';
 
@@ -48,6 +49,13 @@ class _CardsPageState extends State<CardsPage> {
               subtitle: const Text('按科目或主题分开整理'),
               onTap: () => Navigator.pop(ctx, 'deck'),
             ),
+            ListTile(
+              key: const Key('menu-manager'),
+              leading: const Icon(Icons.folder_open_outlined),
+              title: const Text('卡片管理器'),
+              subtitle: const Text('搜索、筛选、批量整理全部卡片'),
+              onTap: () => Navigator.pop(ctx, 'manager'),
+            ),
           ],
         ),
       ),
@@ -58,6 +66,8 @@ class _CardsPageState extends State<CardsPage> {
         await _openAddSheet();
       case 'deck':
         await _createDeck();
+      case 'manager':
+        await _openManager();
     }
   }
 
@@ -75,6 +85,16 @@ class _CardsPageState extends State<CardsPage> {
           source: '手动添加',
           deck: result.deck,
         ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// 进卡片管理器，回来后刷新卡组统计。
+  Future<void> _openManager() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CardManagerPage(state: widget.state),
       ),
     );
     if (mounted) setState(() {});

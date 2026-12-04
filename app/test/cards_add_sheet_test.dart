@@ -84,7 +84,7 @@ void main() {
     );
     await tapVisible(tester, const Key('add-submit'));
 
-    expect(find.textContaining('双等号'), findsOneWidget);
+    expect(find.text('要用 ==双等号== 标出挖空的部分'), findsOneWidget);
     expect(state.cardIndex.cards, isEmpty);
     // 弹层没关，输入也还在，方便改
     expect(find.byKey(const Key('add-sheet')), findsOneWidget);
@@ -218,26 +218,32 @@ void main() {
           matching: find.byType(TextField),
         );
 
-    // 空名字
-    await tapVisible(tester, const Key('add-new-deck'));
-    await tester.tap(find.text('确定'));
-    await tester.pumpAndSettle();
-    expect(find.text('卡组名称不能为空'), findsOneWidget);
+    Future<void> newDeck(String name) async {
+      await tapVisible(tester, const Key('add-new-deck'));
+      if (name.isNotEmpty) {
+        await tester.enterText(dialogInput(), name);
+      }
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+    }
 
-    // 重名
-    await tapVisible(tester, const Key('add-new-deck'));
-    await tester.enterText(dialogInput(), '默认');
-    await tester.tap(find.text('确定'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('已存在'), findsOneWidget);
+    // 空名字
+    await newDeck('');
+    expect(find.text('卡组名称不能为空'), findsOneWidget);
+    expect(state.cardIndex.deckNames(), isEmpty);
 
     // 成功：新卡组成为当前卡组
-    await tapVisible(tester, const Key('add-new-deck'));
-    await tester.enterText(dialogInput(), '英语');
-    await tester.tap(find.text('确定'));
-    await tester.pumpAndSettle();
+    await newDeck('英语');
     expect(find.byKey(const Key('add-deck-英语')), findsOneWidget);
     expect(find.text('保存到：英语'), findsOneWidget);
     expect(state.cardIndex.deckNames(), contains('英语'));
+
+    // 重名
+    await newDeck('英语');
+    expect(find.text('卡组「英语」已存在'), findsOneWidget);
+
+    // 再建一个也会自动选中
+    await newDeck('编程');
+    expect(find.text('保存到：编程'), findsOneWidget);
   });
 }
