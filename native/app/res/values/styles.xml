@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色主题，色值与 Flutter 版 theme.dart 对齐 -->
+    <style name="NeTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1E1E1E</item>
+        <item name="android:colorAccent">#8B5CF6</item>
+        <item name="android:textColorPrimary">#DCDCDC</item>
+        <item name="android:textColorSecondary">#A6A6A6</item>
+        <item name="android:statusBarColor">#161616</item>
+        <item name="android:navigationBarColor">#161616</item>
+    </style>
+</resources>

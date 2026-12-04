@@ -1,0 +1,23 @@
+{
+  "generatedFor": "NoteCode 原生版 0.8.0 · 融合前置骨架",
+  "features": {
+    "G01": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "标题与预览提取：路径去掉 .md 当标题、正文第一个标题/首行当副标题"
+    },
+    "G02": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "时间格式按融合约定冻结：yyyy-MM-dd / yyyy-MM-dd HH:mm，非法日期返回 null"
+    },
+    "G03": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "融合导出 JSON：schema 1 + app 标识 + 按路径排序 + 元数据原样嵌入 + 换行转义"
+    }
+  }
+}

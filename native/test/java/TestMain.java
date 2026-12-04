@@ -1,0 +1,72 @@
+// covers: G01 G02 G03
+import com.notecode.util.FusionExport;
+import com.notecode.util.Texts;
+
+import java.util.Calendar;
+import java.util.Date;
+import java.util.GregorianCalendar;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** 纯逻辑自测（不碰 android.jar，可在 JDK 上直接跑）。 */
+public final class TestMain {
+    private static int passed = 0;
+    private static int failed = 0;
+
+    private static void check(String name, boolean ok) {
+        if (ok) {
+            passed++;
+            System.out.println("  ✓ " + name);
+        } else {
+            failed++;
+            System.out.println("  ✗ " + name);
+        }
+    }
+
+    public static void main(String[] args) {
+        Date d = new GregorianCalendar(2026, Calendar.DECEMBER, 5, 8, 6).getTime();
+
+        // G02 时间格式（融合约定 §4）
+        check("日期 yyyy-MM-dd", "2026-12-05".equals(Texts.date(d)));
+        check("日期时间 yyyy-MM-dd HH:mm", "2026-12-05 08:06".equals(Texts.dateTime(d)));
+        check("解析合法日期", Texts.parseDate("2026-12-05") != null);
+        check("拒绝非法日期", Texts.parseDate("2026/12/05") == null);
+
+        // G01 标题与预览（文档列表的数据来源）
+        check("标题去掉 .md", "笔记".equals(Texts.titleOf("a/笔记.md")));
+        check("预览取第一个标题", "标题".equals(Texts.firstLine("\n# 标题\n正文")));
+        check("预览回退第一行", "正文".equals(Texts.firstLine("\n正文\n# 标题")));
+
+        // G03 融合导出 JSON
+        Map<String, String> notes = new LinkedHashMap<String, String>();
+        notes.put("b.md", "第二条");
+        notes.put("a.md", "第一条");
+        Map<String, String> meta = new LinkedHashMap<String, String>();
+        meta.put("cards.json", "{\"cards\":[]}");
+        Map<String, String> settings = new LinkedHashMap<String, String>();
+        settings.put("theme", "dark");
+        String json = FusionExport.build(d, notes, meta, settings);
+        check("schema 号", json.contains("\"schema\": 1"));
+        check("app 标识", json.contains("\"app\": \"notecode\""));
+        check("导出时间格式", json.contains("\"exported_at\": \"2026-12-05 08:06\""));
+        check("笔记按路径排序", json.indexOf("\"a.md\"") < json.indexOf("\"b.md\""));
+        check("元数据原样嵌入", json.contains("\"cards.json\": {\"cards\":[]}"));
+        check("设置项带出", json.contains("\"theme\": \"dark\""));
+        check("正文转义换行", FusionExport.build(d, mapOf("x.md", "a\nb"), empty(), empty())
+                .contains("a\\nb"));
+
+        System.out.println();
+        System.out.println(passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    private static Map<String, String> mapOf(String k, String v) {
+        Map<String, String> m = new LinkedHashMap<String, String>();
+        m.put(k, v);
+        return m;
+    }
+
+    private static Map<String, String> empty() {
+        return new LinkedHashMap<String, String>();
+    }
+}
