@@ -38,7 +38,8 @@
     ],
     "F-12": [
       "core/test/markdown/parser_test.dart",
-      "core/test/fsrs/card_service_test.dart"
+      "core/test/fsrs/card_service_test.dart",
+      "app/test/editor_make_cards_test.dart"
     ],
     "F-13": [
       "app/test/editor_media_test.dart",
@@ -104,7 +105,8 @@
     ],
     "F-34": [
       "core/test/models/mindmap_test.dart",
-      "core/test/fsrs/card_service_test.dart"
+      "core/test/fsrs/card_service_test.dart",
+      "app/test/mindmap_make_cards_test.dart"
     ],
     "F-35": [
       "app/test/mindmap_page_test.dart",
@@ -238,6 +240,7 @@
     "app/test/database_page_test.dart": 2,
     "app/test/docs_page_test.dart": 16,
     "app/test/editor_inline_edit_test.dart": 4,
+    "app/test/editor_make_cards_test.dart": 2,
     "app/test/editor_media_test.dart": 8,
     "app/test/editor_media_toolbar_test.dart": 7,
     "app/test/editor_page_test.dart": 3,
@@ -246,6 +249,7 @@
     "app/test/live_image_test.dart": 6,
     "app/test/media_block_test.dart": 8,
     "app/test/mindmap_canvas_test.dart": 1,
+    "app/test/mindmap_make_cards_test.dart": 2,
     "app/test/mindmap_page_test.dart": 3,
     "app/test/occlusion_page_test.dart": 6,
     "app/test/review_page_test.dart": 18,
@@ -282,7 +286,7 @@
   },
   "totals": {
     "features": 53,
-    "testFiles": 49,
-    "cases": 520
+    "testFiles": 51,
+    "cases": 524
   }
 }

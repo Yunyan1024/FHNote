@@ -66,9 +66,10 @@
     "F-12": {
       "files": [
         "core/test/markdown/parser_test.dart",
-        "core/test/fsrs/card_service_test.dart"
+        "core/test/fsrs/card_service_test.dart",
+        "app/test/editor_make_cards_test.dart"
       ],
-      "note": "高亮候选提取与批量建卡有单测，编辑器右上角 ✨ 按钮本身还没有端到端用例"
+      "note": "高亮候选提取与批量建卡有单测，编辑器右上角 ✨ 按钮本身还没有端到端用例；新增 UI 端到端：点 ✨ → 弹卡组框 → 建卡落盘 → 提示条"
     },
     "F-13": {
       "files": [
@@ -182,9 +183,10 @@
     "F-34": {
       "files": [
         "core/test/models/mindmap_test.dart",
-        "core/test/fsrs/card_service_test.dart"
+        "core/test/fsrs/card_service_test.dart",
+        "app/test/mindmap_make_cards_test.dart"
       ],
-      "note": "整树挖空统计与挖空文本提取、批量建卡有单测，导图页「整图生成闪卡」按钮本身没有用例"
+      "note": "整树挖空统计与挖空文本提取、批量建卡有单测，导图页「整图生成闪卡」按钮本身没有用例；新增 UI 端到端：点 ✨ → 整图挖空批量成卡 → 来源与锚点正确"
     },
     "F-35": {
       "files": [
