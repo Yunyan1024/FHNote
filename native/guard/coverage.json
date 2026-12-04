@@ -72,6 +72,12 @@
         "test/java/TestMain.java"
       ],
       "note": "导图大纲：解析层级、写回 md、往返结构不变、自动布局忽略已摆好的坐标、按文本找节点"
+    },
+    "G13": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "附件扫描：被引用/孤儿判定、总占用、人类可读大小、正文里提取附件路径（与 Flutter 版 scanAttachments 同规则）"
     }
   }
 }

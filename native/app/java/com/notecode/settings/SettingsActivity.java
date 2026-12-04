@@ -61,6 +61,14 @@ public class SettingsActivity extends Activity {
                         exportJson();
                     }
                 }));
+        list.addView(row(getString(R.string.ne_attachments), getString(R.string.ne_attach_sub),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        startActivity(new Intent(SettingsActivity.this,
+                                com.notecode.ui.AttachmentsActivity.class));
+                    }
+                }));
         list.addView(section(getString(R.string.ne_docs_section)));
         list.addView(row(getString(R.string.ne_project_docs),
                 getString(R.string.ne_project_docs_sub), new View.OnClickListener() {

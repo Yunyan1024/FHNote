@@ -1,6 +1,8 @@
 package com.notecode.docs;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
@@ -24,12 +26,14 @@ import com.notecode.app.R;
 import com.notecode.util.MdEdit;
 import com.notecode.util.Texts;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 /** 编辑器：源码编辑 + 块级预览 + 底部 Markdown 工具栏 + 自动保存。 */
 public class EditorActivity extends Activity implements EditorToolbar.OnAction {
     public static final String EXTRA_PATH = "path";
+    private static final int REQ_IMAGE = 1001;
 
     private NoteRepository repo;
     private EditText editor;
@@ -241,24 +245,74 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
     }
 
     private void insertImage() {
-        final EditText input = new EditText(this);
-        input.setHint(R.string.ne_image_hint);
-        final String text = editor.getText().toString();
-        int a = Math.max(0, editor.getSelectionStart());
-        pushUndo(text);
         new AlertDialog.Builder(this)
-                .setTitle(R.string.ne_insert_image)
-                .setView(input)
-                .setPositiveButton(R.string.ne_ok, new DialogInterface.OnClickListener() {
+                .setTitle(R.string.ne_pick_image_source)
+                .setItems(new String[]{getString(R.string.ne_pick_gallery),
+                                getString(R.string.ne_pick_existing)},
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                if (which == 0) pickFromGallery();
+                                else pickFromWorkspace();
+                            }
+                        })
+                .show();
+    }
+
+    /** 相册（系统文档选择器）→ 复制进 Attachments → 插入 Markdown。 */
+    private void pickFromGallery() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        startActivityForResult(i, REQ_IMAGE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_IMAGE || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        Toast.makeText(this, R.string.ne_importing, Toast.LENGTH_SHORT).show();
+        try {
+            InputStream in = getContentResolver().openInputStream(uri);
+            com.notecode.data.AttachmentRepo repo =
+                    new com.notecode.data.AttachmentRepo(
+                            new com.notecode.data.FileNoteRepository(WorkspacePaths.root(this)));
+            String rel = repo.importStream(in, "image-" + System.currentTimeMillis() + ".png");
+            insertAtCursor(rel);
+            Toast.makeText(this, getString(R.string.ne_imported, rel), Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.ne_import_failed, e.getMessage()),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** 从工作区已有附件里挑一张插入。 */
+    private void pickFromWorkspace() {
+        com.notecode.data.AttachmentRepo repo = new com.notecode.data.AttachmentRepo(
+                new com.notecode.data.FileNoteRepository(WorkspacePaths.root(this)));
+        final List<String> images = repo.images();
+        if (images.isEmpty()) {
+            Toast.makeText(this, R.string.ne_no_attachments, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ne_pick_existing)
+                .setItems(images.toArray(new String[0]), new DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(DialogInterface d, int w) {
-                        String url = input.getText().toString().trim();
-                        if (url.isEmpty()) return;
-                        apply(MdEdit.insert(text, a, "![](" + url + ")"));
+                    public void onClick(DialogInterface d, int which) {
+                        insertAtCursor(images.get(which));
                     }
                 })
-                .setNegativeButton(R.string.ne_cancel, null)
                 .show();
+    }
+
+    private void insertAtCursor(String rel) {
+        String text = editor.getText().toString();
+        int a = Math.max(0, editor.getSelectionStart());
+        pushUndo(text);
+        apply(MdEdit.insert(text, a, "![](" + rel + ")"));
     }
 
     /** 把正文里的 ==高亮== 做成一张挖空卡（写 .notecode/cards.json）。 */

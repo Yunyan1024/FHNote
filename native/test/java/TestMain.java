@@ -1,7 +1,8 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
+import com.notecode.util.Attachments;
 import com.notecode.util.CardQuery;
 import com.notecode.util.Cloze;
 import com.notecode.util.DbSchema;
@@ -205,6 +206,24 @@ public final class TestMain {
         tree.autoLayout(40, 40, 170, 56);
         check("自动布局给坐标", tree.root.children.get(0).x > tree.root.x);
         check("按文本找节点", tree.find("静夜思") != null);
+
+        // G13 附件扫描：谁在用 / 孤儿 / 占用 / 大小格式
+        java.util.Set<String> atts = new java.util.LinkedHashSet<String>();
+        atts.add("Attachments/a.png");
+        atts.add("Attachments/orphan.png");
+        java.util.Map<String, String> bodies = new java.util.LinkedHashMap<String, String>();
+        bodies.put("笔记.md", "看图 ![](Attachments/a.png) 结束");
+        java.util.Map<String, Long> sizes = new java.util.LinkedHashMap<String, Long>();
+        sizes.put("Attachments/a.png", 2048L);
+        sizes.put("Attachments/orphan.png", 1024L * 1024L);
+        java.util.List<Attachments.Stat> stats = Attachments.scan(atts, bodies, sizes);
+        check("附件统计条数", stats.size() == 2);
+        check("被引用识别", Attachments.orphans(stats).size() == 1
+                && "Attachments/orphan.png".equals(Attachments.orphans(stats).get(0).rel));
+        check("总占用", Attachments.totalBytes(stats) == 2048L + 1024L * 1024L);
+        check("大小格式 KB", "2 KB".equals(Attachments.humanSize(2048)));
+        check("大小格式 MB", "1.0 MB".equals(Attachments.humanSize(1024 * 1024)));
+        check("正文引用提取", Attachments.referencedIn("![](Attachments/x.png)").contains("Attachments/x.png"));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

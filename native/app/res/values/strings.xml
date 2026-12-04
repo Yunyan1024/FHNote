@@ -73,4 +73,23 @@
     <string name="ne_mm_new_node">新节点</string>
     <string name="ne_mm_edit_node">编辑气泡</string>
     <string name="ne_mindmaps">思维导图</string>
+    <string name="ne_attachments">附件管理</string>
+    <string name="ne_delete_orphans">删除孤儿</string>
+    <string name="ne_attach_summary">共 %1$d 个附件 · 孤儿 %2$d 个 · 占用 %3$s</string>
+    <string name="ne_attach_empty">还没有附件。在编辑器里点 🖼 从相册插入。</string>
+    <string name="ne_orphan">孤儿（没被引用）</string>
+    <string name="ne_referenced">被 %1$d 篇笔记引用</string>
+    <string name="ne_delete">删除</string>
+    <string name="ne_attach_delete_confirm">确定删除「%1$s」吗？</string>
+    <string name="ne_no_orphans">没有孤儿附件</string>
+    <string name="ne_delete_orphans_confirm">确定删除 %1$d 个孤儿附件吗？</string>
+    <string name="ne_attach_not_image">%1$s 不是图片，无法预览</string>
+    <string name="ne_pick_image_source">插入图片</string>
+    <string name="ne_pick_gallery">从相册选</string>
+    <string name="ne_pick_existing">从工作区附件选</string>
+    <string name="ne_importing">正在导入…</string>
+    <string name="ne_imported">已插入 %1$s</string>
+    <string name="ne_no_attachments">工作区还没有图片附件</string>
+    <string name="ne_attach_sub">占用 / 引用 / 孤儿清理</string>
+    <string name="ne_import_failed">导入失败：%1$s</string>
 </resources>
