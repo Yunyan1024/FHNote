@@ -24,7 +24,7 @@ public final class Design {
     /** 顶栏高度（Flutter AppBar 默认 56dp）。 */
     public static final int TOP_BAR = 56;
     /** 底部导航高度（M3 NavigationBar 约 80dp）。 */
-    public static final int NAV_BAR = 72;
+    public static final int NAV_BAR = 80;
 
     private Design() {}
 
@@ -33,14 +33,15 @@ public final class Design {
         LinearLayout bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Ui.SIDE);
+        bar.setBackgroundColor(Ui.BG);
         bar.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 8), 0);
         bar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, TOP_BAR)));
 
         TextView t = new TextView(c);
         t.setText(title);
-        t.setTextSize(19);
+        t.setTextSize(15);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         t.setTextColor(Ui.TEXT);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -101,18 +102,18 @@ public final class Design {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
         if (active) {
-            GradientDrawable bg = Ui.round(act, (Ui.ACCENT & 0x00FFFFFF) | (38 << 24), 16);
+            GradientDrawable bg = Ui.round(act, (Ui.ACCENT2 & 0x00FFFFFF) | (0x3A << 24), 16);
             col.setBackground(bg);
         }
         TextView ic = new TextView(act);
         ic.setText(icon);
-        ic.setTextSize(17);
+        ic.setTextSize(22);
         ic.setGravity(Gravity.CENTER);
         ic.setTextColor(active ? Ui.ACCENT2 : Ui.TEXT3);
         col.addView(ic);
         TextView tx = new TextView(act);
         tx.setText(label);
-        tx.setTextSize(10.5f);
+        tx.setTextSize(12);
         tx.setPadding(0, Ui.dp(act, 2), 0, 0);
         tx.setTextColor(active ? Ui.ACCENT2 : Ui.TEXT3);
         tx.setTypeface(Typeface.DEFAULT, active ? Typeface.BOLD : Typeface.NORMAL);
@@ -174,7 +175,7 @@ public final class Design {
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Ui.sheetBackground(act));
-        root.setPadding(0, Ui.dp(act, 10), 0, Ui.dp(act, 12));
+        root.setPadding(0, Ui.dp(act, 12), 0, Ui.dp(act, 16));
 
         if (title != null && !title.isEmpty()) {
             TextView t = new TextView(act);
@@ -188,10 +189,10 @@ public final class Design {
             final int index = i;
             TextView row = new TextView(act);
             row.setText(items[i]);
-            row.setTextSize(15.5f);
+            row.setTextSize(16);
             row.setTextColor(Ui.TEXT);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(act, 20), Ui.dp(act, 14), Ui.dp(act, 20), Ui.dp(act, 14));
+            row.setPadding(Ui.dp(act, 20), Ui.dp(act, 15), Ui.dp(act, 20), Ui.dp(act, 15));
             row.setBackground(Ui.pressable(act));
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -216,41 +217,37 @@ public final class Design {
         dialog.show();
     }
 
-    /** 简单的确认弹层（删除这类），也用底部样式，避免和菜单长得不一样。 */
+    /** 确认弹层：对齐 Flutter 的 AlertDialog（居中、圆角 28、右下两个文字按钮）。 */
     public static void confirm(Activity act, String title, String message, final Runnable onOk) {
         final android.app.Dialog dialog = new android.app.Dialog(act,
                 android.R.style.Theme_Translucent_NoTitleBar);
         WindowSetup.apply(dialog);
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Ui.sheetBackground(act));
-        root.setPadding(Ui.dp(act, 20), Ui.dp(act, 14), Ui.dp(act, 20), Ui.dp(act, 14));
+        GradientDrawable bg = Ui.round(act, Ui.ELEV, 28);
+        root.setBackground(bg);
+        root.setPadding(Ui.dp(act, 24), Ui.dp(act, 20), Ui.dp(act, 16), Ui.dp(act, 12));
 
         TextView t = new TextView(act);
         t.setText(title);
-        t.setTextSize(16);
+        t.setTextSize(18);
         t.setTextColor(Ui.TEXT);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         root.addView(t);
+
         TextView m = new TextView(act);
         m.setText(message);
-        m.setTextSize(13.5f);
+        m.setTextSize(14);
         m.setTextColor(Ui.TEXT2);
-        m.setPadding(0, Ui.dp(act, 8), 0, Ui.dp(act, 12));
+        m.setLineSpacing(Ui.dp(act, 2), 1f);
+        m.setPadding(0, Ui.dp(act, 12), 0, Ui.dp(act, 16));
         root.addView(m);
 
         LinearLayout row = new LinearLayout(act);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END);
         TextView cancel = textAction(act, act.getString(R.string.ne_cancel));
         TextView ok = textAction(act, act.getString(R.string.ne_ok));
-        cancel.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        okLp.leftMargin = Ui.dp(act, 8);
-        ok.setLayoutParams(okLp);
-        cancel.setBackground(Ui.round(act, Ui.ELEV, 8));
-        ok.setBackground(Ui.round(act, (Ui.ACCENT & 0x00FFFFFF) | (60 << 24), 8));
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -264,14 +261,20 @@ public final class Design {
                 onOk.run();
             }
         });
-        row.addView(cancel);
-        row.addView(ok);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.dp(act, 8);
+        row.addView(cancel, lp);
+        row.addView(ok, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(row);
 
         FrameLayout holder = new FrameLayout(act);
-        holder.addView(root, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM));
+        int width = (int) (act.getResources().getDisplayMetrics().widthPixels * 0.86f);
+        FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
+                width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        rootLp.setMargins(Ui.dp(act, 20), 0, Ui.dp(act, 20), 0);
+        holder.addView(root, rootLp);
         dialog.setContentView(holder);
         dialog.show();
     }
@@ -291,7 +294,8 @@ public final class Design {
     public static LinearLayout card(Context c) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = Ui.round(c, Ui.ELEV, 10);
+        GradientDrawable bg = Ui.round(c, Ui.ELEV, 8);
+        bg.setStroke(Ui.dp(c, 1), Ui.BORDER);
         box.setBackground(bg);
         box.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
         return box;
@@ -312,7 +316,7 @@ public final class Design {
         col.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(c);
         t.setText(title);
-        t.setTextSize(15);
+        t.setTextSize(14.5f);
         t.setTextColor(Ui.TEXT);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -320,7 +324,7 @@ public final class Design {
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView s = new TextView(c);
             s.setText(subtitle);
-            s.setTextSize(12.5f);
+            s.setTextSize(12);
             s.setTextColor(Ui.TEXT3);
             s.setPadding(0, Ui.dp(c, 3), 0, 0);
             s.setSingleLine(true);
@@ -352,7 +356,7 @@ public final class Design {
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView s = new TextView(c);
             s.setText(subtitle);
-            s.setTextSize(12.5f);
+            s.setTextSize(12);
             s.setTextColor(Ui.TEXT2);
             s.setPadding(0, Ui.dp(c, 6), 0, 0);
             box.addView(s);

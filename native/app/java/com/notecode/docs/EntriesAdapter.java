@@ -92,7 +92,11 @@ final class EntriesAdapter extends BaseAdapter {
     }
 
     private LinearLayout build() {
-        LinearLayout row = Ui.row(ctx);
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(ctx, 4), Ui.dp(ctx, 6), Ui.dp(ctx, 4), Ui.dp(ctx, 6));
+        row.setBackground(Ui.pressable(ctx));
         LinearLayout col = Ui.textColumn(ctx);
         col.setTag("col");
         TextView title = Ui.primary(ctx);
@@ -105,10 +109,11 @@ final class EntriesAdapter extends BaseAdapter {
 
         TextView chevron = Ui.iconButton(ctx, "›", Ui.TEXT3);
         chevron.setTag("chevron");
-        chevron.setGravity(Gravity.CENTER);
+        chevron.setTextSize(16);
         row.addView(chevron);
         TextView more = Ui.iconButton(ctx, "⋮", Ui.TEXT3);
         more.setTag("more");
+        more.setTextSize(18);
         row.addView(more);
         return row;
     }

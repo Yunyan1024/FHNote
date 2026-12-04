@@ -13,6 +13,7 @@ import com.notecode.data.CardInfo;
 import com.notecode.data.CardStore;
 import com.notecode.data.WorkspacePaths;
 import com.notecode.ui.Design;
+import android.view.Gravity;
 import com.notecode.ui.Ui;
 import com.notecode.app.R;
 
@@ -56,7 +57,7 @@ public class CardsActivity extends Activity {
         sv.setBackgroundColor(Ui.BG);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 40));
+        list.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 96));
         sv.addView(list);
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(Design.bottomNav(this, 1));
@@ -85,6 +86,7 @@ public class CardsActivity extends Activity {
             list.addView(empty);
             return;
         }
+        if (!decks.isEmpty()) list.addView(Design.section(this, getString(R.string.ne_deck_section)));
         for (final String deck : decks) {
             int total = 0;
             int due = 0;
@@ -99,18 +101,60 @@ public class CardsActivity extends Activity {
     }
 
     private LinearLayout deckRow(final String deck, int due, int total) {
-        LinearLayout row = Ui.row(this);
-        LinearLayout col = Ui.textColumn(this);
-        TextView title = Ui.primary(this);
-        title.setText(deck);
-        col.addView(title);
-        TextView sub = Ui.secondary(this);
-        sub.setText(getString(R.string.ne_due_total, due, total));
-        col.addView(sub);
-        row.addView(col, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView go = Ui.action(this, due > 0 ? getString(R.string.ne_review) : getString(R.string.ne_browse));
-        row.addView(go);
-        row.setOnClickListener(new View.OnClickListener() {
+        int learned = 0;
+        int fresh = 0;
+        int reviewing = 0;
+        for (CardInfo c : store.cards()) {
+            if (!deck.equals(c.deck)) continue;
+            if ("newCard".equals(c.state)) fresh++;
+            else if ("review".equals(c.state)) reviewing++;
+            else learned++;
+        }
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        android.graphics.drawable.GradientDrawable bg;
+        bg = Ui.round(this, Ui.ELEV, 8);
+        bg.setStroke(Ui.dp(this, 1), Ui.BORDER);
+        card.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 10);
+        card.setLayoutParams(lp);
+
+        TextView icon = new TextView(this);
+        icon.setText("▦");
+        icon.setTextSize(18);
+        icon.setTextColor(Ui.ACCENT);
+        card.addView(icon);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        iconLp.rightMargin = Ui.dp(this, 14);
+        icon.setLayoutParams(iconLp);
+
+        TextView name = new TextView(this);
+        name.setText(deck);
+        name.setTextSize(16);
+        name.setTextColor(Ui.TEXT);
+        name.setSingleLine(true);
+        card.addView(name, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView stats = new TextView(this);
+        stats.setText(getString(R.string.ne_deck_stats, fresh, learned, reviewing));
+        stats.setTextSize(12.5f);
+        stats.setTextColor(Ui.TEXT3);
+        card.addView(stats);
+
+        TextView arrow = new TextView(this);
+        arrow.setText("›");
+        arrow.setTextSize(16);
+        arrow.setTextColor(Ui.TEXT3);
+        card.addView(arrow);
+
+        card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Intent i = new Intent(CardsActivity.this, ReviewActivity.class);
@@ -118,6 +162,6 @@ public class CardsActivity extends Activity {
                 startActivity(i);
             }
         });
-        return row;
+        return card;
     }
 }

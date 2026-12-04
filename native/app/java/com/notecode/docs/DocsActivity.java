@@ -140,6 +140,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         ListView list = new ListView(this);
         list.setDivider(null);
         list.setBackgroundColor(Ui.BG);
+        list.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 96));
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
