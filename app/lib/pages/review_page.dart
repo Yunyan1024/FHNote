@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
 import '../app_state.dart';
@@ -79,6 +80,26 @@ class InkStroke {
   final List<Offset> points;
 }
 
+/// 激光轨迹上的一个点：位置 + 落笔时间（帧时间戳，测试可复现）。
+class LaserPoint {
+  LaserPoint(this.pos, this.t);
+
+  final Offset pos;
+  final Duration t;
+}
+
+/// 激光轨迹寿命与开始收细的比例（PRD 16.1）。
+const Duration kLaserLife = Duration(milliseconds: 2000);
+const double kLaserFadeStart = 0.82;
+
+/// 笔宽范围与默认值（PRD 16.2）。
+const double kPenMinWidth = 0.5;
+const double kPenMaxWidth = 6.0;
+const double kPenDefaultWidth = 2.5;
+const double kLaserMinWidth = 1.0;
+const double kLaserMaxWidth = 8.0;
+const double kLaserDefaultWidth = 3.0;
+
 /// 复习页（Anki 风）：卡面去背景、四档常显、三点菜单、笔迹、字号缩放。
 class ReviewPage extends StatefulWidget {
   const ReviewPage({
@@ -98,7 +119,8 @@ class ReviewPage extends StatefulWidget {
   State<ReviewPage> createState() => _ReviewPageState();
 }
 
-class _ReviewPageState extends State<ReviewPage> {
+class _ReviewPageState extends State<ReviewPage>
+    with SingleTickerProviderStateMixin {
   List<nc.CardInfo> _queue = [];
   int _pos = 0;
   int _done = 0;
@@ -119,7 +141,18 @@ class _ReviewPageState extends State<ReviewPage> {
   ReviewTool? _activeTool;
 
   final List<InkStroke> _strokes = [];
-  Offset? _laser;
+
+  /// 激光轨迹：每个触点一条（PRD 16.1），多指互不干扰。
+  final Map<int, List<LaserPoint>> _laserTrails = {};
+  final Set<int> _laserPressing = {};
+  Ticker? _laserTicker;
+
+  /// 写字笔 / 激光笔粗细（PRD 16.2），存进复习页偏好。
+  double _penWidth = kPenDefaultWidth;
+  double _laserWidth = kLaserDefaultWidth;
+
+  /// 写字笔当前手指；多点触控时只认第一根，避免两条笔迹串在一起。
+  int? _penPointer;
 
   /// 遮挡卡是否已揭示答案。
   bool _occlusionRevealed = false;
@@ -138,6 +171,43 @@ class _ReviewPageState extends State<ReviewPage> {
     _buildQueue();
     _loadPrefs();
     _loadMediaIndex();
+    _laserTicker = createTicker((_) => _onLaserTick());
+  }
+
+  @override
+  void dispose() {
+    _laserTicker?.dispose();
+    super.dispose();
+  }
+
+  /// 有轨迹要淡出时让 Ticker 跑，全部消失后停掉（省电）。
+  void _ensureLaserTicker() {
+    final t = _laserTicker;
+    if (t != null && !t.isActive) t.start();
+  }
+
+  /// 用帧时间戳当钟，widget 测试里可随 pump 前进。
+  Duration _frameNow() => SchedulerBinding.instance.currentFrameTimeStamp;
+
+  void _onLaserTick() {
+    final now = _frameNow();
+    var alive = false;
+    for (final entry in _laserTrails.entries.toList()) {
+      entry.value.removeWhere((p) => now - p.t > kLaserLife);
+      if (entry.value.isEmpty) {
+        _laserTrails.remove(entry.key);
+      } else {
+        alive = true;
+      }
+    }
+    if (mounted) setState(() {});
+    if (!alive) _laserTicker?.stop();
+  }
+
+  void _clearLaserTrails() {
+    _laserTrails.clear();
+    _laserPressing.clear();
+    _laserTicker?.stop();
   }
 
   // ── 数据 ─────────────────────────────────────
@@ -167,6 +237,12 @@ class _ReviewPageState extends State<ReviewPage> {
       );
       _showBreadcrumb = prefs['reviewShowBreadcrumb'] == true;
       _showNextInterval = prefs['reviewShowNextInterval'] == true;
+      _penWidth = ((prefs['reviewPenWidth'] as num?)?.toDouble() ??
+              kPenDefaultWidth)
+          .clamp(kPenMinWidth, kPenMaxWidth);
+      _laserWidth = ((prefs['reviewLaserWidth'] as num?)?.toDouble() ??
+              kLaserDefaultWidth)
+          .clamp(kLaserMinWidth, kLaserMaxWidth);
       final raw = prefs['reviewToolSlots'];
       if (raw is Map) {
         for (final t in kReviewTools) {
@@ -183,6 +259,8 @@ class _ReviewPageState extends State<ReviewPage> {
     prefs['reviewFontScale'] = _scale;
     prefs['reviewShowBreadcrumb'] = _showBreadcrumb;
     prefs['reviewShowNextInterval'] = _showNextInterval;
+    prefs['reviewPenWidth'] = _penWidth;
+    prefs['reviewLaserWidth'] = _laserWidth;
     prefs['reviewToolSlots'] = {
       for (final e in _slots.entries) reviewToolKey(e.key): e.value.name,
     };
@@ -218,7 +296,7 @@ class _ReviewPageState extends State<ReviewPage> {
   /// 翻卡清空：笔迹、激光点、遮挡揭示状态（PRD 5.18）。
   void _resetCardArtifacts() {
     _strokes.clear();
-    _laser = null;
+    _clearLaserTrails();
     _occlusionRevealed = false;
     _activeTool = null;
   }
@@ -445,6 +523,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
   List<PopupMenuEntry<String>> _menuItems(NoteColors colors) {
     return [
+      _menuGroup('工具', colors),
       for (final t in kReviewTools)
         if (_slotOf(t) == ToolSlot.menu)
           PopupMenuItem<String>(
@@ -458,16 +537,39 @@ class _ReviewPageState extends State<ReviewPage> {
               ],
             ),
           ),
-      const PopupMenuDivider(),
+      _menuItem(
+        'tool:penWidth',
+        '写字笔粗细 ${_fmtWidth(_penWidth)}',
+        Icons.line_weight,
+        colors,
+      ),
+      _menuItem(
+        'tool:laserWidth',
+        '激光笔粗细 ${_fmtWidth(_laserWidth)}',
+        Icons.line_weight,
+        colors,
+      ),
+      _menuGroup('卡片', colors),
       _menuItem('card:moveDeck', '移动卡组', Icons.drive_file_move_outline, colors),
       _menuItem('card:editContent', '编辑卡片内容', Icons.edit_note, colors),
       _menuItem('card:editTags', '编辑标签', Icons.sell_outlined, colors),
-      _menuItem('card:bury', '搁置卡片', Icons.snooze_outlined, colors),
-      _menuItem('card:suspend', '暂停卡片', Icons.pause_circle_outline, colors),
-      _menuItem('card:delete', '删除笔记', Icons.delete_outline, colors),
       _menuItem('card:mark', '标记笔记', Icons.flag_outlined, colors),
       _menuItem('card:flag', '添加旗帜', Icons.outlined_flag, colors),
-      const PopupMenuDivider(),
+      _menuItem('card:bury', '搁置卡片', Icons.snooze_outlined, colors),
+      _menuItem(
+        'card:suspend',
+        '暂停卡片',
+        Icons.pause_circle_outline,
+        colors,
+      ),
+      _menuItem(
+        'card:delete',
+        '删除笔记',
+        Icons.delete_outline,
+        colors,
+        danger: true,
+      ),
+      _menuGroup('显示', colors),
       PopupMenuItem<String>(
         key: const Key('menu-toggle-breadcrumb'),
         value: 'toggle:breadcrumb',
@@ -492,7 +594,7 @@ class _ReviewPageState extends State<ReviewPage> {
           ],
         ),
       ),
-      const PopupMenuDivider(),
+      _menuGroup('设置', colors),
       PopupMenuItem<String>(
         key: const Key('menu-tools-layout'),
         value: 'tools:layout',
@@ -507,20 +609,104 @@ class _ReviewPageState extends State<ReviewPage> {
     ];
   }
 
+  String _fmtWidth(double v) => v.toStringAsFixed(1);
+
+  PopupMenuEntry<String> _menuGroup(String title, NoteColors colors) {
+    return PopupMenuItem<String>(
+      enabled: false,
+      height: 30,
+      child: Text(
+        title,
+        style: TextStyle(fontSize: 12, color: colors.text3),
+      ),
+    );
+  }
+
+  /// 笔宽弹层：滑杆实时生效，完成后写入偏好（PRD 16.2）。
+  Future<void> _showWidthSheet({required bool pen}) async {
+    var value = pen ? _penWidth : _laserWidth;
+    final min = pen ? kPenMinWidth : kLaserMinWidth;
+    final max = pen ? kPenMaxWidth : kLaserMaxWidth;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pen ? '写字笔粗细' : '激光笔粗细',
+                  key: const Key('width-sheet-title'),
+                  style: const TextStyle(fontSize: 16),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        key: const Key('width-slider'),
+                        value: value,
+                        min: min,
+                        max: max,
+                        divisions: ((max - min) / 0.5).round(),
+                        onChanged: (v) {
+                          setSheet(() => value = v);
+                          setState(() {
+                            if (pen) {
+                              _penWidth = v;
+                            } else {
+                              _laserWidth = v;
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                    Text(
+                      _fmtWidth(value),
+                      key: const Key('width-value'),
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    key: const Key('width-done'),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('完成'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await _savePrefs();
+  }
+
   PopupMenuItem<String> _menuItem(
     String value,
     String label,
     IconData icon,
-    NoteColors colors,
-  ) {
+    NoteColors colors, {
+    bool danger = false,
+  }) {
     return PopupMenuItem<String>(
       key: Key('menu-$value'),
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 18, color: colors.text2),
+          Icon(icon, size: 18, color: danger ? colors.bad : colors.text2),
           const SizedBox(width: 10),
-          Text(label),
+          Text(
+            label,
+            style: danger ? TextStyle(color: colors.bad) : null,
+          ),
         ],
       ),
     );
@@ -834,8 +1020,14 @@ class _ReviewPageState extends State<ReviewPage> {
             key: const Key('review-ink'),
             painter: ReviewInkPainter(
               strokes: List<InkStroke>.of(_strokes),
-              laser: _laser,
+              laserTrails: {
+                for (final e in _laserTrails.entries)
+                  e.key: List<LaserPoint>.of(e.value),
+              },
               penColor: colors.accent,
+              penWidth: _penWidth,
+              laserWidth: _laserWidth,
+              now: _frameNow(),
             ),
           ),
         ),
@@ -845,22 +1037,27 @@ class _ReviewPageState extends State<ReviewPage> {
           child: Listener(
             key: const Key('review-ink-input'),
             behavior: HitTestBehavior.opaque,
-            onPointerDown: (e) => _inkStart(e.localPosition),
-            onPointerMove: (e) => _inkMove(e.localPosition),
-            onPointerUp: (_) => _inkEnd(),
-            onPointerCancel: (_) => _inkEnd(),
+            onPointerDown: (e) => _inkStart(e.localPosition, e.pointer),
+            onPointerMove: (e) => _inkMove(e.localPosition, e.pointer),
+            onPointerUp: (e) => _inkEnd(e.pointer),
+            onPointerCancel: (e) => _inkEnd(e.pointer),
           ),
         ),
     ];
   }
 
-  void _inkStart(Offset p) {
+  void _inkStart(Offset p, int pointer) {
     switch (_activeTool) {
       case ReviewTool.pen:
+        if (_penPointer != null) return;
+        _penPointer = pointer;
         setState(() => _strokes.add(InkStroke([p])));
         break;
       case ReviewTool.laser:
-        setState(() => _laser = p);
+        _laserPressing.add(pointer);
+        _laserTrails[pointer] = [LaserPoint(p, _frameNow())];
+        _ensureLaserTicker();
+        setState(() {});
         break;
       case ReviewTool.eraser:
         _eraseAt(p);
@@ -871,17 +1068,19 @@ class _ReviewPageState extends State<ReviewPage> {
     }
   }
 
-  void _inkMove(Offset p) {
+  void _inkMove(Offset p, int pointer) {
     switch (_activeTool) {
       case ReviewTool.pen:
-        if (_strokes.isEmpty) {
-          setState(() => _strokes.add(InkStroke([p])));
-        } else {
-          setState(() => _strokes.last.points.add(p));
-        }
+        if (_penPointer != pointer || _strokes.isEmpty) return;
+        setState(() => _strokes.last.points.add(p));
         break;
       case ReviewTool.laser:
-        setState(() => _laser = p);
+        final pts = _laserTrails[pointer];
+        if (pts == null) return;
+        final last = pts.isEmpty ? null : pts.last.pos;
+        if (last != null && (last - p).distance < 1.0) return;
+        setState(() => pts.add(LaserPoint(p, _frameNow())));
+        _ensureLaserTicker();
         break;
       case ReviewTool.eraser:
         _eraseAt(p);
@@ -892,10 +1091,9 @@ class _ReviewPageState extends State<ReviewPage> {
     }
   }
 
-  void _inkEnd() {
-    if (_activeTool == ReviewTool.laser) {
-      setState(() => _laser = null);
-    }
+  void _inkEnd(int pointer) {
+    _penPointer = null;
+    _laserPressing.remove(pointer);
   }
 
   void _eraseAt(Offset p) {
@@ -927,6 +1125,14 @@ class _ReviewPageState extends State<ReviewPage> {
     if (value == 'toggle:interval') {
       setState(() => _showNextInterval = !_showNextInterval);
       await _savePrefs();
+      return;
+    }
+    if (value == 'tool:penWidth') {
+      await _showWidthSheet(pen: true);
+      return;
+    }
+    if (value == 'tool:laserWidth') {
+      await _showWidthSheet(pen: false);
       return;
     }
     if (value == 'tools:layout') {
@@ -1128,30 +1334,44 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 }
 
-/// 笔迹画笔：写字笔多边形 + 激光笔红点。
+/// 笔迹画笔：写字笔折线 + 激光轨迹（实心轮廓，靠宽度收细消失）。
 class ReviewInkPainter extends CustomPainter {
   ReviewInkPainter({
     required this.strokes,
-    required this.laser,
+    required this.laserTrails,
     required this.penColor,
-  });
+    this.penWidth = kPenDefaultWidth,
+    this.laserWidth = kLaserDefaultWidth,
+    Duration? now,
+  }) : _now = now;
 
   final List<InkStroke> strokes;
-  final Offset? laser;
+
+  /// 每个触点一条激光轨迹（PRD 16.1）。
+  final Map<int, List<LaserPoint>> laserTrails;
   final Color penColor;
+  final double penWidth;
+  final double laserWidth;
+
+  /// 允许测试注入固定时间；为空时用当前时间。
+  final Duration? _now;
 
   @override
   void paint(Canvas canvas, Size size) {
     final pen = Paint()
       ..color = penColor
-      ..strokeWidth = 3
+      ..strokeWidth = penWidth
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
     for (final s in strokes) {
       if (s.points.isEmpty) continue;
       if (s.points.length == 1) {
-        canvas.drawCircle(s.points.first, 1.6, Paint()..color = penColor);
+        canvas.drawCircle(
+          s.points.first,
+          penWidth / 2,
+          Paint()..color = penColor,
+        );
         continue;
       }
       final path = Path()..moveTo(s.points.first.dx, s.points.first.dy);
@@ -1161,14 +1381,50 @@ class ReviewInkPainter extends CustomPainter {
       canvas.drawPath(path, pen);
     }
 
-    final laserAt = laser;
-    if (laserAt != null) {
-      canvas.drawCircle(
-        laserAt,
-        14,
-        Paint()..color = const Color(0xFFFF4D4D).withValues(alpha: 0.35),
+    _paintLaser(canvas);
+  }
+
+  void _paintLaser(Canvas canvas) {
+    if (laserTrails.isEmpty) return;
+    final now = _now ?? SchedulerBinding.instance.currentFrameTimeStamp;
+    for (final pts in laserTrails.values) {
+      final live = <({Offset pos, double radius})>[];
+      for (final lp in pts) {
+        final age =
+            (now - lp.t).inMilliseconds / kLaserLife.inMilliseconds;
+        if (age >= 1) continue;
+        var r = laserWidth;
+        if (age > kLaserFadeStart) {
+          r *= 1 - (age - kLaserFadeStart) / (1 - kLaserFadeStart);
+        }
+        if (r > 0.3) live.add((pos: lp.pos, radius: r));
+      }
+      if (live.length < 2) continue;
+
+      final left = <Offset>[];
+      final right = <Offset>[];
+      for (var i = 0; i < live.length; i++) {
+        final prev = live[i == 0 ? 0 : i - 1];
+        final next = live[i == live.length - 1 ? i : i + 1];
+        var d = next.pos - prev.pos;
+        if (d.distance < 0.001) d = const Offset(1, 0);
+        final n = Offset(-d.dy, d.dx) / d.distance;
+        left.add(live[i].pos + n * live[i].radius);
+        right.add(live[i].pos - n * live[i].radius);
+      }
+      final path = Path()
+        ..addPolygon(<Offset>[...left, ...right.reversed], true);
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = const Color(0xFFFF4D4D).withValues(alpha: 0.35)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
       );
-      canvas.drawCircle(laserAt, 5, Paint()..color = const Color(0xFFFF4D4D));
+      final solid = Paint()..color = const Color(0xFFFF4D4D);
+      canvas.drawPath(path, solid);
+      canvas.drawCircle(live.first.pos, live.first.radius, solid);
+      canvas.drawCircle(live.last.pos, live.last.radius, solid);
     }
   }
 

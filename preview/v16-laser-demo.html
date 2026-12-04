@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>复习页 · 激光笔演示</title>
+<style>
+  :root{--bg:#121212;--surface:#1e1e1e;--elev:#262626;--text:#dcdcdc;--text2:#7a7a7a;--accent:#8b5cf6;
+        --red:#e06c6c;--amber:#e6a85c;--green:#78c88c;--blue:#6ea0f0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Noto Sans SC",sans-serif;
+       display:flex;flex-direction:column;height:100%;overflow:hidden}
+  header{display:flex;align-items:center;gap:14px;padding:10px 14px;flex:0 0 auto;color:var(--text2)}
+  header .grow{flex:1}
+  .icon{font-size:20px;line-height:1}
+  .icon.on{color:var(--accent)}
+  main{position:relative;flex:1;margin:0 12px}
+  #stage{position:absolute;inset:0;border-radius:14px;background:var(--surface);overflow:hidden}
+  #face{position:absolute;inset:0;padding:24px;pointer-events:none}
+  #face small{color:var(--text2);font-size:13px}
+  #face h1{font-size:19px;margin:14px 0 20px;font-weight:600}
+  #face p{margin:0 0 10px;font-size:17px}
+  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  .fontbar{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 0;color:var(--text2);flex:0 0 auto;font-size:14px}
+  .ratings{display:flex;gap:8px;padding:6px 12px 14px;flex:0 0 auto}
+  .rate{flex:1;border:1px solid #3a3a3a;border-radius:10px;padding:9px 0;text-align:center;font-size:14px;background:transparent}
+  .r1{color:var(--red);border-color:#5a3a3a}
+  .r2{color:var(--amber);border-color:#5a4a35}
+  .r3{color:var(--green);border-color:#37543f}
+  .r4{color:var(--blue);border-color:#3a4a63}
+  .dur{display:flex;gap:8px;align-items:center;justify-content:center;padding:0 12px 10px;color:var(--text2);font-size:13px}
+  .dur button{border:1px solid #3a3a3a;background:transparent;color:var(--text2);border-radius:8px;padding:4px 10px;font-size:13px}
+  .dur button.on{border-color:var(--accent);color:var(--accent)}
+  #err{position:fixed;left:8px;right:8px;bottom:8px;background:#5a1b1b;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;display:none;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <span class="icon" title="退出复习">✕</span>
+  <span class="grow"></span>
+  <span class="icon" id="btn-pen" title="写字笔">✎</span>
+  <span class="icon on" id="btn-laser" title="激光笔">◎</span>
+  <span class="icon" title="更多">⋮</span>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="face">
+      <small id="tag">背面 · 问题</small>
+      <h1 id="title">什么是 FSRS？</h1>
+      <p>稳定度、可提取性、难度、遗忘曲线</p>
+      <p>四个参数决定下一次复习时间。</p>
+    </div>
+    <canvas id="cv"></canvas>
+  </div>
+</main>
+
+<div class="fontbar"><span>A−</span><span>100%</span><span>A+</span></div>
+<div class="ratings">
+  <div class="rate r1">重来</div>
+  <div class="rate r2">困难</div>
+  <div class="rate r3">良好</div>
+  <div class="rate r4">简单</div>
+</div>
+<div id="err"></div>
+
+<script>
+window.onerror = function(msg, src, line){
+  var e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = '脚本错误：' + msg + '（第 ' + line + ' 行）';
+};
+
+(function(){
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var stage = document.getElementById('stage');
+  var W = 0, H = 0;
+
+  function resize(){
+    var r = stage.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height;
+    cv.width = Math.max(1, Math.round(W*dpr));
+    cv.height = Math.max(1, Math.round(H*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    off.width = cv.width; off.height = cv.height;
+    octx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resize);
+
+  var life = 2000;
+  var tool = 'laser';                 // 'pen' | 'laser'
+  var strokes = [];                   // 写字笔：永久笔迹 [[{x,y},...]]
+  var drawingStroke = null;
+  var pts = [];                       // {x,y,t}
+  var pressing = new Set();
+  var cur = new Map();                // id -> {x,y}
+
+  function local(e){
+    var r = cv.getBoundingClientRect();
+    return { x:e.clientX-r.left, y:e.clientY-r.top };
+  }
+  function addPoint(x,y){
+    var t = performance.now();
+    var last = pts[pts.length-1];
+    if(last && Math.hypot(x-last.x, y-last.y) < 1.2) return;
+    pts.push({x:x, y:y, t:t});
+    if(pts.length > 2500) pts.splice(0, pts.length-2500);
+  }
+
+  cv.addEventListener('pointerdown', function(e){
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    var q = local(e);
+    pressing.add(e.pointerId);
+    cur.set(e.pointerId, q);
+    if(tool === 'pen'){
+      drawingStroke = [{x:q.x, y:q.y}];
+      strokes.push(drawingStroke);
+    } else {
+      pts.length = 0;                // 激光：新手势从头画
+      addPoint(q.x, q.y);
+    }
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!cur.has(e.pointerId)) return;
+    var q = local(e);
+    cur.set(e.pointerId, q);
+    if(tool === 'pen'){
+      if(drawingStroke) drawingStroke.push({x:q.x, y:q.y});
+    } else {
+      addPoint(q.x, q.y);
+    }
+    e.preventDefault();
+  });
+  function up(e){
+    pressing.delete(e.pointerId);
+    cur.delete(e.pointerId);
+    drawingStroke = null;
+  }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', up);
+
+  // 手指按住不动时也补点
+  setInterval(function(){
+    if(pressing.size === 0) return;
+    cur.forEach(function(p){ addPoint(p.x, p.y); });
+  }, 16);
+
+  function trailLength(from, to){
+    var L = 0;
+    for(var i=from+1;i<to;i++) L += Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y);
+    return L;
+  }
+
+  // —— 混合方案 ——
+  // 几何：抄 Excalidraw（packages/laser-pointer）：每个点按年龄把半径映射到 0，
+  //       用左右偏移生成实心轮廓多边形 → 不会碎成点、不靠透明度、不染背景。
+  // 渲染：每帧 clearRect 重画 + 阴影发光（沿用现在这套）。
+  var BASE_R = 4.6;          // 新点的半径
+  var easeOut = function(t){ return 1 - Math.pow(1 - t, 1.7); };
+
+  function radiusAt(age01){                 // 恒定粗细，不做由粗变细
+    return age01 >= 1 ? 0 : BASE_R;
+  }
+
+  // 抬起后整条保持原样，从最早画的那头开始「被擦掉」，
+  // 只有最前端一小段快速收尾，不在原地整体变淡
+  function alphaAt(age01){
+    if(age01 >= 1) return 0;
+    if(age01 <= 0.78) return 1;
+    var k = (age01 - 0.78) / 0.22;
+    return 1 - k*k*(3-2*k);
+  }
+
+  function traceRibbon(live){
+    var left = [], right = [];
+    for(var i=0;i<live.length;i++){
+      var prev = live[Math.max(0,i-1)], next = live[Math.min(live.length-1,i+1)];
+      var dx = next.x-prev.x, dy = next.y-prev.y;
+      var d = Math.hypot(dx,dy) || 1;
+      var nx = -dy/d, ny = dx/d;
+      left.push({x:live[i].x+nx*live[i].r, y:live[i].y+ny*live[i].r});
+      right.push({x:live[i].x-nx*live[i].r, y:live[i].y-ny*live[i].r});
+    }
+    ctx.beginPath();
+    ctx.moveTo(left[0].x, left[0].y);
+    for(var a=1;a<left.length;a++) ctx.lineTo(left[a].x, left[a].y);
+    for(var b=right.length-1;b>=0;b--) ctx.lineTo(right[b].x, right[b].y);
+    ctx.closePath();
+    return { first: live[0], last: live[live.length-1] };
+  }
+
+  function drawInk(){
+    if(strokes.length === 0) return;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#8b5cf6';
+    ctx.lineWidth = 2.6;
+    for(var k=0;k<strokes.length;k++){
+      var st = strokes[k];
+      if(st.length < 2){
+        ctx.beginPath(); ctx.arc(st[0].x, st[0].y, 1.3, 0, Math.PI*2);
+        ctx.fillStyle = '#8b5cf6'; ctx.fill();
+        continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(st[0].x, st[0].y);
+      for(var i=1;i<st.length;i++) ctx.lineTo(st[i].x, st[i].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 离屏画布：整条轨迹只画一次，再用渐变从尾部抹掉 → 永远没有分段、没有珠子
+  var off = document.createElement('canvas');
+  var octx = off.getContext('2d');
+  var FADE_START = 0.45;      // 寿命 45% 前完全实心，之后从尾到头抹掉
+
+  function traceAll(g, list){
+    g.beginPath();
+    if(!list || list.length < 2) return false;
+    g.moveTo(list[0].x, list[0].y);
+    for(var i=1;i<list.length-1;i++){
+      var mx=(list[i].x+list[i+1].x)/2, my=(list[i].y+list[i+1].y)/2;
+      g.quadraticCurveTo(list[i].x, list[i].y, mx, my);
+    }
+    var last = list[list.length-1];
+    g.lineTo(last.x, last.y);
+    return true;
+  }
+
+  function strokePath(g, list, lineWidth, style, shadow){
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.lineWidth = lineWidth;
+    g.strokeStyle = style;
+    if(shadow){
+      g.shadowColor = 'rgba(224,108,108,0.35)';
+      g.shadowBlur = 8;
+    }
+    if(traceAll(g, list)) g.stroke();
+    g.restore();
+  }
+
+  function render(now){
+    ctx.clearRect(0,0,W,H);
+    drawInk();
+    if(tool === 'pen') return;
+
+    var live = [];
+    for(var i=0;i<pts.length;i++){
+      var age = (now - pts[i].t)/life;
+      if(age < 1) live.push({x:pts[i].x, y:pts[i].y, age:age});
+    }
+    if(live.length < 2) return;
+    if(trailLength(0, pts.length) < 26) return;
+
+    // 1) 离屏画整条：光晕 + 主线（各一次，没有拆分）
+    octx.clearRect(0,0,W,H);
+    strokePath(octx, live, 10, 'rgba(224,108,108,0.55)', true);
+    strokePath(octx, live, 4.6, 'rgba(232,120,120,0.97)', false);
+
+    // 2) 用渐变从尾巴开始抹：老的部分被抹掉，新的保留 → 匀速从尾到头消失
+    var head = live[live.length-1];
+    var tail = live[0];
+    var g = octx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(FADE_START, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.save();
+    octx.globalCompositeOperation = 'destination-out';
+    octx.fillStyle = g;
+    octx.fillRect(0,0,W,H);
+    octx.restore();
+
+    // 3) 贴回主画布（主画布每帧清空，背景不受影响）
+    ctx.save();
+    ctx.drawImage(off, 0, 0, W, H);
+    ctx.restore();
+
+    if(pressing.size > 0){
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,215,215,0.95)';
+      ctx.beginPath(); ctx.arc(head.x, head.y, 2.6, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function loop(ts){ render(ts || performance.now()); requestAnimationFrame(loop); }
+
+
+  function setTool(t){
+    tool = t;
+    document.getElementById('btn-pen').classList.toggle('on', t === 'pen');
+    document.getElementById('btn-laser').classList.toggle('on', t === 'laser');
+    if(t === 'pen') pts.length = 0;     // 切到写字笔时清掉激光
+  }
+  document.getElementById('btn-pen').addEventListener('click', function(){ setTool('pen'); });
+  document.getElementById('btn-laser').addEventListener('click', function(){ setTool('laser'); });
+
+  resize(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

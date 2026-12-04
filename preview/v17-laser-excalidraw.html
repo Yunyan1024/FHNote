@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>复习页 · 激光笔演示</title>
+<style>
+  :root{--bg:#121212;--surface:#1e1e1e;--elev:#262626;--text:#dcdcdc;--text2:#7a7a7a;--accent:#8b5cf6;
+        --red:#e06c6c;--amber:#e6a85c;--green:#78c88c;--blue:#6ea0f0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Noto Sans SC",sans-serif;
+       display:flex;flex-direction:column;height:100%;overflow:hidden}
+  header{display:flex;align-items:center;gap:14px;padding:10px 14px;flex:0 0 auto;color:var(--text2)}
+  header .grow{flex:1}
+  .icon{font-size:18px;line-height:1;color:var(--text2);padding:5px 8px;border-radius:8px;transition:background .15s,color .15s}
+  .icon.on{color:#cfc6f5;background:rgba(139,92,246,0.15)}
+  .crumb{padding:2px 16px 6px;font-size:12px;color:var(--text2)}
+  .crumb.hide{display:none}
+  main{position:relative;flex:1;margin:0 12px}
+  #stage{position:absolute;inset:0;border-radius:14px;background:var(--surface);overflow:hidden}
+  #face{position:absolute;inset:0;padding:24px;pointer-events:none}
+  #face small{color:var(--text2);font-size:13px}
+  #face h1{font-size:19px;margin:14px 0 20px;font-weight:600}
+  #face p{margin:0 0 10px;font-size:17px}
+  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  .fontbar{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 0;color:var(--text2);flex:0 0 auto;font-size:14px}
+  .ratings{display:flex;gap:8px;padding:6px 12px 14px;flex:0 0 auto}
+  .rate{flex:1;border:1px solid #3a3a3a;border-radius:10px;padding:8px 0;text-align:center;font-size:14px;background:transparent;line-height:1.25}
+  .rate .iv{display:none;font-size:11px;color:#8a8a92}
+  body.show-iv .rate .iv{display:block}
+  .r1{color:var(--red);border-color:#5a3a3a}
+  .r2{color:var(--amber);border-color:#5a4a35}
+  .r3{color:var(--green);border-color:#37543f}
+  .r4{color:var(--blue);border-color:#3a4a63}
+  .dur{display:flex;gap:8px;align-items:center;justify-content:center;padding:0 12px 10px;color:var(--text2);font-size:13px}
+  .dur button{border:1px solid #3a3a3a;background:transparent;color:var(--text2);border-radius:8px;padding:4px 10px;font-size:13px}
+  .dur button.on{border-color:var(--accent);color:var(--accent)}
+  .menu{position:absolute;right:10px;top:4px;width:200px;max-height:70vh;overflow:auto;background:#242424;
+        border:1px solid #3a3a3a;border-radius:12px;padding:6px;display:none;
+        box-shadow:0 10px 28px rgba(0,0,0,.5);z-index:6}
+  .menu .grp{font-size:12px;color:#7a7a82;padding:8px 12px 4px}
+  .menu button.danger{color:#e06c6c}
+  .menu.show{display:block}
+  .menu button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;
+        background:transparent;border:0;color:var(--text);font-size:14px;padding:10px 12px;border-radius:8px;text-align:left}
+  .menu button:active{background:#2e2e2e}
+  .menu .val{color:#8a8a92;font-size:13px}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#242424;border-top:1px solid #3a3a3a;
+         border-radius:16px 16px 0 0;padding:16px 18px 22px;display:none;z-index:7}
+  .sheet.show{display:block}
+  .sheet h3{margin:0 0 14px;font-size:15px;font-weight:600;color:var(--text)}
+  .sheet .row{display:flex;align-items:center;gap:12px}
+  .sheet input[type=range]{flex:1;height:2px;-webkit-appearance:none;background:#3a3a3a;border-radius:2px}
+  .sheet input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#8b5cf6}
+  .sheet .v{min-width:34px;text-align:right;color:#cfc6f5;font-size:14px}
+  .sheet .done{margin-top:16px;width:100%;border:1px solid #3a3a3a;background:transparent;color:var(--text);
+         border-radius:10px;padding:10px;font-size:14px}
+  #err{position:fixed;left:8px;right:8px;bottom:8px;background:#5a1b1b;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;display:none;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <span class="icon" title="退出复习">✕</span>
+  <span class="grow"></span>
+  <span class="icon" id="btn-pen" title="写字笔">✎</span>
+  <span class="icon on" id="btn-laser" title="激光笔">◎</span>
+  <span class="icon" id="btn-more" title="更多">⋮</span>
+</header>
+
+<div class="crumb" id="crumb">我的卡组 · 3/20</div>
+<main>
+  <div class="menu" id="menu">
+    <div class="grp">工具</div>
+    <button id="mi-eraser">橡皮</button>
+    <button id="mi-clear">清空笔迹</button>
+    <button id="mi-pen">写字笔粗细 <span class="val" id="mi-pen-v">2.5</span></button>
+    <button id="mi-laser">激光笔粗细 <span class="val" id="mi-laser-v">4.6</span></button>
+
+    <div class="grp">卡片</div>
+    <button id="mi-move">移动卡组</button>
+    <button id="mi-edit">编辑卡片内容</button>
+    <button id="mi-tags">编辑标签</button>
+    <button id="mi-mark">标记笔记</button>
+    <button id="mi-flag">添加旗帜</button>
+    <button id="mi-bury">搁置卡片</button>
+    <button id="mi-suspend">暂停卡片</button>
+    <button id="mi-delete" class="danger">删除笔记</button>
+
+    <div class="grp">显示</div>
+    <button id="mi-breadcrumb">卡组面包屑 <span class="val">✓</span></button>
+    <button id="mi-interval">显示下次复习时长 <span class="val">✓</span></button>
+
+    <div class="grp">设置</div>
+    <button id="mi-layout">自定义工具栏</button>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <h3 id="sheet-title">写字笔粗细</h3>
+    <div class="row">
+      <input id="sheet-range" type="range" min="1" max="10" step="0.5" value="2.5">
+      <span class="v" id="sheet-v">2.5</span>
+    </div>
+    <button class="done" id="sheet-done">完成</button>
+  </div>
+
+  <div id="stage">
+    <div id="face">
+      <small id="tag">背面 · 问题</small>
+      <h1 id="title">什么是 FSRS？</h1>
+      <p>稳定度、可提取性、难度、遗忘曲线</p>
+      <p>四个参数决定下一次复习时间。</p>
+    </div>
+    <canvas id="cv"></canvas>
+  </div>
+</main>
+
+<div class="fontbar"><span>A−</span><span>100%</span><span>A+</span></div>
+<div class="ratings">
+  <div class="rate r1">重来<small class="iv">1m</small></div>
+  <div class="rate r2">困难<small class="iv">10m</small></div>
+  <div class="rate r3">良好<small class="iv">1d</small></div>
+  <div class="rate r4">简单<small class="iv">4d</small></div>
+</div>
+<div id="err"></div>
+
+<script type="module">
+import { LaserPointer } from './laser-pointer.esm.js';
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+let W=0,H=0;
+function resize(){
+  const r = stage.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  W=r.width; H=r.height;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', resize);
+
+const LIFE = 2000;        // 轨迹寿命
+const FADE_START = 0.82;  // 寿命 82% 之前宽度不变，之后快速收细（收细只发生在尾部，很短）
+const SIZE = 4.6;         // 线半径
+
+function visibility(age01){
+  if(age01 >= 1) return 0;
+  if(age01 <= FADE_START) return 1;
+  const k = (age01 - FADE_START) / (1 - FADE_START);
+  return Math.max(0, 1 - k);   // 线性收细，尾部短、不明显
+}
+
+// 每根手指一条独立轨迹（互不干扰，也不会互相连线）
+const trails = new Map();   // pointerId -> [{x,y,t}]
+const penOf  = new Map();   // pointerId -> [{x,y}]
+const strokes = [];         // 已完成/进行中的写字笔迹
+let tool = 'laser';
+let PEN_W = 2.5;
+let LASER_SIZE = 4.6;
+const pressing = new Set();
+const cur = new Map();
+
+function local(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+
+function addPoint(id, x, y){
+  const t = performance.now();
+  if(!trails.has(id)) trails.set(id, []);
+  const arr = trails.get(id);
+  const last = arr[arr.length-1];
+  if(last && Math.hypot(x-last.x, y-last.y) < 1.2) return;
+  arr.push({x,y,t});
+  if(arr.length > 1500) arr.splice(0, arr.length-1500);
+}
+
+cv.addEventListener('pointerdown', e=>{
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  const q = local(e);
+  pressing.add(e.pointerId); cur.set(e.pointerId, q);
+  if(tool === 'pen'){
+    const st = [{x:q.x, y:q.y}];
+    penOf.set(e.pointerId, st);
+    strokes.push(st);
+  } else {
+    trails.set(e.pointerId, []);      // 只清这根手指自己的轨迹
+    addPoint(e.pointerId, q.x, q.y);
+  }
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e=>{
+  if(!cur.has(e.pointerId)) return;
+  const q = local(e); cur.set(e.pointerId, q);
+  if(tool === 'pen'){
+    const st = penOf.get(e.pointerId);
+    if(st) st.push({x:q.x, y:q.y});
+  } else {
+    addPoint(e.pointerId, q.x, q.y);
+  }
+  e.preventDefault();
+});
+function up(e){
+  pressing.delete(e.pointerId);
+  cur.delete(e.pointerId);
+  penOf.delete(e.pointerId);
+}
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', up);
+
+setInterval(()=>{
+  if(pressing.size === 0) return;
+  cur.forEach((p, id)=>{
+    if(tool === 'pen'){
+      const st = penOf.get(id);
+      if(st) st.push({x:p.x, y:p.y});
+    } else {
+      addPoint(id, p.x, p.y);
+    }
+  });
+}, 16);
+
+function drawInk(){
+  if(!strokes.length) return;
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='#8b5cf6'; ctx.lineWidth=PEN_W;
+  for(const st of strokes){
+    if(st.length < 2){
+      ctx.beginPath(); ctx.arc(st[0].x, st[0].y, 1.3, 0, Math.PI*2); ctx.fillStyle='#8b5cf6'; ctx.fill(); continue;
+    }
+    ctx.beginPath(); ctx.moveTo(st[0].x, st[0].y);
+    for(let i=1;i<st.length;i++) ctx.lineTo(st[i].x, st[i].y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOneTrail(arr, now){
+  const live = [];
+  for(const p of arr){
+    const age = (now - p.t) / LIFE;
+    if(age < 1) live.push([p.x, p.y, visibility(age)]);
+  }
+  if(live.length < 2) return;
+
+  const lp = new LaserPointer({
+    size: LASER_SIZE,
+    streamline: 0.42,
+    simplify: 0.1,
+    sizeMapping: d => (d.pressure && d.pressure > 0 ? d.pressure : 0),
+    keepHead: false,
+  });
+  for(const p of live) lp.addPoint(p);
+  lp.close();
+  const outline = lp.getStrokeOutline();
+  if(outline.length < 3) return;
+
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(outline[0][0], outline[0][1]);
+    for(let i=1;i<outline.length;i++) ctx.lineTo(outline[i][0], outline[i][1]);
+    ctx.closePath();
+  };
+
+  ctx.save();
+  path();
+  ctx.fillStyle = 'rgba(224,108,108,0.85)';
+  ctx.shadowColor = 'rgba(224,108,108,0.45)';
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  path();
+  ctx.fillStyle = 'rgba(232,120,120,0.97)';
+  ctx.fill();
+  ctx.restore();
+  return live[live.length-1];
+}
+
+function drawTrail(now){
+  for(const [id, arr] of trails){
+    // 清掉完全过期的轨迹
+    while(arr.length && now - arr[0].t > LIFE) arr.shift();
+    if(arr.length === 0){ trails.delete(id); continue; }
+    drawOneTrail(arr, now);
+  }
+  if(pressing.size > 0){
+    cur.forEach((p, id)=>{
+      if(!trails.has(id)) return;
+      const arr = trails.get(id);
+      if(!arr.length) return;
+      const head = arr[arr.length-1];
+      ctx.save();
+      ctx.fillStyle='rgba(255,215,215,0.95)';
+      ctx.beginPath(); ctx.arc(head.x, head.y, 2.6, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    });
+  }
+}
+
+function loop(){
+  const now = performance.now();
+  ctx.clearRect(0,0,W,H);
+  drawInk();
+  if(tool === 'laser') drawTrail(now);
+  requestAnimationFrame(loop);
+}
+
+function setTool(t){
+  tool = t;
+  document.getElementById('btn-pen').classList.toggle('on', t==='pen');
+  document.getElementById('btn-laser').classList.toggle('on', t==='laser');
+}
+
+const menu = document.getElementById('menu');
+const sheet = document.getElementById('sheet');
+const sheetRange = document.getElementById('sheet-range');
+const sheetV = document.getElementById('sheet-v');
+const miPenV = document.getElementById('mi-pen-v');
+const miLaserV = document.getElementById('mi-laser-v');
+let editing = 'pen';
+
+function openSheet(which){
+  editing = which;
+  menu.classList.remove('show');
+  sheet.classList.add('show');
+  document.getElementById('sheet-title').textContent = which === 'pen' ? '写字笔粗细' : '激光笔粗细';
+  sheetRange.min = which === 'pen' ? 1 : 2;
+  sheetRange.max = which === 'pen' ? 10 : 12;
+  sheetRange.value = which === 'pen' ? PEN_W : LASER_SIZE;
+  sheetV.textContent = (+sheetRange.value).toFixed(1);
+}
+
+document.getElementById('btn-more').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  sheet.classList.remove('show');
+  menu.classList.toggle('show');
+});
+document.getElementById('mi-pen').addEventListener('click', ()=>openSheet('pen'));
+document.getElementById('mi-laser').addEventListener('click', ()=>openSheet('laser'));
+sheetRange.addEventListener('input', e=>{
+  const v = +e.target.value;
+  sheetV.textContent = v.toFixed(1);
+  if(editing === 'pen'){ PEN_W = v; miPenV.textContent = v.toFixed(1); }
+  else { LASER_SIZE = v; miLaserV.textContent = v.toFixed(1); }
+});
+document.getElementById('sheet-done').addEventListener('click', ()=> sheet.classList.remove('show'));
+
+// 显示类开关
+let showIv = false, showCrumb = true;
+function renderToggles(){
+  document.body.classList.toggle('show-iv', showIv);
+  document.getElementById('crumb').classList.toggle('hide', !showCrumb);
+  document.querySelector('#mi-interval .val').style.visibility = showIv ? 'visible' : 'hidden';
+  document.querySelector('#mi-breadcrumb .val').style.visibility = showCrumb ? 'visible' : 'hidden';
+}
+document.getElementById('mi-interval').addEventListener('click', ()=>{ showIv = !showIv; renderToggles(); });
+document.getElementById('mi-breadcrumb').addEventListener('click', ()=>{ showCrumb = !showCrumb; renderToggles(); });
+document.getElementById('mi-clear').addEventListener('click', ()=>{
+  strokes.length = 0; trails.clear(); drawInk(); menu.classList.remove('show');
+});
+renderToggles();
+cv.addEventListener('pointerdown', ()=>{ menu.classList.remove('show'); sheet.classList.remove('show'); });
+
+document.getElementById('btn-pen').addEventListener('click', ()=>setTool('pen'));
+document.getElementById('btn-laser').addEventListener('click', ()=>setTool('laser'));
+
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -382,4 +382,112 @@ void main() {
     final index = await state.readMediaIndex();
     expect(index.widthOf('Attachments/p.png'), closeTo(0.5, 0.001));
   });
+
+  // ── v1.6：激光轨迹与笔宽（PRD 16） ──────────────
+  Future<void> drawLaser(
+    WidgetTester tester,
+    Offset start, {
+    int steps = 8,
+    double dx = 6,
+    double dy = 4,
+  }) async {
+    final g = await tester.startGesture(start);
+    await tester.pump();
+    for (var i = 0; i < steps; i++) {
+      await g.moveBy(Offset(dx, dy));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await tester.pump();
+  }
+
+  testWidgets('[F-47] 激光笔：拖动留下轨迹，翻卡清空', (tester) async {
+    addCard();
+    addCard(anchor: '第二张|||答案二');
+    await pumpReview(tester);
+    await tester.tap(find.byKey(const Key('tool-laser')));
+    await tester.pump();
+
+    final area = tester.getRect(find.byKey(const Key('review-ink-input')));
+    await drawLaser(tester, area.center);
+
+    final painter = inkPainter(tester);
+    expect(painter.laserTrails.length, 1);
+    expect(painter.laserTrails.values.first.length, greaterThan(1));
+
+    await tester.tap(find.byKey(const Key('rating-good')));
+    await tester.pumpAndSettle();
+    expect(inkPainter(tester).laserTrails, isEmpty);
+  });
+
+  testWidgets('[F-47] 激光笔：超过寿命后轨迹清空', (tester) async {
+    addCard();
+    addCard(anchor: '第二张|||答案二');
+    await pumpReview(tester);
+    await tester.tap(find.byKey(const Key('tool-laser')));
+    await tester.pump();
+
+    final area = tester.getRect(find.byKey(const Key('review-ink-input')));
+    await drawLaser(tester, area.center);
+    expect(inkPainter(tester).laserTrails, isNotEmpty);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(inkPainter(tester).laserTrails, isEmpty);
+  });
+
+  testWidgets('[F-47] 激光笔：两根手指各一条轨迹，互不连线', (tester) async {
+    addCard();
+    addCard(anchor: '第二张|||答案二');
+    await pumpReview(tester);
+    await tester.tap(find.byKey(const Key('tool-laser')));
+    await tester.pump();
+
+    final area = tester.getRect(find.byKey(const Key('review-ink-input')));
+    final g1 = await tester.startGesture(area.center - const Offset(40, 0));
+    final g2 = await tester.startGesture(area.center + const Offset(40, 0));
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await g1.moveBy(const Offset(4, 3));
+      await g2.moveBy(const Offset(-4, 3));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final painter = inkPainter(tester);
+    expect(painter.laserTrails.length, 2);
+    await g1.up();
+    await g2.up();
+    await tester.pump();
+  });
+
+  testWidgets('[F-47] 笔宽：菜单入口存在、滑杆改值后写入偏好', (tester) async {
+    addCard();
+    await pumpReview(tester);
+
+    await openMenu(tester);
+    expect(find.textContaining('写字笔粗细'), findsWidgets);
+    expect(find.textContaining('激光笔粗细'), findsWidgets);
+
+    await tester.tap(find.textContaining('写字笔粗细').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('width-sheet-title')), findsOneWidget);
+    expect(find.text('写字笔粗细'), findsWidgets);
+
+    await tester.drag(find.byKey(const Key('width-slider')), const Offset(80, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('width-done')));
+    await tester.pumpAndSettle();
+
+    final prefs = await state.readPrefs();
+    expect((prefs['reviewPenWidth'] as num).toDouble(), greaterThan(2.5));
+  });
+
+  testWidgets('[F-47] 笔宽：重新打开复习页时读回偏好', (tester) async {
+    addCard();
+    final prefs = await state.readPrefs();
+    prefs['reviewLaserWidth'] = 6.0;
+    await state.writePrefs(prefs);
+
+    await pumpReview(tester);
+    final painter = inkPainter(tester);
+    expect(painter.laserWidth, closeTo(6.0, 0.001));
+  });
 }
