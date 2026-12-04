@@ -120,8 +120,8 @@ void main() {
     expect(find.text('目录'), findsOneWidget);
     expect(find.text('2. 验收'), findsWidgets);
 
-    // 点第一个二级标题，弹层关闭、页面不崩
-    await tester.tap(find.byKey(const Key('toc-1')).first);
+    // 点第一个二级标题（目录按文档块下标做 key：0=H1，2=第一个 H2）
+    await tester.tap(find.byKey(const Key('toc-2')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('doc-toc')), findsOneWidget);
   });

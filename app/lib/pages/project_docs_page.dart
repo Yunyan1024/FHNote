@@ -63,7 +63,7 @@ class ProjectDocList extends StatelessWidget {
                 key: Key('doc-open-${doc.key}'),
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) =>
                         ProjectDocViewerPage(doc: doc, loader: loader),
                   ),
@@ -252,7 +252,7 @@ class _ProjectDocViewerPageState extends State<ProjectDocViewerPage> {
         ),
       ),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     final ctx = _keys[picked]?.currentContext;
     if (ctx == null) return;
     await Scrollable.ensureVisible(
