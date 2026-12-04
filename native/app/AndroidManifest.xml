@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.notecode.app"
-    android:versionCode="18"
-    android:versionName="0.9.9">
+    android:versionCode="20"
+    android:versionName="1.0.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -35,6 +35,7 @@
         <activity android:name="com.notecode.db.DatabaseActivity" android:exported="false" />
         <activity android:name="com.notecode.mm.MindmapActivity" android:exported="false" />
         <activity android:name="com.notecode.ui.AttachmentsActivity" android:exported="false" />
+        <activity android:name="com.notecode.ui.VideoActivity" android:exported="false" />
         <activity android:name="com.notecode.settings.SettingsActivity" android:exported="false" />
         <activity android:name="com.notecode.settings.ProjectDocsActivity" android:exported="false" />
         <activity android:name="com.notecode.settings.DocViewerActivity" android:exported="false" />

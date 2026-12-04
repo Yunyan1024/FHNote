@@ -134,7 +134,24 @@ public class PreviewView extends LinearLayout {
         box.addView(label);
 
         File file = new File(root, b.url);
-        if (b.video || !file.exists()) return box;
+        if (b.video) {
+            box.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    android.content.Intent i = new android.content.Intent(getContext(),
+                            com.notecode.ui.VideoActivity.class);
+                    i.putExtra(com.notecode.ui.VideoActivity.EXTRA_PATH, b.url);
+                    getContext().startActivity(i);
+                }
+            });
+            TextView play = new TextView(getContext());
+            play.setText(getContext().getString(com.notecode.app.R.string.ne_video_play));
+            play.setTextSize(12.5f);
+            play.setTextColor(Ui.ACCENT2);
+            box.addView(play);
+            return box;
+        }
+        if (!file.exists()) return box;
 
         android.widget.ImageView iv = new android.widget.ImageView(getContext());
         iv.setAdjustViewBounds(true);

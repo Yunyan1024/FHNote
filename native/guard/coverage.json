@@ -90,6 +90,12 @@
         "test/java/TestMain.java"
       ],
       "note": "版本比较：去 v/构建号、按数字比较（0.10 > 0.9）、缺位补零相同、旧版本为负"
+    },
+    "G16": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "媒体类型判定：视频/图片按扩展名（大小写不敏感）、互不误判、其他归 file"
     }
   }
 }

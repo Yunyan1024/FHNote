@@ -110,4 +110,8 @@
     <string name="ne_update_available">发现新版本 %1$s（当前 %2$s）</string>
     <string name="ne_open_download">打开下载页</string>
     <string name="ne_check_failed">检查失败：拿不到最新版本</string>
+    <string name="ne_video_missing">视频不存在：%1$s</string>
+    <string name="ne_video_failed">这个视频打不开（编码不支持？）</string>
+    <string name="ne_mm_zoom_hint">双指缩放，单指拖动</string>
+    <string name="ne_video_play">▶ 点击播放</string>
 </resources>

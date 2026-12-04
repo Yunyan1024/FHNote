@@ -130,6 +130,9 @@ public class MindmapActivity extends Activity {
         private float downY;
         private float panX;
         private float panY;
+        private float scale = 1f;
+        private float pinchStart = 0f;
+        private float pinchBase = 1f;
 
         CanvasView() {
             super(MindmapActivity.this);
@@ -144,8 +147,7 @@ public class MindmapActivity extends Activity {
         protected void onDraw(Canvas c) {
             for (MindTree.Node n : tree.nodes()) {
                 for (MindTree.Node child : n.children) {
-                    c.drawLine((float) (n.x + panX + 140), (float) (n.y + panY + 20),
-                            (float) (child.x + panX), (float) (child.y + panY + 20), line);
+                    c.drawLine(sx(n.x + 140), sy(n.y + 20), sx(child.x), sy(child.y + 20), line);
                 }
             }
             for (MindTree.Node n : tree.nodes()) {
@@ -167,19 +169,38 @@ public class MindmapActivity extends Activity {
             }
         }
 
+        /** 两指间距。 */
+        private float spacing(MotionEvent e) {
+            if (e.getPointerCount() < 2) return 0f;
+            float dx = e.getX(0) - e.getX(1);
+            float dy = e.getY(0) - e.getY(1);
+            return (float) Math.hypot(dx, dy);
+        }
+
         private String clip(String s) {
             if (s.length() <= 12) return s;
             return s.substring(0, 11) + "…";
         }
 
+        private float sx(double x) {
+            return (float) (x * scale + panX);
+        }
+
+        private float sy(double y) {
+            return (float) (y * scale + panY);
+        }
+
         private RectF rectOf(MindTree.Node n) {
-            return new RectF((float) (n.x + panX), (float) (n.y + panY),
-                    (float) (n.x + panX + 140), (float) (n.y + panY + 40));
+            return new RectF(sx(n.x), sy(n.y), sx(n.x + 140), sy(n.y + 40));
         }
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    pinchStart = spacing(e);
+                    pinchBase = scale;
+                    return true;
                 case MotionEvent.ACTION_DOWN:
                     lastX = e.getX();
                     lastY = e.getY();
@@ -194,6 +215,12 @@ public class MindmapActivity extends Activity {
                     }
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (e.getPointerCount() >= 2 && pinchStart > 0) {
+                        float factor = spacing(e) / pinchStart;
+                        scale = Math.max(0.4f, Math.min(3f, pinchBase * factor));
+                        invalidate();
+                        return true;
+                    }
                     float dx = e.getX() - lastX;
                     float dy = e.getY() - lastY;
                     lastX = e.getX();
@@ -208,6 +235,7 @@ public class MindmapActivity extends Activity {
                     invalidate();
                     return true;
                 case MotionEvent.ACTION_UP:
+                    pinchStart = 0f;
                     if (dragging != null) {
                         persistentTap(dragging, e);
                     }

@@ -1,4 +1,4 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
@@ -11,6 +11,7 @@ import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.MindTree;
 import com.notecode.util.Occlusion;
+import com.notecode.util.MediaKind;
 import com.notecode.util.Versions;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
@@ -245,6 +246,12 @@ public final class TestMain {
         check("同版本为 0", Versions.compare("1.0", "1.0.0") == 0);
         check("旧版本为负", Versions.compare("0.9.8", "0.9.9") < 0);
         check("带 v 前缀也能比", Versions.compare("v0.9.9", "0.9.8") > 0);
+
+        // G16 媒体类型判定（预览里图片直接画、视频点开播放）
+        check("识别视频", MediaKind.isVideo("Attachments/a.mp4") && MediaKind.isVideo("x.MOV"));
+        check("识别图片", MediaKind.isImage("Attachments/a.JPG") && MediaKind.isImage("b.png"));
+        check("视频不算图片", !MediaKind.isImage("a.mp4") && !MediaKind.isVideo("a.png"));
+        check("其他类型", "file".equals(MediaKind.label("a.pdf")));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
