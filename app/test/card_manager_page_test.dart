@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notecode_app/app_state.dart';
 import 'package:notecode_app/pages/card_manager_page.dart';
 import 'package:notecode_app/pages/editor_page.dart';
+import 'package:notecode_app/pages/occlusion_page.dart';
 import 'package:notecode_app/widgets/card_detail_sheet.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
@@ -230,8 +231,21 @@ void main() {
 
     expect(find.text('正面'), findsOneWidget);
     expect(find.text('背面'), findsOneWidget);
-    expect(find.text('什么是闭包？'), findsOneWidget);
-    expect(find.text('函数与词法环境'), findsOneWidget);
+    // 列表行预览也可能显示正面，所以限定在详情弹层里找
+    expect(
+      find.descendant(
+        of: find.byType(CardDetailSheet),
+        matching: find.text('什么是闭包？'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(CardDetailSheet),
+        matching: find.text('函数与词法环境'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('详情：遮挡卡显示图片名', (tester) async {
@@ -279,6 +293,22 @@ void main() {
     expect(find.text('要用 ==双等号== 标出挖空的部分'), findsOneWidget);
     expect(find.text('编辑内容'), findsOneWidget);
     expect(state.cardIndex.cardById(c.id)!.anchor, '==旧的== 挖空');
+  });
+
+  testWidgets('遮挡卡：编辑内容是「重新框选」，进框选页', (tester) async {
+    final c = addCard(
+      type: nc.CardType.occlusion,
+      anchor: null,
+      image: 'Attachments/arch.png',
+    );
+    await pump(tester);
+    await openDetail(tester, c.id);
+
+    expect(find.text('重新框选'), findsOneWidget);
+    await tapKey(tester, 'detail-edit');
+
+    expect(find.byType(OcclusionPage), findsOneWidget);
+    expect(state.cardIndex.cardById(c.id), isNotNull);
   });
 
   testWidgets('编辑内容：问答卡改正反面', (tester) async {
