@@ -138,3 +138,25 @@ git fetch origin && git reset --hard origin/master
 ```
 
 之后继续用普通 `git push`。
+
+## 最近自检（2026-12-05 · v0.6.3 交付 + Web 版进行中）
+
+| 受影响功能 | 检查项 | 结果 | 原因 |
+|---|---|---|---|
+| F-47 复习工具 | 激光轨迹/多指/笔宽/菜单分组 | 通过 | CI 验证 184 用例绿，APK 已打包 |
+| F-84 功能护栏 | 基线更新到 529 用例 | 通过 | `node tool/guard/feature_guard.mjs` 全绿 |
+| F-81 固定签名 | 打包签名校验 | 通过 | 打包流水线 success |
+| F-87 Web 版 | 能否 Web 构建 | 未验证 | 代码只完成 core 侧；app 侧 10 个 dart:io 文件未加平台守卫 |
+
+**当前分支与状态**
+- `master`：v0.6.3（激光笔 + 笔宽 + 菜单分组）已合并推送；APK 在 `/sdcard/Download/DSH-Go/notecode-v0.6.3.apk`
+- `feature/web`：Web 版进行中，已完成 core 存储/备份类型拆分 + 条件导出 + 内存版 Workspace
+- `web.yml` 已加入 master（构建预期失败，失败点就是要修的 `dart:io` 依赖）
+
+**下一步（恢复上下文后直接做）**
+1. 给 app 里 10 个 `dart:io` 文件加条件导入/平台守卫：`app_state`、`review_page`、`editor_page`、`occlusion_page`、`attachments_page`、`media_block`、`video_engine`、`media_picker`、`update_service`、`folder_picker`
+2. Web 上用 OPFS 持久化（现在内存版刷新会丢数据）
+3. `guard/coverage.json` 给 F-87 登记 ciChecks，跑 `--update`
+4. Web 构建绿后，Pages 链接：`https://yunyan1024.github.io/NoteCode/`
+
+**环境提醒**：git 已配 `http.proxy=127.0.0.1:7890`（Clash），VPN 关掉时推送会失败；直连不通时先提示用户开 VPN。
