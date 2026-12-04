@@ -63,9 +63,23 @@ jobs:
           sed -i 's#android:label="[^"]*"#android:label="NoteCode"#' "$MAN"
           cat "$MAN"
 
+      - name: 注入固定签名（否则每次用随机 debug key，装不上旧版）
+        working-directory: app
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/inject_signing.py"
+
       - name: 构建 release APK
         working-directory: app
         run: flutter build apk --release
+
+      - name: 校验 APK 签名（每次必须一致）
+        run: |
+          APK=app/build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/apksigner" ]; then
+            "$BT/apksigner" verify --print-certs "$APK" | head -8
+          else
+            keytool -printcert -jarfile "$APK" | head -8
+          fi
 
       - name: 改个短名字
         run: cp app/build/app/outputs/flutter-apk/app-release.apk notecode.apk

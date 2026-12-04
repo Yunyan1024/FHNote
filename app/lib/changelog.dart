@@ -19,6 +19,9 @@ class ChangelogEntry {
 
 /// 更新记录（倒序，最新在前）。
 const List<ChangelogEntry> kChangelog = [
+  ChangelogEntry(version: '0.6.1', date: '2026-12-04', items: [
+    '修复：APK 签名固定了，以后新版本可以直接覆盖安装升级（以前每次打包签名都不一样，只能先卸载）',
+  ]),
   ChangelogEntry(version: '0.6.0', date: '2026-12-04', items: [
     '闪卡页：添加入口收进右下角 ＋（和文档页同款），点开是二级菜单——添加卡片 / 新建卡组 / 卡片管理器',
     '添加卡片：底部弹层一屏完成（卡组 / 模板 / 标签 / 内容），加完不关、内容清空可连续加，右上「完成」退出；填空 / 问答 / 遮挡三模板都支持',

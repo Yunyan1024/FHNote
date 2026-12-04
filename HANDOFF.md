@@ -24,6 +24,8 @@ v0.5.0（P8–P15）新增：图片/视频插入与排版（长按工具栏、�
 
 ## 3. 硬约束（每次都要记得）
 
+- **APK 签名**：`app/android-keys/notecode-release.jks`（alias `notecode`，口令 `notecode2026`）由 CI 注入到现场生成的 Android 工程里。**这个文件和口令必须一直留着**，换掉就再也覆盖安装不上了；`build.yml` 里有「校验 APK 签名」步骤，证书 SHA-256 应固定为 `CF:E4:99:10:21:2E:44:CA:96:51:DD:B0:0E:DE:34:54:7A:BF:87:23:96:3C:9A:92:71:28:D1:5C:79:E6:31:D1`。
+
 - **本机无法编译 Flutter**：aarch64 proot，官方无 arm64 Linux Flutter。UI 只能写代码 → push → GitHub Actions 验证（3–6 分钟；新增原生插件后第一次打包会更久）。
 - 核心逻辑可本机验证：`cd core && /opt/dart-arm64/dart-sdk/bin/dart test`（296 项，约 1 秒）。
 - 查 CI 结果：token 在 `/root/.notecode_token`、`/tmp/ghtok`；`/tmp/poll_ci.sh <sha> 900` 轮询某个提交。
