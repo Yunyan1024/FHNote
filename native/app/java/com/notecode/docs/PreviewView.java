@@ -11,20 +11,24 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.notecode.ui.ImageLoader;
 import com.notecode.ui.Ui;
 import com.notecode.util.Markdown;
 
+import java.io.File;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** 预览：把 Markdown 块渲染成纵向 TextView 列表（真机可滚动）。 */
 public class PreviewView extends LinearLayout {
+    private final File root;
     private static final Pattern BOLD = Pattern.compile("\\*\\*(.+?)\\*\\*");
     private static final Pattern CODE = Pattern.compile("`([^`]+)`");
 
-    public PreviewView(Context c) {
+    public PreviewView(Context c, File root) {
         super(c);
+        this.root = root;
         setOrientation(VERTICAL);
         setBackgroundColor(Ui.BG);
         setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 40));
@@ -34,7 +38,7 @@ public class PreviewView extends LinearLayout {
         removeAllViews();
         List<Markdown.Block> blocks = Markdown.parse(markdown);
         if (blocks.isEmpty()) {
-            addView(hint("（空笔记，切回编辑写点什么）"));
+            addView(hint(getContext().getString(com.notecode.app.R.string.ne_empty_note_hint)));
             return;
         }
         for (Markdown.Block b : blocks) {
@@ -101,28 +105,45 @@ public class PreviewView extends LinearLayout {
                 t.setPadding(0, 0, 0, Ui.dp(getContext(), 5));
                 return t;
             }
-            case MEDIA: {
-                TextView t = new TextView(getContext());
-                t.setText((b.video ? "🎬 " : "🖼 ") + b.url);
-                t.setTextSize(12.5f);
-                t.setTextColor(Ui.ACCENT2);
-                t.setGravity(Gravity.CENTER_VERTICAL);
-                t.setBackground(Ui.round(getContext(), Ui.ELEV, 6));
-                t.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 10),
-                        Ui.dp(getContext(), 10), Ui.dp(getContext(), 10));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.bottomMargin = Ui.dp(getContext(), 10);
-                t.setLayoutParams(lp);
-                return t;
-            }
+            case MEDIA:
+                return mediaBlock(b);
             default: {
                 TextView t = styled(b.text, 15, Ui.TEXT, false);
                 t.setPadding(0, 0, 0, Ui.dp(getContext(), 10));
                 return t;
             }
         }
+    }
+
+    /** 媒体块：图片能读到就真的画出来，读不到给占位（不假装有图）。 */
+    private View mediaBlock(Markdown.Block b) {
+        LinearLayout box = new LinearLayout(getContext());
+        box.setOrientation(VERTICAL);
+        box.setBackground(Ui.round(getContext(), Ui.ELEV, 6));
+        box.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 10),
+                Ui.dp(getContext(), 10), Ui.dp(getContext(), 10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(getContext(), 10);
+        box.setLayoutParams(lp);
+
+        TextView label = new TextView(getContext());
+        label.setText((b.video ? "🎬 " : "🖼 ") + b.url);
+        label.setTextSize(12f);
+        label.setTextColor(Ui.ACCENT2);
+        box.addView(label);
+
+        File file = new File(root, b.url);
+        if (b.video || !file.exists()) return box;
+
+        android.widget.ImageView iv = new android.widget.ImageView(getContext());
+        iv.setAdjustViewBounds(true);
+        iv.setVisibility(android.view.View.GONE);
+        box.addView(iv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        int maxPx = getResources().getDisplayMetrics().widthPixels - Ui.dp(getContext(), 60);
+        ImageLoader.load(iv, file, maxPx);
+        return box;
     }
 
     private TextView styled(String text, float size, int color, boolean bold) {

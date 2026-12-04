@@ -5,4 +5,13 @@
     <string name="ne_empty">还没有内容，点右上角 ＋ 新建</string>
     <string name="ne_new_note">新建笔记</string>
     <string name="ne_saved">已保存</string>
+    <string name="ne_preview">预览</string>
+    <string name="ne_edit">编辑</string>
+    <string name="ne_editing">编辑中…</string>
+    <string name="ne_editor_hint">开始写 Markdown…</string>
+    <string name="ne_insert_image">插入图片</string>
+    <string name="ne_image_hint">Attachments/图片.png</string>
+    <string name="ne_ok">确定</string>
+    <string name="ne_cancel">取消</string>
+    <string name="ne_empty_note_hint">（空笔记，切回编辑写点什么）</string>
 </resources>

@@ -1,6 +1,7 @@
-// covers: G01 G02 G03 G04 G05 G06
+// covers: G01 G02 G03 G04 G05 G06 G07
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
+import com.notecode.util.MdEdit;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
 
@@ -98,6 +99,20 @@ public final class TestMain {
                 && "NoteCode".equals(Paths.breadcrumb("").get(0)[0]));
         check("面包屑两级", Paths.breadcrumb("语文/古诗").size() == 3);
         check("面包屑路径拼接", "语文/古诗".equals(Paths.breadcrumb("语文/古诗").get(2)[1]));
+
+        // G07 编辑操作（工具栏）：包裹选区 / 行前缀可切换 / 插入
+        MdEdit.Result wrap = MdEdit.wrap("你好", 0, 2, "**", "**");
+        check("包住选区", "**你好**".equals(wrap.text));
+        MdEdit.Result caret = MdEdit.wrap("abc", 1, 1, "*", "*");
+        check("无选区插入空标记", "a**bc".equals(caret.text) && caret.start == 2);
+        MdEdit.Result bold = MdEdit.linePrefix("正文", 0, "# ");
+        check("加标题", "# 正文".equals(bold.text));
+        MdEdit.Result unbold = MdEdit.linePrefix("# 正文", 0, "# ");
+        check("再点一次取消标题", "正文".equals(unbold.text));
+        MdEdit.Result ins = MdEdit.insert("ab", 1, "\n---\n");
+        check("插入分割线", "a\n---\nb".equals(ins.text));
+        check("标题前缀", "# ".equals(MdEdit.heading(1)) && "### ".equals(MdEdit.heading(3)));
+        check("零级标题为空", "".equals(MdEdit.heading(0)));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
