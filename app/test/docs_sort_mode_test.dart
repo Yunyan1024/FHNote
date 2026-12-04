@@ -52,6 +52,9 @@ void main() {
   testWidgets('[F-97] 排序模式：点 ⇅ 进来，拖完写 order.json 并记成 manual', (tester) async {
     await state.createNote('a.md', body: 'x');
     await state.createNote('b.md', body: 'y');
+    // 固定初始顺序：a 在上，往下拖才有得换
+    await state.touchRecent('a.md', time: 3000);
+    await state.touchRecent('b.md', time: 1000);
     await pumpPage(tester);
 
     await tester.tap(find.byKey(const Key('docs-sort')));

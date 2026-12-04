@@ -191,6 +191,9 @@ void main() {
     ) async {
       await state.createNote('a.md', body: 'x');
       await state.createNote('b.md', body: 'y');
+      // 固定初始顺序：a 在上，往下拖才有得换
+      await state.touchRecent('a.md', time: 3000);
+      await state.touchRecent('b.md', time: 1000);
       await pumpPage(tester);
 
       // 进排序模式：不用长按，进来就能拖
