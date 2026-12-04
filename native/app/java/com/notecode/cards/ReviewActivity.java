@@ -1,0 +1,245 @@
+package com.notecode.cards;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.notecode.data.CardInfo;
+import com.notecode.data.CardStore;
+import com.notecode.data.FileNoteRepository;
+import com.notecode.data.NoteRepository;
+import com.notecode.data.WorkspacePaths;
+import com.notecode.ui.Ui;
+import com.notecode.app.R;
+import com.notecode.util.Cloze;
+import com.notecode.util.Fsrs;
+import com.notecode.util.Texts;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** 复习页：正面挖空 → 显示答案 → 四档评分（FSRS 调度）→ 下一张。 */
+public class ReviewActivity extends Activity {
+    public static final String EXTRA_DECK = "deck";
+
+    private CardStore store;
+    private NoteRepository notes;
+    private String deck = "";
+    private final List<CardInfo> queue = new ArrayList<CardInfo>();
+    private int index;
+    private boolean answered;
+
+    private TextView title;
+    private TextView progress;
+    private TextView body;
+    private LinearLayout actions;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        deck = getIntent().getStringExtra(EXTRA_DECK);
+        if (deck == null) deck = "";
+        store = new CardStore(WorkspacePaths.root(this));
+        notes = new FileNoteRepository(WorkspacePaths.root(this));
+        buildUi();
+        fillQueue();
+        showCurrent();
+    }
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Ui.BG);
+        LinearLayout bar = Ui.topBar(this, deck);
+        progress = new TextView(this);
+        progress.setTextColor(Ui.TEXT3);
+        progress.setTextSize(11);
+        progress.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 12), 0);
+        bar.addView(progress);
+        root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Ui.BG);
+        LinearLayout pad = new LinearLayout(this);
+        pad.setOrientation(LinearLayout.VERTICAL);
+        pad.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+        title = new TextView(this);
+        title.setTextColor(Ui.TEXT3);
+        title.setTextSize(12);
+        pad.addView(title);
+        body = new TextView(this);
+        body.setTextColor(Ui.TEXT);
+        body.setTextSize(17);
+        body.setLineSpacing(Ui.dp(this, 5), 1f);
+        body.setPadding(0, Ui.dp(this, 14), 0, 0);
+        pad.addView(body);
+        sv.addView(pad);
+        root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.VERTICAL);
+        actions.setBackgroundColor(Ui.SIDE);
+        actions.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 16));
+        root.addView(actions, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(root);
+    }
+
+    private void fillQueue() {
+        queue.clear();
+        long now = System.currentTimeMillis();
+        for (CardInfo c : store.cards()) {
+            if (!c.deck.equals(deck)) continue;
+            if (c.isDue(now)) queue.add(c);
+        }
+        index = 0;
+    }
+
+    private void showCurrent() {
+        actions.removeAllViews();
+        answered = false;
+        if (queue.isEmpty()) {
+            title.setText(R.string.ne_review_none);
+            body.setText(R.string.ne_review_none_body);
+            progress.setText("");
+            return;
+        }
+        if (index >= queue.size()) {
+            title.setText(R.string.ne_review_done);
+            body.setText(getString(R.string.ne_review_done_body, queue.size()));
+            progress.setText("");
+            return;
+        }
+        CardInfo c = queue.get(index);
+        progress.setText((index + 1) + " / " + queue.size());
+        title.setText(Texts.titleOf(c.source) + " · " + stateLabel(c.state));
+        String text = notes.read(c.source);
+        String front = Cloze.hasCloze(text) ? Cloze.front(firstBlock(text)) : firstBlock(text);
+        body.setText(front.isEmpty() ? "（这条笔记里没找到内容）" : front);
+        actions.addView(big(getString(R.string.ne_show_answer), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                reveal();
+            }
+        }));
+    }
+
+    private void reveal() {
+        if (answered || index >= queue.size()) return;
+        answered = true;
+        CardInfo c = queue.get(index);
+        String text = notes.read(c.source);
+        String back = Cloze.hasCloze(text) ? Cloze.back(firstBlock(text)) : firstBlock(text);
+        body.setText(back);
+        actions.removeAllViews();
+        String[] labels = {getString(R.string.ne_again), getString(R.string.ne_hard), getString(R.string.ne_good), getString(R.string.ne_easy)};
+        final int[] ratings = {Fsrs.AGAIN, Fsrs.HARD, Fsrs.GOOD, Fsrs.EASY};
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < labels.length; i++) {
+            final int rating = ratings[i];
+            TextView b = Ui.action(this, labels[i]);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, 6);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    grade(rating);
+                }
+            });
+            row.addView(b);
+        }
+        actions.addView(row);
+    }
+
+    private TextView big(String label, View.OnClickListener l) {
+        TextView t = Ui.action(this, label);
+        t.setTextSize(15);
+        t.setPadding(Ui.dp(this, 12), Ui.dp(this, 13), Ui.dp(this, 12), Ui.dp(this, 13));
+        t.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private void grade(int rating) {
+        CardInfo c = queue.get(index);
+        Fsrs.Card fc = toFsrs(c);
+        Fsrs.Card next = Fsrs.review(fc, rating, System.currentTimeMillis());
+        fromFsrs(c, next);
+        store.save(c);
+        index++;
+        showCurrent();
+    }
+
+    private static Fsrs.Card toFsrs(CardInfo c) {
+        Fsrs.Card fc = new Fsrs.Card(c.id);
+        fc.state = stateToInt(c.state);
+        fc.stability = c.stability;
+        fc.difficulty = c.difficulty;
+        Long due = CardInfo.parseIso(c.due);
+        fc.due = due == null ? 0 : due;
+        fc.lastReview = fc.due;
+        fc.hasLastReview = due != null;
+        fc.reps = c.reps;
+        fc.lapses = c.lapses;
+        return fc;
+    }
+
+    private static void fromFsrs(CardInfo c, Fsrs.Card fc) {
+        c.state = intToState(fc.state);
+        c.stability = fc.stability;
+        c.difficulty = fc.difficulty;
+        c.due = iso(fc.due);
+        c.reps = fc.reps;
+        c.lapses = fc.lapses;
+    }
+
+    private static String iso(long ms) {
+        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US)
+                .format(new Date(ms));
+    }
+
+    private static int stateToInt(String s) {
+        if ("learning".equals(s)) return Fsrs.STATE_LEARNING;
+        if ("review".equals(s)) return Fsrs.STATE_REVIEW;
+        if ("relearning".equals(s)) return Fsrs.STATE_RELEARNING;
+        return Fsrs.STATE_NEW;
+    }
+
+    private static String intToState(int v) {
+        if (v == Fsrs.STATE_LEARNING) return "learning";
+        if (v == Fsrs.STATE_REVIEW) return "review";
+        if (v == Fsrs.STATE_RELEARNING) return "relearning";
+        return "newCard";
+    }
+
+    private static String stateLabel(String s) {
+        if ("learning".equals(s)) return "学习中";
+        if ("review".equals(s)) return "复习";
+        if ("relearning".equals(s)) return "重学";
+        return "新卡";
+    }
+
+    /** 取正文第一个有内容的块（简化：第一个非空行）。 */
+    private static String firstBlock(String text) {
+        if (text == null) return "";
+        for (String line : text.split("\n")) {
+            String t = line.trim();
+            if (t.isEmpty() || t.startsWith("#")) continue;
+            return t;
+        }
+        return "";
+    }
+}

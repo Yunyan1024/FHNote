@@ -20,6 +20,7 @@ import com.notecode.data.FileNoteRepository;
 import com.notecode.data.NoteRepository;
 import com.notecode.data.WorkspacePaths;
 import com.notecode.ui.Ui;
+import com.notecode.app.R;
 import com.notecode.util.Paths;
 
 import java.io.PrintWriter;
@@ -177,7 +178,34 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         fabLp.setMargins(0, 0, Ui.dp(this, 20), Ui.dp(this, 28));
         frame.addView(fab, fabLp);
         root.addView(frame, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(bottomTabs());
         setContentView(root);
+    }
+
+    /** 底部两个入口：文档 / 闪卡（完整 Tab 壳后续再换）。 */
+    private LinearLayout bottomTabs() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(Ui.SIDE);
+        bar.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 10));
+        TextView docs = Ui.action(this, getString(R.string.ne_docs_tab));
+        docs.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView cards = Ui.action(this, getString(R.string.ne_cards));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.leftMargin = Ui.dp(this, 8);
+        cards.setLayoutParams(lp);
+        cards.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(DocsActivity.this,
+                        com.notecode.cards.CardsActivity.class));
+            }
+        });
+        bar.addView(docs);
+        bar.addView(cards);
+        return bar;
     }
 
     // ── 渲染 ─────────────────────────────────────

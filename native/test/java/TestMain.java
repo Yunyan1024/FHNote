@@ -1,6 +1,8 @@
-// covers: G01 G02 G03 G04 G05 G06 G07
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
+import com.notecode.util.Cloze;
+import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.Paths;
 import com.notecode.util.Texts;
@@ -113,6 +115,35 @@ public final class TestMain {
         check("插入分割线", "a\n---\nb".equals(ins.text));
         check("标题前缀", "# ".equals(MdEdit.heading(1)) && "### ".equals(MdEdit.heading(3)));
         check("零级标题为空", "".equals(MdEdit.heading(0)));
+
+        // G08 FSRS-5 调度（与 Flutter 版同参数同公式）
+        long now = 1765000000000L;
+        Fsrs.Card fresh = new Fsrs.Card("c1");
+        Fsrs.Card good = Fsrs.review(fresh, Fsrs.GOOD, now);
+        check("新卡评 Good 直接毕业", good.state == Fsrs.STATE_REVIEW && good.reps == 1);
+        check("新卡 Good 初始稳定性 = w[2]", Math.abs(good.stability - Fsrs.W[2]) < 1e-9);
+        check("初始难度在 1..10", good.difficulty >= 1 && good.difficulty <= 10);
+        check("到期时间在未来", good.due > now);
+        Fsrs.Card again = Fsrs.review(fresh, Fsrs.AGAIN, now);
+        check("新卡评 Again 进学习", again.state == Fsrs.STATE_LEARNING);
+        Fsrs.Card again2 = Fsrs.review(good, Fsrs.AGAIN, now + 3L * 24 * 3600 * 1000);
+        check("复习时 Again 计 lapse", again2.lapses == 1
+                && again2.state == Fsrs.STATE_RELEARNING);
+        Fsrs.Card hard = Fsrs.review(good, Fsrs.HARD, now + 3L * 24 * 3600 * 1000);
+        Fsrs.Card easy = Fsrs.review(good, Fsrs.EASY, now + 3L * 24 * 3600 * 1000);
+        Fsrs.Card good2 = Fsrs.review(good, Fsrs.GOOD, now + 3L * 24 * 3600 * 1000);
+        check("Hard 间隔 ≤ Good ≤ Easy", hard.scheduledDays <= good2.scheduledDays
+                && good2.scheduledDays <= easy.scheduledDays);
+        check("复习成功稳定性上升", good2.stability > good.stability);
+        check("遗忘曲线 R(0,S)=1", Math.abs(Fsrs.retrievability(0, 10) - 1.0) < 1e-9);
+        check("R(S,S)≈0.9", Math.abs(Fsrs.retrievability(10, 10) - 0.9) < 1e-6);
+        check("不改动传入的卡", fresh.state == Fsrs.STATE_NEW && fresh.reps == 0);
+
+        // G09 挖空：正面遮住答案、背面还原
+        check("取出挖空答案", Cloze.answers("a ==X== b ==Y==").size() == 2);
+        check("正面遮住", "a ▢▢▢ b".equals(Cloze.front("a ==X== b")));
+        check("背面去掉标记", "a X b".equals(Cloze.back("a ==X== b")));
+        check("没有挖空就不算卡", !Cloze.hasCloze("普通正文"));
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

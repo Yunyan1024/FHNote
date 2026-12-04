@@ -42,6 +42,18 @@
         "test/java/TestMain.java"
       ],
       "note": "编辑器工具栏的纯逻辑：包住选区/空选区插对、行前缀可再点取消、插入文本、标题层级"
+    },
+    "G08": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "FSRS-5 调度移植：新卡 Again/Good 分支、毕业计 reps、复习 Again 计 lapse、Hard/Good/Easy 间隔序、遗忘曲线 R(S,S)=0.9、不改入参"
+    },
+    "G09": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "挖空卡：从 ==被标出的内容== 取答案、正面遮成 ▢▢▢、背面还原、无挖空不算卡"
     }
   }
 }

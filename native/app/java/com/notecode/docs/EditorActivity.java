@@ -83,6 +83,14 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
         status.setTextSize(11);
         status.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 10), 0);
         bar.addView(status);
+        TextView make = Ui.action(this, "✨");
+        make.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                makeCardFromHighlights();
+            }
+        });
+        bar.addView(make);
         toggle = Ui.action(this, getString(R.string.ne_preview));
         toggle.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -251,6 +259,26 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
                 })
                 .setNegativeButton(R.string.ne_cancel, null)
                 .show();
+    }
+
+    /** 把正文里的 ==高亮== 做成一张挖空卡（写 .notecode/cards.json）。 */
+    private void makeCardFromHighlights() {
+        String text = editor.getText().toString();
+        if (com.notecode.util.Cloze.answers(text).isEmpty()) {
+            Toast.makeText(this, R.string.ne_no_cloze, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        save();
+        com.notecode.data.CardStore store =
+                new com.notecode.data.CardStore(WorkspacePaths.root(this));
+        com.notecode.data.CardInfo card = new com.notecode.data.CardInfo();
+        card.id = "n" + System.currentTimeMillis();
+        card.type = "cloze";
+        card.deck = getString(R.string.ne_deck_default);
+        card.source = path;
+        card.state = "newCard";
+        store.save(card);
+        Toast.makeText(this, R.string.ne_card_created, Toast.LENGTH_SHORT).show();
     }
 
     // ── 保存 ─────────────────────────────────────

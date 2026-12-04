@@ -14,4 +14,22 @@
     <string name="ne_ok">确定</string>
     <string name="ne_cancel">取消</string>
     <string name="ne_empty_note_hint">（空笔记，切回编辑写点什么）</string>
+    <string name="ne_cards">闪卡</string>
+    <string name="ne_docs_tab">文档</string>
+    <string name="ne_review">复习</string>
+    <string name="ne_browse">浏览</string>
+    <string name="ne_show_answer">显示答案</string>
+    <string name="ne_again">重来</string>
+    <string name="ne_hard">困难</string>
+    <string name="ne_good">良好</string>
+    <string name="ne_easy">简单</string>
+    <string name="ne_cards_empty">还没有闪卡。在笔记里用 ==双等号== 标出要背的内容，再点编辑器的 ✨ 生成卡片。</string>
+    <string name="ne_review_done">这一轮复习完了</string>
+    <string name="ne_review_done_body">共复习 %1$d 张，点返回继续。</string>
+    <string name="ne_review_none">这个卡组暂时没有到期的卡</string>
+    <string name="ne_review_none_body">稍后再来，或者去别的卡组看看。</string>
+    <string name="ne_no_cloze">正文里先用 ==双等号== 标出要背的内容</string>
+    <string name="ne_card_created">已生成挖空卡（卡组：默认）</string>
+    <string name="ne_deck_default">默认</string>
+    <string name="ne_due_total">到期 %1$d · 共 %2$d</string>
 </resources>
