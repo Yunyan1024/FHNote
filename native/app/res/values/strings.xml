@@ -63,4 +63,8 @@
     <string name="ne_yes">是</string>
     <string name="ne_no">否</string>
     <string name="ne_paused">已暂停</string>
+    <string name="ne_db_empty">这张表还没有行，点右下角 ＋ 加一行。</string>
+    <string name="ne_db_add_row">新增一行</string>
+    <string name="ne_db_row_added">已加一行</string>
+    <string name="ne_databases">多维表格</string>
 </resources>

@@ -350,6 +350,12 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     // ── 动作 ─────────────────────────────────────
     private void open(Entry e) {
         if (e.folder) {
+            if (e.path.startsWith("Databases/") && e.path.indexOf('/', 10) < 0) {
+                Intent i = new Intent(this, com.notecode.db.DatabaseActivity.class);
+                i.putExtra(com.notecode.db.DatabaseActivity.EXTRA_DB, Paths.name(e.path));
+                startActivity(i);
+                return;
+            }
             dir = e.path;
             render();
             return;

@@ -23,10 +23,46 @@ problems = []
 stats = {"files": 0, "longFiles": [], "longMethods": [], "todo": 0,
          "utilAndroid": [], "activityFileIo": [], "cjkLiterals": []}
 
+def strip_literals(src):
+    """去掉字符串/字符字面量与注释，避免里面的花括号干扰方法长度统计。"""
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c == '"' or c == "'":
+            quote = c
+            i += 1
+            while i < n:
+                if src[i] == "\\":
+                    i += 2
+                    continue
+                if src[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            out.append(" " if quote == '"' else " ")
+            continue
+        if c == "/" and i + 1 < n and src[i + 1] == "/":
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if c == "/" and i + 1 < n and src[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (src[i] == "*" and src[i + 1] == "/"):
+                i += 1
+            i += 2
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 for path in sorted((ROOT / "app" / "java").rglob("*.java")):
     text = path.read_text(encoding="utf-8")
     rel = str(path.relative_to(ROOT))
     lines = text.split("\n")
+    clean_lines = strip_literals(text).split("\n")
     stats["files"] += 1
 
     if len(lines) > MAX_FILE:
@@ -38,7 +74,7 @@ for path in sorted((ROOT / "app" / "java").rglob("*.java")):
         depth = 0
         end = start
         for i in range(start, len(lines)):
-            depth += lines[i].count("{") - lines[i].count("}")
+            depth += clean_lines[i].count("{") - clean_lines[i].count("}")
             if depth <= 0 and i > start:
                 end = i
                 break

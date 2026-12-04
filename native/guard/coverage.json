@@ -60,6 +60,12 @@
         "test/java/TestMain.java"
       ],
       "note": "卡片管理器查询：按来源/卡组搜索、状态筛选（暂停卡不进普通筛选）、暂停排最后按到期排序"
+    },
+    "G11": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "多维表格：frontmatter 往返与正文分离、_schema.md 的表名/列数/标题列/单选选项解析（与 Flutter 版格式一致）"
     }
   }
 }

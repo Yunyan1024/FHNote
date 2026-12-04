@@ -1,9 +1,11 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10
+// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11
 import com.notecode.util.FusionExport;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
 import com.notecode.util.CardQuery;
 import com.notecode.util.Cloze;
+import com.notecode.util.DbSchema;
+import com.notecode.util.FrontMatter;
 import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.Paths;
@@ -171,6 +173,23 @@ public final class TestMain {
         check("暂停卡不进普通筛选", CardQuery.query(all, "", CardQuery.REVIEW).isEmpty());
         check("暂停筛选单独看", CardQuery.query(all, "", CardQuery.SUSPENDED).size() == 1);
         check("暂停排最后", CardQuery.sortByDue(all).get(1).id.equals("2"));
+
+        // G11 多维表格：frontmatter 往返 + schema 解析
+        java.util.LinkedHashMap<String, String> props = new java.util.LinkedHashMap<String, String>();
+        props.put("书名", "三体");
+        props.put("评分", "9");
+        String file = FrontMatter.file(props, "正文");
+        java.util.Map<String, String> back = FrontMatter.parse(file);
+        check("frontmatter 往返", "三体".equals(back.get("书名")) && "9".equals(back.get("评分")));
+        check("正文单独取出", "正文".equals(FrontMatter.body(file)));
+        String schemaText = "---\ntype: database\nname: 读书清单\ncolumns:\n"
+                + "  - { name: 书名, type: title }\n"
+                + "  - { name: 状态, type: select, options: [未读, 在读, 读完] }\n---\n";
+        DbSchema.Table table = DbSchema.parse(schemaText);
+        check("解析表名", "读书清单".equals(table.name));
+        check("解析列数", table.columns.size() == 2);
+        check("标题列", "书名".equals(table.titleColumn()));
+        check("单选选项", table.columns.get(1).options.size() == 3);
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

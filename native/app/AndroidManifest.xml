@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.notecode.app"
-    android:versionCode="13"
-    android:versionName="0.9.4">
+    android:versionCode="14"
+    android:versionName="0.9.5">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -31,6 +31,7 @@
         <activity android:name="com.notecode.cards.CardsActivity" android:exported="false" />
         <activity android:name="com.notecode.cards.ReviewActivity" android:exported="false" />
         <activity android:name="com.notecode.cards.CardManagerActivity" android:exported="false" />
+        <activity android:name="com.notecode.db.DatabaseActivity" android:exported="false" />
         <activity android:name="com.notecode.settings.SettingsActivity" android:exported="false" />
         <activity android:name="com.notecode.settings.ProjectDocsActivity" android:exported="false" />
         <activity android:name="com.notecode.settings.DocViewerActivity" android:exported="false" />
