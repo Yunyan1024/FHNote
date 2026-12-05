@@ -1,6 +1,6 @@
-# 方恒笔记 开发计划（v0.01）
+# 方恒笔记 开发计划（v0.02）
 
-> 对应 PRD：v0.01　·　状态：已交付　·　更新日期：2026-12-05
+> 对应 PRD：v0.02　·　状态：已交付　·　更新日期：2026-12-05
 > 执行方式：不跑 Gradle，`native/build.sh` 直接 aapt + javac + d8 + apksigner 出包；
 > 每一步都要过功能护栏、代码卫生、清单一致性三道机器检查。
 
@@ -58,6 +58,12 @@
 - 清单一致性（16 个 Activity 都能在代码里找到）
 - 版本一致性（`build.sh` 与 `AndroidManifest` 都是 0.01）
 - 签名校验（SHA-256 `cfe49910…`）
+
+**P7 0.02 返工**
+
+- 底栏：图标固定 22dp 方框、`setIncludeFontPadding(false)`、2dp 间距
+- 切换动画：删 `FLAG_ACTIVITY_NO_ANIMATION`，改用 `overridePendingTransition(nc_fade_in, nc_fade_out)`
+- 发版规则：每份安装包升一级版本号，`versionCode` 只增不减
 
 ## 4. 受影响旧功能与隔离
 
