@@ -166,6 +166,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         root.addView(buildListArea(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(Design.bottomNav(this, 0));
         setContentView(root);
+        Ui.fadeIn(root);
     }
 
     /** 列表 + 右下角 ＋：抽出来是因为 buildUi 再长就过卫生检查的 80 行了。 */

@@ -1,4 +1,4 @@
-// covers: G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33
+// covers: G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33 G35
 import com.notecode.util.FusionExport;
 import com.notecode.util.BackupPlan;
 import com.notecode.util.Board;
@@ -6,6 +6,7 @@ import com.notecode.util.Base64Codec;
 import com.notecode.util.BookmarkJson;
 import com.notecode.util.Changelog;
 import com.notecode.util.MdBlocks;
+import com.notecode.util.MdTable;
 import com.notecode.util.MediaJson;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
@@ -486,6 +487,18 @@ public final class TestMain {
         check("更新记录：看过最新版不算未读", !Changelog.hasUnread(versions, "1.7.0"));
         check("更新记录：看过旧版仍算未读", Changelog.hasUnread(versions, "1.6.0"));
         check("更新记录：空内容不炸", Changelog.parse("").isEmpty() && !Changelog.hasUnread(Changelog.parse(""), null));
+
+        // G35 文档表格：整块竖线才算表格、跳过分隔行、列宽按内容分
+        String tableMd = "| 版本 | 日期 | 摘要 |\n|---|---|---|\n| v0.06 | 2026-12-05 | 淡入不闪屏 |";
+        check("表格：整块竖线认成表格", MdTable.isTable(tableMd));
+        check("表格：普通段落不误判", !MdTable.isTable("普通段落\n第二行"));
+        check("表格：分隔行被跳过且拆出两行", MdTable.rows(tableMd).size() == 2);
+        check("表格：单元格去掉首尾竖线与粗体标记",
+                "v0.06".equals(MdTable.rows(tableMd).get(1)[0])
+                        && "加粗".equals(MdTable.cells("| **加粗** | 普通 |")[0])
+                        && "普通".equals(MdTable.cells("| **加粗** | 普通 |")[1]));
+        check("表格：列宽按最长内容、下限 2",
+                MdTable.weights(MdTable.rows(tableMd), 3)[2] >= 2);
 
         // G34 更新公告：每版挂 PRD / 开发计划，旧格式仍然兼容
         String docsMd = "## 0.02 · 2026-12-06\n@prd v0.02/PRD.md\n@plan v0.02/plan.md\n- 挂资料\n\n"

@@ -98,6 +98,7 @@ public class SettingsActivity extends Activity {
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(Design.bottomNav(this, 2));
         setContentView(root);
+        Ui.fadeIn(root);
     }
 
     /** 文档与关于两组行（拆出来是因为 onCreate 已经 80 行了）。 */

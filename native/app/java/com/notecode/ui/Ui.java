@@ -150,11 +150,28 @@ public final class Ui {
                 }
             });
             android.view.Window w = act.getWindow();
+            // 窗口底色先按当前主题刷一遍：切换页面时那一帧就不会闪出主题默认的白/黑
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
             w.setStatusBarColor(dark ? Color.parseColor("#212121") : Color.parseColor("#FFFFFF"));
             w.setNavigationBarColor(dark ? Color.parseColor("#212121") : Color.parseColor("#FFFFFF"));
             w.getDecorView().setSystemUiVisibility(dark ? 0
                     : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
+    }
+
+    /**
+     * 内容淡入（160ms，从 82% 透明度到不透明）。
+     *
+     * 为什么不给窗口加转场动画：`overridePendingTransition` 的淡入淡出会让前一页
+     * 先消失、新页从全透明淡上来，中间能看到桌面/黑底 —— 那就是「闪屏」。
+     * 只动内容、不动窗口，底色一直是同一块，就不会闪。
+     */
+    public static void fadeIn(android.view.View root) {
+        if (root == null) return;
+        root.setAlpha(0.82f);
+        root.animate().alpha(1f).setDuration(160)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
     }
 
     private Ui() {}

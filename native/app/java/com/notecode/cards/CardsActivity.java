@@ -65,6 +65,7 @@ public class CardsActivity extends Activity {
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(Design.bottomNav(this, 1));
         setContentView(root);
+        Ui.fadeIn(root);
         render();
     }
 

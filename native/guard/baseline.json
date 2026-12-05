@@ -102,14 +102,17 @@
     ],
     "G34": [
       "test/java/TestMain.java"
+    ],
+    "G35": [
+      "test/java/TestMain.java"
     ]
   },
   "files": {
-    "test/java/TestMain.java": 193
+    "test/java/TestMain.java": 198
   },
   "totals": {
-    "features": 34,
+    "features": 35,
     "files": 1,
-    "cases": 193
+    "cases": 198
   }
 }

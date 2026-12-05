@@ -124,15 +124,8 @@ public final class Design {
                 Intent i = new Intent(act, target);
                 act.startActivity(i);
                 act.finish();
-                // 左右滑动：切到右侧的标签就从右边进来，切到左侧的标签就从左边进来。
-                // （淡入淡出会闪屏、系统默认被嫌生硬，0.05 改成这个）
-                if (index > selected) {
-                    act.overridePendingTransition(
-                            R.anim.nc_slide_in_right, R.anim.nc_slide_out_left);
-                } else {
-                    act.overridePendingTransition(
-                            R.anim.nc_slide_in_left, R.anim.nc_slide_out_right);
-                }
+                // 不加窗口转场：淡入淡出闪屏、系统默认为生硬、左右滑动被嫌晃，
+                // 统一改成「窗口直接换、内容自己淡入」（Ui.fadeIn），见各页面 onCreate
             }
         });
         return col;

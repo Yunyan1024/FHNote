@@ -76,7 +76,9 @@ public class PreviewView extends LinearLayout {
         }
         for (int i = 0; i < blocks.size(); i++) {
             Markdown.Block b = blocks.get(i);
-            View view = blockView(b);
+            // 表格单独渲染：PRD / 开发计划里全是表，按段落渲染会糊成一片竖线
+            View view = com.notecode.util.MdTable.isTable(b.raw)
+                    ? new DocTable(getContext(), b.raw) : blockView(b);
             if (sorting) {
                 addView(sortRow(i, view, blocks.size()));
             } else {

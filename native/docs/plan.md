@@ -1,9 +1,9 @@
-# 方恒笔记 开发计划（v0.05）
+# 方恒笔记 开发计划（v0.06）
 
 | 项目 | 内容 |
 |---|---|
-| 当前版本 | **v0.05** |
-| 对应 PRD | v0.05（`native/docs/PRD.md`） |
+| 当前版本 | **v0.06** |
+| 对应 PRD | v0.06（`native/docs/PRD.md`） |
 | 状态 | 已交付 |
 | 对应功能日志 | `native/guard/coverage.json`（G01–G34） |
 | 执行方式 | 不跑 Gradle：`bash native/build.sh` 直接 aapt + javac + d8 + apksigner；出包前必过四道机器检查 |
@@ -18,7 +18,57 @@
 3. 同一条提交里做三件事：升版本号 → `docs/changelog.md` 顶部加一节（带 `@prd` / `@plan`）→ 冻结 `docs/v<版本>/PRD.md`、`plan.md`
 4. 出包前 `bash build.sh` 必须全绿：功能护栏 / 代码卫生 / 清单一致性 / 版本一致性 / 签名
 
-## 1. v0.05（当前）· 底部标签切换改成左右滑动
+## 1. v0.06（当前）· 无闪屏淡入 + 文档表格渲染
+
+### 1.1 目标与不做
+
+- 目标 1：切页要「淡入」的观感，但不能再出现闪屏
+- 目标 2：项目文档页里 PRD / 开发计划的表格要能看（之前竖线糊一片）
+- 不做：不改底栏布局；不改文档内容
+
+### 1.2 功能拆解
+
+| 项 | 关键做法 |
+|---|---|
+| 为什么不闪 | 闪屏根因是**窗口级**转场：前一页先消失、新页从全透明淡上来，中间露出桌面。现在不动窗口，只动内容 |
+| 窗口底色 | `Ui.apply()` 里先 `setBackgroundDrawable(ColorDrawable(Ui.BG))`，切页那一帧就是同一个底色 |
+| 淡入 | `Ui.fadeIn(root)`：alpha 0.82→1，160ms，decelerate；三个标签页 onCreate 调用 |
+| 表格 | 纯逻辑 `util/MdTable.java`（G35，有 5 条断言）+ 视图 `docs/DocTable.java`：识别整块 `|` 行、跳过 `|---|` 分隔行、按列最长内容分权重、表头 700 粗体、每行底部 1px 线 |
+| 接入 | `PreviewView.render` 里表格块走 `DocTable`，其余仍走 `blockView` |
+
+### 1.3 涉及文件
+
+`ui/Ui.java`（fadeIn + 窗口底色）、`ui/Design.java`（去掉 overridePendingTransition）、
+`docs/DocsActivity.java`、`cards/CardsActivity.java`、`settings/SettingsActivity.java`（调用 fadeIn）、
+`util/MdTable.java`（新增，纯逻辑）、`docs/DocTable.java`（新增视图）、`docs/PreviewView.java`（接表格）、删除 `app/res/anim/`、`docs/v0.06/`
+
+### 1.4 分步顺序
+
+1. 查闪屏根因（窗口转场 vs 内容动画）
+2. `Ui.apply` 刷窗口底色 + 加 `Ui.fadeIn`
+3. 三个标签页接淡入；`Design.tab` 去掉窗口转场；删 `res/anim`
+4. `DocTable` + `PreviewView` 接入
+5. 升版本 → 出包 → 真机看切页与文档页
+
+### 1.5 受影响旧功能与隔离
+
+- 切页动效：只改 `Design.tab` 一次调用与三处 `fadeIn`，回滚删掉即可
+- 文档渲染：`DocTable` 只接管「整块都是 `|` 行」的块，普通段落/标题/代码块不受影响
+
+### 1.6 验证与回归
+
+`bash native/test/run_all.sh`（193 条不变）、`bash native/build.sh` 四道检查全绿；
+真机：三页互切看是否闪、项目文档里 PRD 变更记录表是否成表格、长表格能否横向不挤。
+
+### 1.7 风险与回滚
+
+| 风险 | 回滚 |
+|---|---|
+| 淡入时仍看到底色跳一下 | 去掉 `fadeIn`，回到「窗口直接换、无动画」 |
+| 表格列太窄看不清 | 调 `weights()` 的下限（现为 2）或字号（现 12sp） |
+| DocTable 误判普通段落 | `matches()` 要求整块每行都以 `|` 开头且 ≥2 行 |
+
+## 2. v0.05 · 底部标签切换改成左右滑动
 
 ### 1.1 目标与不做
 
