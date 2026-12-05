@@ -66,8 +66,10 @@ jobs:
             flutter create --platforms=android --org com.notecode --project-name notecode_app /tmp/androidgen
             cp -r /tmp/androidgen/android ./android
           fi
-          # 配置缓存 + 构建缓存：配置阶段能复用，未变输入的任务直接命中
-          printf '\norg.gradle.caching=true\norg.gradle.configuration-cache=true\norg.gradle.parallel=true\n' >> android/gradle.properties
+          # 构建缓存 + 并行：未变输入的任务直接命中缓存。
+          # 注意别开 org.gradle.configuration-cache —— Flutter 的 Gradle 插件还不兼容，
+          # 开了会直接 "Configuration cache problems found in this build" 构建失败（实测）。
+          printf '\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> android/gradle.properties
           MAN=android/app/src/main/AndroidManifest.xml
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$MAN"
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>#' "$MAN"
