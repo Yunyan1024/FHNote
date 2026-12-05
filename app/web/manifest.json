@@ -1,9 +1,9 @@
 {
-  "name": "NoteCode",
-  "short_name": "NoteCode",
+  "name": "方恒笔记 FHNote",
+  "short_name": "方恒笔记",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#121212",
   "theme_color": "#8b5cf6",
-  "description": "NoteCode 本地优先笔记 · 网页版"
+  "description": "方恒笔记 FHNote · 本地优先的 Markdown 笔记 + 闪卡（网页版）"
 }
