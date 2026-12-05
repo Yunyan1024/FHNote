@@ -4,7 +4,15 @@ name: 验证（测试）
 on:
   push:
     branches: [main, master]
+    # 只改文档不烧测试机时（2 分钟也是钱）
+    paths-ignore: ['**.md']
   workflow_dispatch:
+
+# 同一分支连续 push 时，只留最新那次在跑，旧的就取消：
+# 不然排队的旧运行会占着 runner，新提交反而要等
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

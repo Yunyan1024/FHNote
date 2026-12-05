@@ -26,7 +26,7 @@ jobs:
       - name: 功能护栏
         run: node tool/guard/feature_guard.mjs
 
-      - name: 安装 Flutter（最新稳定版）
+      - name: 安装 Flutter（版本固定，缓存才命中）
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
@@ -39,7 +39,11 @@ jobs:
 
       - name: 构建网页版
         working-directory: app
-        run: flutter build web --release --base-href /NoteCode/
+        # 迭代向的取舍（这是给用户手试的预览版，不是架上卖的产品）：
+        #   --pwa-strategy=none        不生成 service worker：改了代码刷新就是新的，
+        #                              不用无痕窗口、也不会白屏缓存旧版
+        #   --no-tree-shake-icons      跳过图标字体裁剪，构建快一截，代价是包大 1~2MB
+        run: flutter build web --release --base-href /NoteCode/ --pwa-strategy=none --no-tree-shake-icons
 
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3
