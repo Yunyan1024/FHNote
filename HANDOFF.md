@@ -216,3 +216,32 @@ git fetch origin && git reset --hard origin/master
 1. 用户手测 v0.7.1（搜索 / 筛选 / 最近打开 / 表格可见）
 2. v0.7.2 写得安心：自动保存 + 顶栏保存状态
 3. 全部验收后再合并 master、一次性升版本号（pubspec + changelog）
+
+## 13. v0.7.2 正式发布（2026-12-05）
+
+**状态：已合并 master 并发版**，`master` = `b18f1ff`，`version: 0.7.2+6`
+
+| 内容 | 结果 |
+|---|---|
+| core 测试 | ✅ 371 项 |
+| app widget 测试 | ✅ 225 项（含 v0.7.1/v0.7.2 新增 10 项） |
+| 功能护栏 | ✅ 67 功能 / 63 有测试 / 4 CI 守卫 / 596 用例 |
+| APK | ✅ 60,596,784 字节，签名指纹与固定密钥一致（CF:E4:99:…:31:D1，可覆盖安装） |
+| Release | `v0.7.2`（App 内检查更新读它）+ `apk-latest`（固定下载链接） |
+| 网页版 | ✅ https://yunyan1024.github.io/NoteCode/ 已部署同版本 |
+
+**这一版给用户的 8 条**（也是 `kChangelog` 的 0.7.2 条）：
+文档页重做（子页面 + 面包屑 + 子条目 ⋮ + 新建落当前文件夹）、排序模式、首页搜索、类型筛选、
+最近打开、表格在首页可见的修复、编辑器自动保存、顶栏保存状态。
+
+**新功能编号**：F-103 搜索 / F-104 类型筛选 / F-105 最近打开 / F-106 表格文件夹显示 /
+F-107 自动保存 / F-108 顶栏保存状态
+
+**v0.7.2 实现要点（下一版别踩）**
+1. 自动保存 = 停手 600ms（`_autoSaveDelay`）；`_savedText` 比对，正文没变不写盘
+2. 兜底三处：`_saveAndClose`（返回箭头）、`didChangeAppLifecycleState`（paused/inactive）、`dispose` 里的 `_flushSave()`
+3. **Timer 必须在 `dispose` 里 cancel**，否则 widget 测试报「A Timer is still pending」
+4. 顶栏状态文案：未保存 / 保存中… / 已保存 / 保存失败；失败点状态条重试（`editor-save-status`）
+5. v1.4 的「改完不点保存就不落盘」已被替换，对应用例改写为「停手后自动落盘」（PRD §21.3）
+
+**已知取舍**：网页版数据在 `localStorage`，与 APK 工作区不互通；自动保存只保正文，媒体宽度等侧车改动仍按原路径即时写。
