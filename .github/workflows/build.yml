@@ -1,15 +1,19 @@
 name: 打包 APK
 
-# 什么时候打包：
-#   1. 代码推上来就自动打（每次改完推一下，就有新 APK）
-#   2. 也可以在 GitHub 网页上手动点按钮打
+# 什么时候打包：**只在手动触发时打**（workflow_dispatch）。
+#
+# 以前每次 push 到 master 都打一次，一次约 6 分钟；但按项目规则「全部需求完成才出一次包」，
+# 中间每条提交都打包是白花时间。平时 push 只跑「验证（测试）」和「打包网页版」。
+#
+# 要出包时：
+#   node tool/dev/release.mjs          # 命令行一条命令触发（读 /tmp/ghtok）
+#   或在 GitHub 网页上 Actions → 打包 APK → Run workflow
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -24,9 +28,12 @@ jobs:
       - name: 功能护栏（F-xx ↔ 测试，只增不减）
         run: node tool/guard/feature_guard.mjs
 
-      - name: 安装 Flutter（最新稳定版）
+      - name: 安装 Flutter（版本固定，缓存才命中）
         uses: subosito/flutter-action@v2
         with:
+          # 固定版本：用 stable 浮动通道时 Flutter 一升级缓存就全废，每次重下 SDK。
+          # 要升级时改这一处（verify.yml / web.yml 同步改），升级那次会重编一次。
+          flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
 
@@ -37,19 +44,18 @@ jobs:
         working-directory: app
         run: flutter pub get
 
-      - name: 运行核心逻辑测试
-        # 核心包是纯 Dart，用 flutter 自带的 dart 跑测试
-        working-directory: core
-        run: dart test
+      # 不再在这里重跑测试与静态分析（约 92 秒）：同一个 SHA 的「验证（测试）」
+      # workflow 已经跑过整套了。这里只确认它的结果是绿的 —— 测试没过的提交照样发不出包。
+      - name: 打包闸门（同一提交的验证必须绿）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/require_verify_green.py
 
-      - name: 运行 UI 测试（widget 测试）
-        working-directory: app
-        run: flutter test
-
-      - name: 静态检查（失败不拦路）
-        working-directory: app
-        continue-on-error: true
-        run: flutter analyze
+      - name: 预热 Gradle 缓存
+        # 官方 Gradle Action：恢复/保存 Gradle User Home（依赖、wrapper 发行版、
+        # artifact transform、本地 build cache）。不加这个，每次都要从头下 Gradle 与依赖。
+        # 公开仓库默认走增强缓存，免费；想纯开源自带实现可加 cache-provider: basic。
+        uses: gradle/actions/setup-gradle@v6
 
       - name: 补齐 Android 平台文件
         # 项目里没有 android/ 目录（本机无法生成），这里用 Flutter 官方模板现场生成，
@@ -60,6 +66,10 @@ jobs:
             flutter create --platforms=android --org com.notecode --project-name notecode_app /tmp/androidgen
             cp -r /tmp/androidgen/android ./android
           fi
+          # 构建缓存 + 并行：未变输入的任务直接命中缓存。
+          # 注意别开 org.gradle.configuration-cache —— Flutter 的 Gradle 插件还不兼容，
+          # 开了会直接 "Configuration cache problems found in this build" 构建失败（实测）。
+          printf '\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> android/gradle.properties
           MAN=android/app/src/main/AndroidManifest.xml
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$MAN"
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>#' "$MAN"
@@ -73,7 +83,9 @@ jobs:
 
       - name: 构建 release APK
         working-directory: app
-        run: flutter build apk --release
+        # 只编 arm64：默认 fat APK 会把 armeabi-v7a / x86_64 也各编一遍（多花的
+        # 基本就是 AOT 时间），而自用手机是 arm64。要装模拟器/老机器时把这段去掉。
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: 校验 APK 签名（和固定密钥不一致就失败）
         # 只打印指纹不算校验：签名注入一旦失效，构建照样成功，用户却装不上旧版。

@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:notecode_core/notecode_core.dart' as nc;
 
@@ -39,7 +41,8 @@ class EditorPage extends StatefulWidget {
   State<EditorPage> createState() => _EditorPageState();
 }
 
-class _EditorPageState extends State<EditorPage> {
+class _EditorPageState extends State<EditorPage>
+    with WidgetsBindingObserver {
   final TextEditingController _body = TextEditingController();
   String _title = '';
   bool _loaded = false;
@@ -68,22 +71,48 @@ class _EditorPageState extends State<EditorPage> {
   String _lastText = '';
   bool _applying = false;
 
+  // ── v0.7.2：自动保存 + 保存状态 ────────────────
+  /// 停止输入多久之后自动保存。
+  static const Duration _autoSaveDelay = Duration(milliseconds: 600);
+
+  Timer? _autoSave;
+  bool _dirty = false;
+  bool _saving = false;
+  bool _saveFailed = false;
+
+  /// 最后一次真正写进磁盘的正文（判断有没有变化用）。
+  String _savedText = '';
+
   // 被隐藏的工具栏按钮 key
   Set<String> _hiddenKeys = {};
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _body.addListener(_onChanged);
     _load();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoSave?.cancel();
+    // 兜底：系统返回手势/页面被销毁时，没保存的改动也要落盘
+    _flushSave();
     _body.removeListener(_onChanged);
     _body.dispose();
     _blockEditor.dispose();
     super.dispose();
+  }
+
+  /// 切后台（锁屏、切应用）时先把改动写掉，别赌用户还会回来。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _flushSave();
+    }
   }
 
   /// 预览里点某一块 → 该块原地变成输入框。
@@ -138,6 +167,38 @@ class _EditorPageState extends State<EditorPage> {
     if (_undo.length > 200) _undo.removeAt(0);
     _redo.clear();
     _lastText = cur;
+    _markDirty();
+  }
+
+  /// 有改动就排一次自动保存（停手 600ms 后写盘）。
+  void _markDirty() {
+    if (_savedText == _body.text) return;
+    if (mounted) {
+      setState(() => _dirty = true);
+    } else {
+      _dirty = true;
+    }
+    _autoSave?.cancel();
+    _autoSave = Timer(_autoSaveDelay, () => _save());
+  }
+
+  /// 不碰界面状态的落盘（dispose / 切后台用）。
+  Future<void> _flushSave() async {
+    final text = _body.text;
+    if (text == _savedText) return;
+    try {
+      final note = await widget.state.readNote(widget.notePath);
+      await widget.state.writeNote(
+        nc.Note(
+          path: widget.notePath,
+          properties: note.properties,
+          body: text,
+        ),
+      );
+      _savedText = text;
+    } catch (_) {
+      // 这里没法提示用户（页面正在销毁），下次打开还能看到原文
+    }
   }
 
   Future<void> _load() async {
@@ -147,6 +208,7 @@ class _EditorPageState extends State<EditorPage> {
     _body.text = note.body;
     _applying = false;
     _lastText = note.body;
+    _savedText = note.body;
     _undo.clear();
     _redo.clear();
     _hiddenKeys = await widget.state.loadHiddenToolbarKeys();
@@ -155,16 +217,44 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _loaded = true);
   }
 
+  /// 保存正文。自动保存、顶栏按钮、返回上一页都走这里。
   Future<void> _save() async {
+    _autoSave?.cancel();
     _commitBlockEdit();
-    final note = await widget.state.readNote(widget.notePath);
-    await widget.state.writeNote(
-      nc.Note(
-        path: widget.notePath,
-        properties: note.properties,
-        body: _body.text,
-      ),
-    );
+    if (_saving) return;
+    final text = _body.text;
+    setState(() {
+      _saving = true;
+      _saveFailed = false;
+    });
+    try {
+      final note = await widget.state.readNote(widget.notePath);
+      await widget.state.writeNote(
+        nc.Note(
+          path: widget.notePath,
+          properties: note.properties,
+          body: text,
+        ),
+      );
+      _savedText = text;
+      if (!mounted) return;
+      final stillDirty = _body.text != _savedText;
+      setState(() {
+        _saving = false;
+        _dirty = stillDirty;
+      });
+      // 保存过程中又敲了字：再排一次
+      if (stillDirty) {
+        _autoSave?.cancel();
+        _autoSave = Timer(_autoSaveDelay, () => _save());
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveFailed = true;
+      });
+    }
   }
 
   Future<void> _saveAndClose() async {
@@ -679,6 +769,49 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 
+  /// 顶栏保存状态：未保存 / 保存中… / 已保存 / 保存失败（点一下重试）。
+  Widget _saveStatus(NoteColors colors) {
+    late final String label;
+    late final Color color;
+    if (_saveFailed) {
+      label = '保存失败';
+      color = colors.bad;
+    } else if (_saving) {
+      label = '保存中…';
+      color = colors.text3;
+    } else if (_dirty) {
+      label = '未保存';
+      color = colors.warn;
+    } else {
+      label = '已保存';
+      color = colors.good;
+    }
+    return InkWell(
+      key: const Key('editor-save-status'),
+      onTap: _saveFailed ? () => _save() : null,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              key: const Key('editor-save-status-text'),
+              style: TextStyle(fontSize: 11, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).brightness == Brightness.dark
@@ -692,6 +825,7 @@ class _EditorPageState extends State<EditorPage> {
         ),
         title: Text(_title),
         actions: [
+          _saveStatus(colors),
           IconButton(
             icon: Icon(
               _preview ? Icons.edit_outlined : Icons.visibility_outlined,

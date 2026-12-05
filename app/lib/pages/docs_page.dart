@@ -33,7 +33,9 @@ List<nc.WorkspaceEntry> homeEntriesFromTree(List<nc.WorkspaceEntry> tree) {
           ? nc.EntryType.database
           : nc.EntryType.mindmap;
       for (final child in e.children) {
-        if (child.name.endsWith('.md')) {
+        // 真机布局里一个表格是 `Databases/<名字>/_schema.md`（文件夹 + 侧车），
+        // 老布局是 `Databases/<名字>.md`；两种都要在首页占一行（F-106）。
+        if (child.name.endsWith('.md') || child.isFolder) {
           root.add(
             nc.WorkspaceEntry(
               name: child.name,
@@ -84,10 +86,26 @@ class _DocsPageState extends State<DocsPage> {
 
   bool _loading = true;
 
+  // ── v0.7.1：搜索 / 类型筛选 / 最近打开 ─────────
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+  String _filter = '全部';
+  Map<String, String> _bodies = const {};
+  bool _bodiesLoaded = false;
+
+  /// 搜索结果：查询词或类型筛选变化时按需重算（只过滤内存里的正文，不重复读盘）。
+  List<nc.NoteHit> get _hits => _computeHits();
+
   @override
   void initState() {
     super.initState();
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -196,12 +214,14 @@ class _DocsPageState extends State<DocsPage> {
             ? const Center(child: CircularProgressIndicator())
             : Column(
                 children: [
-                  if (_dir.isNotEmpty) _breadcrumb(_colors),
+                  _searchBar(_colors),
+                  _filterChips(_colors),
+                  if (_dir.isNotEmpty && _query.isEmpty) _breadcrumb(_colors),
                   if (_sorting) _sortBar(_colors),
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _refresh,
-                      child: _body(),
+                      child: _query.isEmpty ? _body() : _resultList(),
                     ),
                   ),
                 ],
@@ -293,18 +313,328 @@ class _DocsPageState extends State<DocsPage> {
   }
 
   Widget _body() {
-    final entries = _entries;
-    if (entries.isEmpty) return _empty();
+    final colors = _colors;
+    final all = _entries;
+    final entries = all.where((e) => _typePasses(_typeOf(e))).toList();
+    final recent = _recentSection(colors);
+    if (entries.isEmpty && recent.isEmpty) return _empty();
+    if (entries.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+        children: recent,
+      );
+    }
     if (_sorting) return _sortable(entries);
+    final header = recent;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-      itemCount: entries.length,
+      itemCount: entries.length + header.length,
       itemBuilder: (context, i) {
-        final e = entries[i];
-        return _row(e, sortable: false);
+        if (i < header.length) return header[i];
+        return _row(entries[i - header.length], sortable: false);
       },
     );
   }
+
+  /// 条目类型（chips 筛选用）。
+  String _typeOf(nc.WorkspaceEntry e) {
+    switch (e.type) {
+      case nc.EntryType.database:
+        return '表格';
+      case nc.EntryType.mindmap:
+        return '导图';
+      default:
+        return '笔记';
+    }
+  }
+
+  /// 搜索结果路径的类型：表格 / 导图按所在目录判断，其余算笔记。
+  String _typeOfPath(String path) {
+    if (path.startsWith('Databases/')) return '表格';
+    if (path.startsWith('Mindmaps/')) return '导图';
+    return '笔记';
+  }
+
+  /// 当前类型筛选是否放行 [type]。
+  bool _typePasses(String type) => _filter == '全部' || _filter == type;
+
+  // ── v0.7.1：搜索 ───────────────────────────────
+  Widget _searchBar(NoteColors colors) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: TextField(
+        key: const Key('docs-search'),
+        controller: _search,
+        onChanged: _onQueryChanged,
+        style: TextStyle(fontSize: 13.5, color: colors.text),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: '搜索标题和正文',
+          hintStyle: TextStyle(fontSize: 13, color: colors.text3),
+          prefixIcon: Icon(Icons.search, size: 18, color: colors.text3),
+          prefixIconConstraints: const BoxConstraints(minWidth: 34),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  key: const Key('docs-search-clear'),
+                  icon: Icon(Icons.close, size: 16, color: colors.text3),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    _search.clear();
+                    _onQueryChanged('');
+                  },
+                ),
+          filled: true,
+          fillColor: colors.elev,
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: colors.border, width: 0.6),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: colors.border, width: 0.6),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: colors.accent2, width: 0.9),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onQueryChanged(String v) {
+    setState(() => _query = v);
+    // 第一次搜索才把全库正文读进内存，之后只过滤不算盘。
+    if (v.trim().isNotEmpty && !_bodiesLoaded) _ensureBodies();
+  }
+
+  Future<void> _ensureBodies() async {
+    if (_bodiesLoaded) return;
+    _bodiesLoaded = true; // 防重入
+    final paths = await widget.state.listNotePaths();
+    final map = <String, String>{};
+    for (final p in paths) {
+      map[p] = (await widget.state.readNote(p)).body;
+    }
+    if (!mounted) return;
+    setState(() => _bodies = map);
+  }
+
+  List<nc.NoteHit> _computeHits() {
+    if (_query.trim().isEmpty) return const [];
+    return nc
+        .searchNotes(_bodies, _query)
+        .where((h) => _typePasses(_typeOfPath(h.path)))
+        .toList();
+  }
+
+  Widget _resultList() {
+    final colors = _colors;
+    final hits = _hits;
+    if (hits.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(24, 64, 24, 24),
+        children: [
+          Center(
+            child: Text(
+              '没找到「${_query.trim()}」',
+              key: const Key('docs-search-empty'),
+              style: TextStyle(fontSize: 13, color: colors.text3),
+            ),
+          ),
+        ],
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 96),
+      itemCount: hits.length,
+      itemBuilder: (context, i) => _hitRow(hits[i]),
+    );
+  }
+
+  Widget _hitRow(nc.NoteHit hit) {
+    final colors = _colors;
+    final parent = nc.noteParentOf(hit.path);
+    return InkWell(
+      key: Key('search-hit-${hit.path}'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => _openNote(hit.path),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  hit.titleMatch ? Icons.description : Icons.subject,
+                  size: 15,
+                  color: hit.titleMatch ? colors.accent2 : colors.text3,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    nc.noteTitleOf(hit.path),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colors.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            if (hit.snippet.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3, left: 22),
+                child: Text(
+                  hit.snippet,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: colors.text2),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 22),
+              child: Text(
+                parent.isEmpty ? '根目录' : parent,
+                style: TextStyle(fontSize: 11, color: colors.text3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── v0.7.1：类型筛选 ───────────────────────────
+  Widget _filterChips(NoteColors colors) {
+    const types = ['全部', '笔记', '表格', '导图'];
+    return SizedBox(
+      height: 38,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+        child: Row(
+          children: [
+            for (final t in types)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _chip(colors, t),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(NoteColors colors, String t) {
+    final on = _filter == t;
+    return InkWell(
+      key: Key('docs-filter-$t'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => setState(() => _filter = t),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: on ? colors.accent.withValues(alpha: 0.18) : colors.elev,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: on ? colors.accent2 : colors.border,
+            width: 0.6,
+          ),
+        ),
+        child: Text(
+          t,
+          style: TextStyle(
+            fontSize: 12,
+            color: on ? colors.accent2 : colors.text2,
+            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── v0.7.1：最近打开 ───────────────────────────
+  /// 首页顶部横排最近打开的 5 条（只在根目录、未搜索、未筛类型时出现）。
+  List<Widget> _recentSection(NoteColors colors) {
+    if (_dir.isNotEmpty || _query.isNotEmpty || _filter != '全部') {
+      return const [];
+    }
+    final items = <MapEntry<nc.WorkspaceEntry, int>>[];
+    for (final e in _entries) {
+      final t = _recent[e.relativePath];
+      if (t == null) continue;
+      if (!_typePasses(_typeOf(e))) continue;
+      items.add(MapEntry(e, t));
+    }
+    if (items.isEmpty) return const [];
+    items.sort((a, b) => b.value.compareTo(a.value));
+    final top = items.take(5).toList();
+
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+        child: Row(
+          children: [
+            Icon(Icons.history, size: 14, color: colors.text3),
+            const SizedBox(width: 6),
+            Text(
+              '最近打开',
+              key: const Key('docs-recent-title'),
+              style: TextStyle(
+                fontSize: 12,
+                color: colors.text3,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+      SizedBox(
+        height: 40,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          itemCount: top.length,
+          itemBuilder: (context, i) {
+            final e = top[i].key;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: InkWell(
+                key: Key('docs-recent-${e.relativePath}'),
+                borderRadius: BorderRadius.circular(9),
+                onTap: () => _openEntry(e),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  decoration: BoxDecoration(
+                    color: colors.elev,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: colors.border, width: 0.6),
+                  ),
+                  child: Text(
+                    _recentLabel(e),
+                    style: TextStyle(fontSize: 12.5, color: colors.text),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 6),
+    ];
+  }
+
+  /// 最近打开卡片上的名字：去掉 `.md`，并与下方列表的标题区分开。
+  String _recentLabel(nc.WorkspaceEntry e) =>
+      '↩ ${_displayName(e).replaceAll(RegExp(r'\.md$'), '')}';
 
   Widget _empty() {
     final colors = _colors;

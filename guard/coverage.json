@@ -371,14 +371,13 @@
         {
           "file": ".github/workflows/build.yml",
           "mustContain": [
-            "dart test",
-            "flutter test",
             "flutter build apk",
-            "feature_guard.mjs"
+            "feature_guard.mjs",
+            "require_verify_green.py"
           ]
         }
       ],
-      "note": "CI 串联本身被守：测试步骤和护栏步骤被删掉就红"
+      "note": "CI 串联本身被守：测试步骤和护栏步骤被删掉就红；打包只在手动触发时跑，发现（build.yml）不再重跑测试，改为 require_verify_green.py 确认同一 SHA 的验证已通过（不重复跑，也发不出没测过的包）"
     },
     "F-83": {
       "files": [
@@ -571,6 +570,50 @@
         "core/test/fusion/fusion_format_test.dart"
       ],
       "note": "2 条：日期/日期时间补零格式、解析 yyyy-MM-dd 且非法月日返回 null"
+    },
+    "F-103": {
+      "files": [
+        "app/test/docs_search_test.dart",
+        "core/test/markdown/search_test.dart"
+      ],
+      "note": "app 4 条：搜标题带路径、搜正文给片段、搜不到有提示、点结果进编辑器；core 6 条守住标题优先排序、片段截取与省略号、大小写、空查询、路径解析"
+    },
+    "F-104": {
+      "files": [
+        "app/test/docs_search_test.dart"
+      ],
+      "note": "选「表格」后只显示表格条目，普通笔记被过滤"
+    },
+    "F-105": {
+      "files": [
+        "app/test/docs_search_test.dart"
+      ],
+      "note": "最近打开区出现、点了直接进编辑器（数据来自 recent.json）"
+    },
+    "F-106": {
+      "files": [
+        "app/test/docs_page_test.dart"
+      ],
+      "note": "真机布局 Databases/<名字>/_schema.md 在首页占一行并能打开；纯函数用例守 folder 展开，widget 用例守点了进表格页"
+    },
+    "F-107": {
+      "files": [
+        "app/test/editor_autosave_test.dart",
+        "app/test/editor_inline_edit_test.dart"
+      ],
+      "note": "停手 600ms 自动落盘、没到 600ms 就返回也会先写；预览就地编辑改完也落盘（替换原「不点保存就不落盘」）"
+    },
+    "F-108": {
+      "files": [
+        "app/test/editor_autosave_test.dart"
+      ],
+      "note": "顶栏状态流转「已保存 → 未保存 → 已保存」；写盘失败显示「保存失败」，点状态条重试成功"
+    },
+    "F-109": {
+      "files": [
+        "app/test/changelog_doc_versions_test.dart"
+      ],
+      "note": "版本号解析（PRD 的「当前版本」与计划的一级标题两种写法、读不到返回 null）；更新记录页顶部显示 PRD/计划版本且位置在公告之上；点版本条进阅读页；文档缺失时显示「—」且公告与底部入口仍在"
     }
   }
 }
