@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -43,19 +44,12 @@ jobs:
         working-directory: app
         run: flutter pub get
 
-      - name: 运行核心逻辑测试
-        # 核心包是纯 Dart，用 flutter 自带的 dart 跑测试
-        working-directory: core
-        run: dart test
-
-      - name: 运行 UI 测试（widget 测试）
-        working-directory: app
-        run: flutter test
-
-      - name: 静态检查（失败不拦路）
-        working-directory: app
-        continue-on-error: true
-        run: flutter analyze
+      # 不再在这里重跑测试与静态分析（约 92 秒）：同一个 SHA 的「验证（测试）」
+      # workflow 已经跑过整套了。这里只确认它的结果是绿的 —— 测试没过的提交照样发不出包。
+      - name: 打包闸门（同一提交的验证必须绿）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/require_verify_green.py
 
       - name: 预热 Gradle 缓存
         # 官方 Gradle Action：恢复/保存 Gradle User Home（依赖、wrapper 发行版、
@@ -72,6 +66,8 @@ jobs:
             flutter create --platforms=android --org com.notecode --project-name notecode_app /tmp/androidgen
             cp -r /tmp/androidgen/android ./android
           fi
+          # 配置缓存 + 构建缓存：配置阶段能复用，未变输入的任务直接命中
+          printf '\norg.gradle.caching=true\norg.gradle.configuration-cache=true\norg.gradle.parallel=true\n' >> android/gradle.properties
           MAN=android/app/src/main/AndroidManifest.xml
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$MAN"
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>#' "$MAN"

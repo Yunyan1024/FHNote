@@ -371,14 +371,13 @@
         {
           "file": ".github/workflows/build.yml",
           "mustContain": [
-            "dart test",
-            "flutter test",
             "flutter build apk",
-            "feature_guard.mjs"
+            "feature_guard.mjs",
+            "require_verify_green.py"
           ]
         }
       ],
-      "note": "CI 串联本身被守：测试步骤和护栏步骤被删掉就红"
+      "note": "CI 串联本身被守：测试步骤和护栏步骤被删掉就红；打包只在手动触发时跑，发现（build.yml）不再重跑测试，改为 require_verify_green.py 确认同一 SHA 的验证已通过（不重复跑，也发不出没测过的包）"
     },
     "F-83": {
       "files": [

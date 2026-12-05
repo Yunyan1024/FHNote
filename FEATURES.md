@@ -100,7 +100,7 @@
 | 编号 | 功能 | 说明 |
 |---|---|---|
 | F-81 | 固定签名 | 仓库内固定密钥签名，CI 断言证书指纹，保证能覆盖安装 |
-| F-82 | CI 验证 + 打包 | 每次推送跑核心测试 + widget 测试，绿了才出 APK |
+| F-82 | CI 验证 + 打包 | 每次推送跑核心测试 + widget 测试（`verify.yml`）；APK 只在手动触发时打（`node tool/dev/release.mjs`），打包前由 `require_verify_green.py` 确认同一 SHA 的验证已通过——不重复跑测试，也发不出没测过的包 |
 | F-83 | App 内检查更新 | 读 GitHub `releases/latest`，固定下载链接 `apk-latest` |
 | F-84 | 功能护栏 | `F-xx ↔ 测试` 台账 + 只增不减基线；CI 第一步跑，删测试 / 删功能 / 新功能没测试直接红 |
 | F-85 | 开工模板 | `templates/project-guard/`：三份台账 + 护栏脚本 + CI + 脚手架，新项目照着装一遍就有护栏 |
