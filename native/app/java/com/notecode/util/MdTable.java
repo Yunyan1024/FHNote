@@ -76,4 +76,56 @@ public final class MdTable {
     private static String clean(String text) {
         return text.trim().replace("**", "").replace("`", "").replace("<br>", " ");
     }
+
+    /**
+     * 按「自然宽度」分配列宽。
+     *
+     * 以前直接用内容长度当权重，4 列时「类型」只分到十几个像素，字被挤成竖排 ——
+     * 这就是 PRD 变更记录在手机上没法读的原因。这里改成：
+     * 内容放得下就按比例铺满；放不下就从**最宽的列**里收，每列保底 [floorPx]。
+     *
+     * @param natural 每列自然宽度（像素）
+     * @param available 可用宽度（像素）
+     * @param floorPx 每列保底宽度（像素）
+     */
+    public static int[] distribute(int[] natural, int available, int floorPx) {
+        if (natural == null || natural.length == 0) return new int[0];
+        int[] out = natural.clone();
+        int sum = 0;
+        for (int w : out) sum += Math.max(w, 0);
+        if (sum <= 0) {
+            for (int i = 0; i < out.length; i++) out[i] = available / out.length;
+            return out;
+        }
+        if (sum < available) {
+            int given = 0;
+            for (int i = 0; i < out.length; i++) {
+                int w = (int) ((long) Math.max(out[i], 0) * available / sum);
+                out[i] = w;
+                given += w;
+            }
+            out[out.length - 1] += available - given;
+            return out;
+        }
+        int excess = sum - available;
+        int reducible = 0;
+        for (int w : out) reducible += Math.max(0, w - floorPx);
+        if (reducible <= 0) return out;
+        int cut = Math.min(excess, reducible);
+        for (int i = 0; i < out.length; i++) {
+            int room = Math.max(0, out[i] - floorPx);
+            if (room > 0) out[i] -= (int) ((long) room * cut / reducible);
+        }
+        int diff = 0;
+        for (int w : out) diff += w;
+        diff -= available;
+        for (int i = 0; i < out.length && diff > 0; i++) {
+            int room = out[i] - floorPx;
+            if (room <= 0) continue;
+            int take = Math.min(room, diff);
+            out[i] -= take;
+            diff -= take;
+        }
+        return out;
+    }
 }

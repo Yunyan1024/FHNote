@@ -497,6 +497,18 @@ public final class TestMain {
                 "v0.06".equals(MdTable.rows(tableMd).get(1)[0])
                         && "加粗".equals(MdTable.cells("| **加粗** | 普通 |")[0])
                         && "普通".equals(MdTable.cells("| **加粗** | 普通 |")[1]));
+        int[] got = MdTable.distribute(new int[] {40, 300, 60}, 400, 50);
+        int total = 0;
+        for (int w : got) total += w;
+        check("表格列宽：放得下就正好铺满可用宽度", total == 400);
+        int[] tight = MdTable.distribute(new int[] {80, 600, 80}, 400, 44);
+        int sum = 0;
+        for (int w : tight) sum += w;
+        check("表格列宽：放不下时只收最宽的列，短列不破保底",
+                sum == 400 && tight[0] >= 44 && tight[2] >= 44 && tight[1] > tight[0]);
+        int[] tiny = MdTable.distribute(new int[] {60, 60}, 400, 44);
+        check("表格列宽：总宽小于可用时按比例放大", tiny[0] + tiny[1] == 400);
+
         check("表格：列宽按最长内容、下限 2",
                 MdTable.weights(MdTable.rows(tableMd), 3)[2] >= 2);
 
