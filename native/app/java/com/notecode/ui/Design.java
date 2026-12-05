@@ -124,8 +124,15 @@ public final class Design {
                 Intent i = new Intent(act, target);
                 act.startActivity(i);
                 act.finish();
-                // 切页面用系统默认转场：自定义淡入淡出在真机上会闪屏（0.02 试过），
-                // 所以这里既不 overridePendingTransition，也不加 NO_ANIMATION
+                // 左右滑动：切到右侧的标签就从右边进来，切到左侧的标签就从左边进来。
+                // （淡入淡出会闪屏、系统默认被嫌生硬，0.05 改成这个）
+                if (index > selected) {
+                    act.overridePendingTransition(
+                            R.anim.nc_slide_in_right, R.anim.nc_slide_out_left);
+                } else {
+                    act.overridePendingTransition(
+                            R.anim.nc_slide_in_left, R.anim.nc_slide_out_right);
+                }
             }
         });
         return col;
