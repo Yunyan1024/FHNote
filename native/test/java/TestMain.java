@@ -1,4 +1,4 @@
-// covers: G36 G37 G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33 G35
+// covers: G38 G36 G37 G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33 G35
 import com.notecode.util.FusionExport;
 import com.notecode.util.BackupPlan;
 import com.notecode.util.Board;
@@ -446,6 +446,34 @@ public final class TestMain {
         check("顺序：按手动顺序排", "b.md".equals(sorted.get(0)) && "a.md".equals(sorted.get(1)));
         check("顺序：未登记的跟在后面", "c.md".equals(sorted.get(2)));
         check("顺序：上移", "c.md".equals(Order.move(paths, "c.md", -1).get(0)));
+
+        // G38 首页分组：文件夹永远在笔记 / 导图 / 多维表上面（组内顺序不变）
+        List<String> mixed = new ArrayList<String>();
+        mixed.add("a.md");
+        mixed.add("Databases/表格");
+        mixed.add("文件夹");
+        mixed.add("Mindmaps/导图.md");
+        List<String> grouped = Order.groupFirst(mixed, new Order.Match<String>() {
+            @Override
+            public boolean test(String item) {
+                return "文件夹".equals(item);
+            }
+        });
+        check("分组：文件夹排最前", "文件夹".equals(grouped.get(0)));
+        check("分组：文件相对顺序不变", "a.md".equals(grouped.get(1))
+                && "Databases/表格".equals(grouped.get(2))
+                && "Mindmaps/导图.md".equals(grouped.get(3)));
+        check("分组：不丢条目", grouped.size() == mixed.size());
+        List<String> allFolders = new ArrayList<String>();
+        allFolders.add("甲");
+        allFolders.add("乙");
+        List<String> kept = Order.groupFirst(allFolders, new Order.Match<String>() {
+            @Override
+            public boolean test(String item) {
+                return true;
+            }
+        });
+        check("分组：全是文件夹时原样", kept.size() == 2 && "甲".equals(kept.get(0)));
 
         // G25 老 Notes/ 迁移到根目录
         try {

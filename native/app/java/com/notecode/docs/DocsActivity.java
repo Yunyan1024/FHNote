@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -51,6 +52,8 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     private HomeHead head;
     private String query = "";
     private Map<String, String> bodies;
+    /** 顶栏结构指纹（选择模式 + 当前目录），没变就不重建。 */
+    private String barKey;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -141,7 +144,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
                 render();
             }
         });
-        root.addView(head.view(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+        root.addView(head.hintView(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         crumbHolder = new LinearLayout(this);
@@ -232,17 +235,21 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     }
 
     private void renderTopBar() {
+        // 只在「选择模式 / 进入文件夹」变化时重建：打字时把输入框摘下来会丢焦点、收键盘
+        String key = (selecting ? "select:" : "normal:") + dir;
+        if (key.equals(barKey)) return;
+        barKey = key;
         topHolder.removeAllViews();
-        if (!selecting) {
-            topHolder.addView(normalBar());
-        } else {
-            topHolder.addView(selectBar());
-        }
+        topHolder.addView(selecting ? selectBar() : normalBar());
+        if (!selecting && !dir.isEmpty()) topHolder.addView(searchRow());
     }
 
     private LinearLayout normalBar() {
-        LinearLayout bar = Design.topBar(this, dir.isEmpty() ? getString(R.string.ne_docs_title) : Paths.name(dir));
-        if (!dir.isEmpty()) {
+        boolean home = dir.isEmpty();
+        LinearLayout bar = home ? Design.topBarBare(this) : Design.topBar(this, Paths.name(dir));
+        if (home) {
+            hostField(bar);
+        } else {
             TextView back = Design.iconAction(this, "←");
             back.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -253,7 +260,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
             });
             bar.addView(back, 0);
         }
-        if (dir.isEmpty()) {
+        if (home) {
             TextView sort = Design.iconAction(this, "⇅");
             sort.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -272,6 +279,23 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         });
         bar.addView(more);
         return bar;
+    }
+
+    /** 搜索框在首页顶栏里，进文件夹后放到顶栏下面一行 —— 同一个 EditText 只换父亲。 */
+    private void hostField(LinearLayout parent) {
+        EditText f = head.field();
+        if (f.getParent() instanceof ViewGroup) {
+            ((ViewGroup) f.getParent()).removeView(f);
+        }
+        parent.addView(f, head.fieldParams(36));
+    }
+
+    private LinearLayout searchRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 2));
+        hostField(row);
+        return row;
     }
 
     private LinearLayout selectBar() {
@@ -319,7 +343,10 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     }
 
     private void renderBreadcrumb() {
+        // 首页不放面包屑：原来第一格是「方恒笔记」，现在这个位置已经是搜索框了
+        crumbHolder.setVisibility(dir.isEmpty() ? View.GONE : View.VISIBLE);
         crumbHolder.removeAllViews();
+        if (dir.isEmpty()) return;
         for (String[] seg : Paths.breadcrumb(dir)) {
             if (crumbHolder.getChildCount() > 0) {
                 crumbHolder.addView(separator());

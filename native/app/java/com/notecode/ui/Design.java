@@ -31,6 +31,14 @@ public final class Design {
 
     // ── 顶栏 ─────────────────────────────────────
     public static LinearLayout topBar(Context c, String title) {
+        LinearLayout bar = topBarBare(c);
+        bar.addView(Ui.titleText(c, title), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return bar;
+    }
+
+    /** 空顶栏：不塞标题，留给调用方自己放（首页把搜索框直接放进来）。 */
+    public static LinearLayout topBarBare(Context c) {
         LinearLayout bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -38,10 +46,6 @@ public final class Design {
         bar.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 6), 0);
         bar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, TOP_BAR)));
-
-        TextView t = Ui.titleText(c, title);
-        bar.addView(t, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return bar;
     }
 

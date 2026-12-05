@@ -40,9 +40,19 @@ final class HomeData {
                     return item.path;
                 }
             });
+            // 首页规矩：不管手动顺序怎么排，文件夹永远在笔记 / 导图 / 多维表上面
+            base = Order.groupFirst(base, FOLDERS_FIRST);
         }
         return HomeHead.filter(base, filter);
     }
+
+    /** 文件夹优先（v0.15 用户要求：文件夹永远在最上面）。 */
+    private static final Order.Match<Entry> FOLDERS_FIRST = new Order.Match<Entry>() {
+        @Override
+        public boolean test(Entry e) {
+            return e.folder;
+        }
+    };
 
     /** 全文搜索：正文只读一次，之后复用。 */
     static List<Entry> searchRows(NoteRepository repo, Map<String, String> bodies,

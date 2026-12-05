@@ -74,9 +74,29 @@ public final class Order {
         return out;
     }
 
+    /**
+     * 稳定分组：满足 [first] 的排前面，其余按原有相对顺序跟在后面。
+     * 首页用它把文件夹永远顶在笔记 / 导图 / 多维表上面（组内顺序不变）。
+     */
+    public static <T> List<T> groupFirst(List<T> rows, Match<T> first) {
+        List<T> head = new ArrayList<T>();
+        List<T> tail = new ArrayList<T>();
+        for (T row : rows) {
+            if (first.test(row)) head.add(row);
+            else tail.add(row);
+        }
+        head.addAll(tail);
+        return head;
+    }
+
     /** 取路径的小接口（避免 util 依赖 data 包）。 */
     public interface KeyOf<T> {
         String of(T item);
+    }
+
+    /** 分组判断的小接口（同样避免 util 依赖 data 包）。 */
+    public interface Match<T> {
+        boolean test(T item);
     }
 
     /** 把 [path] 上移/下移一格，返回新顺序。 */

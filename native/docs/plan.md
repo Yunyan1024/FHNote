@@ -1,11 +1,11 @@
-# 方恒笔记 开发计划（v0.14）
+# 方恒笔记 开发计划（v0.15）
 
 | 项目 | 内容 |
 |---|---|
-| 当前版本 | **v0.14** |
-| 对应 PRD | v0.14（`native/docs/PRD.md`） |
+| 当前版本 | **v0.15** |
+| 对应 PRD | v0.15（`native/docs/PRD.md`） |
 | 状态 | 已交付 |
-| 对应功能日志 | `native/guard/coverage.json`（G01–G37） |
+| 对应功能日志 | `native/guard/coverage.json`（G01–G38） |
 | 执行方式 | 不跑 Gradle：`bash native/build.sh` 直接 aapt + javac + d8 + apksigner；出包前必过四道机器检查 |
 
 > 写法：每发一版，在下面加一节，按「目标与不做 / 功能拆解 / 涉及文件 / 分步顺序 / 受影响旧功能 / 验证回归 / 风险回滚」写。
@@ -18,7 +18,51 @@
 3. 同一条提交里做三件事：升版本号 → `docs/changelog.md` 顶部加一节（带 `@prd` / `@plan`）→ 冻结 `docs/v<版本>/PRD.md`、`plan.md`
 4. 出包前 `bash build.sh` 必须全绿：功能护栏 / 代码卫生 / 清单一致性 / 版本一致性 / 签名
 
-## 1. v0.14（当前）· 圆角 + 思维导图修好
+## 1. v0.15（当前）· 首页顶栏改搜索框 + 文件夹置顶
+
+### 1.1 目标与不做
+
+- 目标一：文档主页的「方恒笔记」标题位置换成常驻搜索框，页面顶部只剩一条通栏
+- 目标二：首页文件夹永远排在笔记 / 导图 / 多维表上面，手动排序不越过这条规矩
+- 不做：不动搜索算法（标题优先、正文片段仍是 `util/Search`）；不动文件夹页（进文件夹后仍显示面包屑）
+
+### 1.2 功能拆解
+
+| 项 | 做法 |
+|---|---|
+| 顶栏放搜索框 | `Design` 新增 `topBarBare(c)`（不塞标题的空顶栏），`topBar()` 复用它；`HomeHead` 只造框和提示，框本身交给页面放 |
+| 页面拼装 | `DocsActivity.normalBar()`：首页把 `head.field()` 直接加进顶栏（高 36dp、占满剩余宽度），⇅ / ⋮ 照旧在右侧 |
+| 打字不被打断 | `renderTopBar()` 按「选择模式 + dir」算指纹，没变就不重建；只有进出文件夹、进出多选时才换父亲 |
+| 面包屑 | 首页 `crumbHolder` 直接 `GONE`（第一格原来就是「方恒笔记」），进文件夹才显示 |
+| 文件夹置顶 | `util/Order.groupFirst()`（G38）+ `HomeData.rows()` 在 `order.json` 之后再过一遍，文件夹整组提前，组内顺序不变 |
+
+### 1.3 涉及文件
+
+`docs/DocsActivity.java`、`docs/HomeHead.java`、`docs/HomeData.java`、`ui/Design.java`、
+`util/Order.java`、`test/java/TestMain.java`、`guard/coverage.json`、`guard/baseline.json`、
+`docs/PRD.md`、`docs/plan.md`、`docs/changelog.md`、`docs/v0.15/`、`app/AndroidManifest.xml`、`build.sh`。
+
+### 1.4 受影响旧功能
+
+| 编号 | 功能 | 影响 |
+|---|---|---|
+| G19 | 首页搜索 | 同一个 `EditText` 实例换位置，搜索逻辑原样；首页打字不再触发顶栏重建 |
+| G24 | 手动顺序 | `order.json` 仍然生效，但只在文件夹组、文件组内部生效（这是本版用户要求） |
+| G22 | 首页条目拆分 | 不变：`Databases/` 与 `Mindmaps/` 仍然各拆一行 |
+| G06 | 面包屑层级 | 仅首页隐藏；文件夹页的分段与点击跳转不变 |
+
+### 1.5 验证与回归
+
+- `bash native/test/run_all.sh`：211 → 215 条断言（新增 G38 四条：文件夹排最前 / 文件相对顺序不变 / 不丢条目 / 全是文件夹时原样）
+- `bash native/build.sh`：护栏 / 卫生 / 清单 / 版本 / 签名五道全绿
+- 真机：首页顶栏是搜索框、搜得到；进文件夹有面包屑和返回；新建笔记后文件夹仍在最上面
+
+### 1.6 风险与回滚
+
+- 风险：输入框换父亲导致焦点丢失 —— 已用顶栏指纹规避，只有进出文件夹/多选才重建；回滚只需恢复 `renderTopBar()` 无条件重建 + `HomeHead.view()`。
+- 风险：文件夹置顶打乱用户手动顺序 —— 组内顺序保留，用户要求的就是这条规矩；回滚删掉 `HomeData.rows()` 里的 `Order.groupFirst()`。
+
+## 2. v0.14 · 圆角 + 思维导图修好
 
 ### 1.1 目标与不做
 
