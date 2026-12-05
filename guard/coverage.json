@@ -463,13 +463,13 @@
       "files": [
         "core/test/storage/workspace_memory_test.dart"
       ],
-      "note": "11 条用例守住浏览器那套存储：笔记读写、文件树、重命名保留 .md、复制/删除、元数据与卡片索引往返、附件去重、迁移空操作。app 侧的平台垫片与入口隐藏在 CI 侧校验",
+      "note": "浏览器那套存储仍在（11 条用例守住笔记读写/文件树/重命名/复制删除/元数据往返/附件去重）。2026-12-05 起网页版停用：不再构建 Flutter 网页版，Pages 只部署一张停用说明页；app 侧平台垫片保留，等重写新网页版时复用",
       "ciChecks": [
         {
-          "file": ".github/workflows/web.yml",
+          "file": ".github/workflows/pages-retired.yml",
           "mustContain": [
-            "flutter build web",
-            "deploy-pages"
+            "deploy-pages",
+            "web-retired"
           ]
         },
         {

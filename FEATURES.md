@@ -104,7 +104,7 @@
 | F-83 | App 内检查更新 | 读 GitHub `releases/latest`，固定下载链接 `apk-latest` |
 | F-84 | 功能护栏 | `F-xx ↔ 测试` 台账 + 只增不减基线；CI 第一步跑，删测试 / 删功能 / 新功能没测试直接红 |
 | F-85 | 开工模板 | `templates/project-guard/`：三份台账 + 护栏脚本 + CI + 脚手架，新项目照着装一遍就有护栏 |
-| F-87 | Web 版 | 浏览器打开即用（https://yunyan1024.github.io/NoteCode/），数据存 localStorage（`notecode:v1:` 前缀，刷新不丢）；相册/视频/安装更新/附件/存储位置/云备份在网页版降级隐藏；实现见 `app/lib/platform/` 垫片 + core 内存 `Workspace` |
+| F-87 | Web 版 | 浏览器打开即用（https://yunyan1024.github.io/NoteCode/），数据存 localStorage（`notecode:v1:` 前缀，刷新不丢）；相册/视频/安装更新/附件/存储位置/云备份在网页版降级隐藏；实现见 `app/lib/platform/` 垫片 + core 内存 `Workspace`。**2026-12-05 停用**：与 Java 原生版不是一套代码，Pages 改为只放停用说明页，代码保留待重写新网页版 |
 
 ### I. 项目文档（App 内浏览）
 | 编号 | 功能 | 说明 |

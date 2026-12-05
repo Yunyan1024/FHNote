@@ -278,7 +278,7 @@
       "templates/project-guard/.github/workflows/verify-guard.yml"
     ],
     "F-87": [
-      ".github/workflows/web.yml",
+      ".github/workflows/pages-retired.yml",
       "app/lib/platform/local_fs.dart",
       "app/lib/platform/local_store.dart",
       "app/lib/app_state.dart",
