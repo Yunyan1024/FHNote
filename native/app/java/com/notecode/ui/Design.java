@@ -124,9 +124,8 @@ public final class Design {
                 Intent i = new Intent(act, target);
                 act.startActivity(i);
                 act.finish();
-                // 切换页面的淡入淡出（1.1.0 之前用的系统转场，后来被
-                // FLAG_ACTIVITY_NO_ANIMATION 关掉了，这里补回来）
-                act.overridePendingTransition(R.anim.nc_fade_in, R.anim.nc_fade_out);
+                // 切页面用系统默认转场：自定义淡入淡出在真机上会闪屏（0.02 试过），
+                // 所以这里既不 overridePendingTransition，也不加 NO_ANIMATION
             }
         });
         return col;

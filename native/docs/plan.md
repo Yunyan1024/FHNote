@@ -1,6 +1,6 @@
-# 方恒笔记 开发计划（v0.02）
+# 方恒笔记 开发计划（v0.03）
 
-> 对应 PRD：v0.02　·　状态：已交付　·　更新日期：2026-12-05
+> 对应 PRD：v0.03　·　状态：已交付　·　更新日期：2026-12-05
 > 执行方式：不跑 Gradle，`native/build.sh` 直接 aapt + javac + d8 + apksigner 出包；
 > 每一步都要过功能护栏、代码卫生、清单一致性三道机器检查。
 
@@ -64,6 +64,11 @@
 - 底栏：图标固定 22dp 方框、`setIncludeFontPadding(false)`、2dp 间距
 - 切换动画：删 `FLAG_ACTIVITY_NO_ANIMATION`，改用 `overridePendingTransition(nc_fade_in, nc_fade_out)`
 - 发版规则：每份安装包升一级版本号，`versionCode` 只增不减
+
+**P8 0.03 回滚动画方案**
+
+- 撤掉 `overridePendingTransition`，回到系统默认 Activity 转场（真机不再闪屏）
+- 删掉 `res/anim/` 下不再引用的两个 alpha 动画
 
 ## 4. 受影响旧功能与隔离
 
