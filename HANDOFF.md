@@ -250,21 +250,28 @@ F-107 自动保存 / F-108 顶栏保存状态
 
 **实测数据（同一份代码，GitHub Actions）**
 
-| 步骤 | 改之前 | 冷缓存首次 | 热缓存稳态 |
+| 步骤 | 最初 | 只加缓存 | 最终（去掉重复测试 + 闸门） |
 |---|---|---|---|
-| 安装 Flutter | 42s | 24s | 22s |
-| 构建 release APK | 254s | 285s | **199s** |
-| 总计 | 396s | 429s | **357s** |
+| 安装 Flutter | 42s | 22s | 21s |
+| 重跑测试（core+widget+analyze） | 92s | 92s | **0s**（改为查 verify 结果） |
+| 构建 release APK | 254s | 199s | **164s** |
+| 预热 Gradle（恢复） | — | 15s | 14s |
+| Post 保存 Gradle 缓存 | — | 6s | 20s |
+| **整趟总计** | **396s** | 357s | **241s（-39%）** |
 
 **做了什么**
 1. `gradle/actions/setup-gradle@v6`：缓存 Gradle User Home（依赖 / wrapper 发行版 / transform / 本地 build cache）。
    冷缓存那趟会多花 ~26s 建缓存，属于一次性开销。
 2. `flutter build apk --release --target-platform android-arm64`：只编自己手机的架构。
-   **APK 从 60.7MB 降到 21.5MB**（少编 armeabi-v7a / x86_64）。将来要装模拟器或老机器就把这参数去掉。
-3. Flutter 版本三个 workflow 全部钉死 `3.50.2`：用 stable 浮动通道时一升级 SDK 缓存全废。升级时改这三处。
-4. **打包 APK 改成只手动触发**（`build.yml` 的 `on:` 只剩 `workflow_dispatch`）：
-   平时 push 到 master 只跑「验证（测试）」和「打包网页版」（各 ~2 分钟）。
-   出包命令：`node tool/dev/release.mjs`（或 GitHub 网页 Actions → 打包 APK → Run workflow）。
+   **APK 从 60.7MB 降到 21.5MB**。将来要装模拟器或老机器就把这参数去掉。
+3. Flutter 版本三个 workflow 全部钉死 `3.50.2`：浮动 stable 通道一升级 SDK 缓存全废。升级时改这三处。
+4. **打包 APK 只手动触发**（`on:` 只有 `workflow_dispatch`），平时 push 只跑验证 + 网页版（各 ~2 分钟）。
+   出包：`node tool/dev/release.mjs`（支持 `--ref` / `--dry-run`）。
+5. **打包前不再重跑测试**，改为 `.github/scripts/require_verify_green.py`：查同一 SHA 的 verify 结果，
+   成功放行 / 在跑就等（最多 15 分钟）/ 失败直接让打包红。**不重复跑，也发不出没测过的包。**
+6. `android/gradle.properties` 加 `org.gradle.caching=true` + `parallel`。
+   ⚠️ **别开 `org.gradle.configuration-cache`** —— Flutter 的 Gradle 插件不兼容，实测直接
+   "Configuration cache problems found in this build" 构建失败。
 
-**剩下的 199s 是什么**：Dart AOT + R8 + Gradle 组装，源码每次变、缓存救不了。
-想再快只能换更快的机器（付费 runner / 自托管），或者继续减少打包次数。
+**剩下的 164 秒是什么**：Dart AOT 编译 + R8 + Gradle 组装，源码每次变、缓存救不了。
+想再快只能换更快的机器（付费 runner / 自己电脑做自托管），或者继续减少打包次数。
