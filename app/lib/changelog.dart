@@ -20,6 +20,14 @@ class ChangelogEntry {
 /// 更新记录（倒序，最新在前）。
 const List<ChangelogEntry> kChangelog = [
   ChangelogEntry(
+    version: '0.7.3',
+    date: '2026-12-05',
+    items: [
+      '更新记录页顶部新增「文档版本」：直接显示这一版对应的 PRD 版本和开发计划版本',
+      '点这两个版本条就能看原文，不用自己翻到文档里找版本号',
+    ],
+  ),
+  ChangelogEntry(
     version: '0.7.2',
     date: '2026-12-05',
     items: [

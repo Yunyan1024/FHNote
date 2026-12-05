@@ -609,6 +609,12 @@
         "app/test/editor_autosave_test.dart"
       ],
       "note": "顶栏状态流转「已保存 → 未保存 → 已保存」；写盘失败显示「保存失败」，点状态条重试成功"
+    },
+    "F-109": {
+      "files": [
+        "app/test/changelog_doc_versions_test.dart"
+      ],
+      "note": "版本号解析（PRD 的「当前版本」与计划的一级标题两种写法、读不到返回 null）；更新记录页顶部显示 PRD/计划版本且位置在公告之上；点版本条进阅读页；文档缺失时显示「—」且公告与底部入口仍在"
     }
   }
 }

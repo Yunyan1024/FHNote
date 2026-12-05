@@ -247,6 +247,9 @@
     ],
     "F-108": [
       "app/test/editor_autosave_test.dart"
+    ],
+    "F-109": [
+      "app/test/changelog_doc_versions_test.dart"
     ]
   },
   "ciFiles": {
@@ -291,6 +294,7 @@
     "app/test/card_manager_page_test.dart": 27,
     "app/test/cards_add_sheet_test.dart": 12,
     "app/test/cards_page_test.dart": 8,
+    "app/test/changelog_doc_versions_test.dart": 4,
     "app/test/changelog_page_test.dart": 3,
     "app/test/database_page_test.dart": 2,
     "app/test/docs_folder_nav_test.dart": 9,
@@ -350,8 +354,8 @@
     "core/test/update/version_test.dart": 11
   },
   "totals": {
-    "features": 67,
-    "testFiles": 61,
-    "cases": 596
+    "features": 68,
+    "testFiles": 62,
+    "cases": 600
   }
 }
