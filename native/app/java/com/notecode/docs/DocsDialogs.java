@@ -45,15 +45,7 @@ final class DocsDialogs {
         this.host = host;
     }
 
-    private EditText prompt(String hint, String initial) {
-        EditText input = new EditText(act);
-        input.setHint(hint);
-        input.setText(initial == null ? "" : initial);
-        input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(Ui.TEXT3);
-        return input;
-    }
-
+    /** 改名用的输入弹层。 */
     private void ask(String title, EditText input, final Callback cb) {
         new AlertDialog.Builder(act)
                 .setTitle(title)
@@ -72,7 +64,17 @@ final class DocsDialogs {
         void run(String text);
     }
 
-    // ── 新建 ─────────────────────────────────────
+    /** 改名等地方还要用：一个带提示语的输入框。 */
+    private EditText prompt(String hint, String initial) {
+        EditText input = new EditText(act);
+        input.setHint(hint);
+        input.setText(initial == null ? "" : initial);
+        input.setTextColor(Ui.TEXT);
+        input.setHintTextColor(Ui.TEXT3);
+        return input;
+    }
+
+    // ── 新建（直接建文件，名字事后再改）──────────
     void createMenu() {
         String where = host.currentDir().isEmpty() ? act.getString(R.string.ne_root_dir)
                 : host.currentDir();
@@ -92,67 +94,55 @@ final class DocsDialogs {
                 });
     }
 
+    /** 直接建一篇笔记（名字用默认的，事后再改），建完就打开。 */
     private void newNote() {
-        final EditText input = prompt("笔记名称", "");
-        ask("新建笔记", input, new Callback() {
-            @Override
-            public void run(String name) {
-                if (name.isEmpty()) return;
-                NoteRef ref = repo.create(Paths.join(host.currentDir(), name + ".md"));
-                host.refresh();
-                Entry created = null;
-                for (Entry e : host.entries()) {
-                    if (e.path.equals(ref.path)) created = e;
-                }
-                if (created != null) host.openEntry(created);
-            }
-        });
+        NoteRef ref = repo.create(act.getString(R.string.ne_untitled_note));
+        host.refresh();
+        Entry created = null;
+        for (Entry e : host.entries()) {
+            if (e.path.equals(ref.path)) created = e;
+        }
+        if (created != null) host.openEntry(created);
     }
 
+    /** 直接建一个文件夹，名字默认，事后再改。 */
     private void newFolder() {
-        final EditText input = prompt("文件夹名称", "");
-        ask("新建文件夹", input, new Callback() {
-            @Override
-            public void run(String name) {
-                if (name.isEmpty()) return;
-                repo.createFolder(host.currentDir(), name);
-                host.refresh();
-            }
-        });
+        repo.createFolder(host.currentDir(), act.getString(R.string.ne_untitled_folder));
+        host.refresh();
     }
 
-    /** 新建多维表格：建 Databases/<名字>/_schema.md，然后直接打开。 */
+    /** 直接建一张多维表格（默认表结构），建完打开。 */
     private void newDatabase() {
-        final EditText input = prompt(act.getString(R.string.ne_db_name), "");
-        ask(act.getString(R.string.ne_new_db_action), input, new Callback() {
-            @Override
-            public void run(String name) {
-                if (name.isEmpty()) return;
-                new com.notecode.data.DatabaseStore(repo).create(name);
-                host.refresh();
-                android.content.Intent i = new android.content.Intent(act,
-                        com.notecode.db.DatabaseActivity.class);
-                i.putExtra(com.notecode.db.DatabaseActivity.EXTRA_DB, name);
-                act.startActivity(i);
-            }
-        });
+        com.notecode.data.DatabaseStore store = new com.notecode.data.DatabaseStore(repo);
+        String name = unique(store.databases(), act.getString(R.string.ne_untitled_db));
+        store.create(name);
+        host.refresh();
+        android.content.Intent i = new android.content.Intent(act,
+                com.notecode.db.DatabaseActivity.class);
+        i.putExtra(com.notecode.db.DatabaseActivity.EXTRA_DB, name);
+        act.startActivity(i);
     }
 
-    /** 新建思维导图：建 Mindmaps/<名字>.md，然后直接打开。 */
+    /** 直接建一张思维导图，建完打开。 */
     private void newMindmap() {
-        final EditText input = prompt(act.getString(R.string.ne_map_name), "");
-        ask(act.getString(R.string.ne_new_map_action), input, new Callback() {
-            @Override
-            public void run(String name) {
-                if (name.isEmpty()) return;
-                new com.notecode.data.MindmapStore(repo).create(name);
-                host.refresh();
-                android.content.Intent i = new android.content.Intent(act,
-                        com.notecode.mm.MindmapActivity.class);
-                i.putExtra(com.notecode.mm.MindmapActivity.EXTRA_NAME, name);
-                act.startActivity(i);
-            }
-        });
+        com.notecode.data.MindmapStore store = new com.notecode.data.MindmapStore(repo);
+        String name = unique(store.mindmaps(), act.getString(R.string.ne_untitled_map));
+        store.create(name);
+        host.refresh();
+        android.content.Intent i = new android.content.Intent(act,
+                com.notecode.mm.MindmapActivity.class);
+        i.putExtra(com.notecode.mm.MindmapActivity.EXTRA_NAME, name);
+        act.startActivity(i);
+    }
+
+    /** 重名就加序号：未命名表格 → 未命名表格 2 → … */
+    private static String unique(java.util.List<String> existing, String base) {
+        if (!existing.contains(base)) return base;
+        for (int i = 2; i < 1000; i++) {
+            String candidate = base + " " + i;
+            if (!existing.contains(candidate)) return candidate;
+        }
+        return base + " " + System.currentTimeMillis();
     }
 
     // ── 行菜单 ───────────────────────────────────

@@ -228,6 +228,10 @@
 
     <string name="ne_doc_plan">开发计划</string>
 
+    <string name="ne_untitled_note">未命名笔记</string>
+    <string name="ne_untitled_folder">新建文件夹</string>
+    <string name="ne_untitled_db">未命名表格</string>
+    <string name="ne_untitled_map">未命名导图</string>
     <string name="ne_new_db_action">新建多维表格</string>
     <string name="ne_new_map_action">新建思维导图</string>
     <string name="ne_db_name">表格名称</string>
