@@ -63,8 +63,14 @@ void main() {
 
     expect(find.text('PRD —'), findsOneWidget);
     expect(find.text('开发计划 —'), findsOneWidget);
-    // 底部老入口（F-88）还在，公告也还在
-    expect(find.byKey(const Key('doc-open-prd')), findsOneWidget);
+    // 公告照常在首屏
     expect(find.text('v${kChangelog.first.version}'), findsOneWidget);
+    // 底部老入口（F-88）还在：滚到底才看得到（13 条公告 + 版本条，一屏放不下）
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('doc-open-prd')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('doc-open-prd')), findsOneWidget);
   });
 }
