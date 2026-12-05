@@ -27,8 +27,12 @@ import com.notecode.util.Paths;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** 文档页：根目录平铺 → 点文件夹进子页面（面包屑）→ 每行 ⋮ → 长按多选。 */
@@ -43,6 +47,11 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     private LinearLayout topHolder;
     private LinearLayout crumbHolder;
     private EntriesAdapter adapter;
+    /** v0.7.1 对齐：搜索词 / 类型筛选 / 正文缓存。 */
+    private HomeHead head;
+    private String query = "";
+    private String filter = "all";
+    private Map<String, String> bodies;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -119,11 +128,32 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
 
         topHolder = new LinearLayout(this);
         topHolder.setOrientation(LinearLayout.VERTICAL);
         root.addView(topHolder, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        head = new HomeHead(this, new HomeHead.Listener() {
+            @Override
+            public void onQueryChanged(String q) {
+                query = q;
+                render();
+            }
+
+            @Override
+            public void onFilterChanged(String type) {
+                filter = type;
+                render();
+            }
+
+            @Override
+            public void onOpenRecent(Entry row) {
+                open(row);
+            }
+        });
+        root.addView(head.view(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         crumbHolder = new LinearLayout(this);
@@ -133,17 +163,26 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         root.addView(crumbHolder, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 Ui.dp(this, 34)));
 
+        root.addView(buildListArea(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(Design.bottomNav(this, 0));
+        setContentView(root);
+    }
+
+    /** 列表 + 右下角 ＋：抽出来是因为 buildUi 再长就过卫生检查的 80 行了。 */
+    private FrameLayout buildListArea() {
         adapter = new EntriesAdapter(this, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Entry e = findEntry(String.valueOf(v.getTag()));
+                Entry e = findEntry(String.valueOf(v.getTag(
+                        com.notecode.app.R.id.tag_path)));
                 if (e != null) dialogs.entryMenu(e);
             }
         });
         ListView list = new ListView(this);
-        list.setDivider(null);
-        list.setBackgroundColor(Ui.BG);
-        list.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 96));
+        list.setBackground(Ui.background(list.getContext()));
+        list.setPadding(0, 0, 0, Ui.dp(this, 96));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(Ui.BORDER));
+        list.setDividerHeight(Math.max(1, Ui.dp(this, 1)));
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
@@ -179,21 +218,33 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
             }
         });
         Design.attachFab(stage, fab);
-        root.addView(frame, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        root.addView(Design.bottomNav(this, 0));
-        setContentView(root);
+        return frame;
     }
 
     // ── 渲染 ─────────────────────────────────────
     private void render() {
         entries.clear();
-        entries.addAll(repo.entries(dir));
+        String q = query.trim();
+        if (q.isEmpty()) {
+            entries.addAll(HomeData.rows(repo, dir, filter));
+        } else {
+            if (bodies == null) bodies = HomeData.bodies(repo);
+            entries.addAll(HomeData.searchRows(repo, bodies, q, filter));
+        }
         selected.retainAll(pathsOf(entries));
         if (selecting && selected.isEmpty()) selecting = false;
         adapter.setData(entries);
         adapter.setSelecting(selecting, selected);
         renderTopBar();
         renderBreadcrumb();
+        renderHead(q);
+    }
+
+    /** 首页头部：最近打开横排 + 搜不到时的提示。 */
+    private void renderHead(String q) {
+        boolean atHome = dir.isEmpty() && q.isEmpty() && "all".equals(filter);
+        head.setRecent(atHome ? HomeData.recentRows(repo) : new ArrayList<Entry>(), 5);
+        head.showEmptyHint(q, !q.isEmpty() && entries.isEmpty());
     }
 
     private void renderTopBar() {
@@ -206,7 +257,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     }
 
     private LinearLayout normalBar() {
-        LinearLayout bar = Design.topBar(this, dir.isEmpty() ? "NoteCode" : Paths.name(dir));
+        LinearLayout bar = Design.topBar(this, dir.isEmpty() ? getString(R.string.ne_docs_title) : Paths.name(dir));
         if (!dir.isEmpty()) {
             TextView back = Design.iconAction(this, "←");
             back.setOnClickListener(new View.OnClickListener() {
@@ -217,6 +268,16 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
                 }
             });
             bar.addView(back, 0);
+        }
+        if (dir.isEmpty()) {
+            TextView sort = Design.iconAction(this, "⇅");
+            sort.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openSortDialog();
+                }
+            });
+            bar.addView(sort);
         }
         TextView more = Design.iconAction(this, "⋮");
         more.setOnClickListener(new View.OnClickListener() {
@@ -310,20 +371,32 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         return t;
     }
 
-    // ── 动作 ─────────────────────────────────────
-    private void open(Entry e) {
-        if (e.folder) {
-            if (e.path.startsWith("Databases/") && e.path.indexOf('/', 10) < 0) {
-                Intent i = new Intent(this, com.notecode.db.DatabaseActivity.class);
-                i.putExtra(com.notecode.db.DatabaseActivity.EXTRA_DB, Paths.name(e.path));
-                startActivity(i);
-                return;
+
+    /** 排序模式：拿到当前首页顺序，↑↓ 调完保存到 order.json。 */
+    private void openSortDialog() {
+        if (!dir.isEmpty()) return;
+        SortDialog.show(this, repo.homeEntries(), new SortDialog.OnSave() {
+            @Override
+            public void saved(List<String> paths) {
+                repo.saveOrder(paths);
+                render();
             }
+        });
+    }
+
+    private void open(Entry e) {
+        if (e.isDatabase()) {
+            Intent i = new Intent(this, com.notecode.db.DatabaseActivity.class);
+            i.putExtra(com.notecode.db.DatabaseActivity.EXTRA_DB, e.title);
+            startActivity(i);
+            return;
+        }
+        if (e.folder) {
             dir = e.path;
             render();
             return;
         }
-        if (e.path.startsWith("Mindmaps/")) {
+        if (e.isMindmap()) {
             Intent m = new Intent(this, com.notecode.mm.MindmapActivity.class);
             String[] parts = e.path.split("/");
             String file = parts[parts.length - 1];
@@ -332,6 +405,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
             startActivity(m);
             return;
         }
+        if (!e.path.startsWith("Mindmaps/")) repo.touchRecent(e.path);
         Intent i = new Intent(this, EditorActivity.class);
         i.putExtra(EditorActivity.EXTRA_PATH, e.path);
         startActivity(i);
@@ -380,7 +454,7 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
                 + "\n\n" + (path == null ? "(日志写不进去)" : "已写入 " + path)
                 + "\n\n" + sw.toString());
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackground(Ui.background(sv.getContext()));
         sv.addView(t);
         setContentView(sv);
     }

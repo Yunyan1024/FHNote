@@ -37,7 +37,10 @@ public class DatabaseActivity extends Activity {
     private LinearLayout sheet;
     private android.widget.EditText search;
     private String query = "";
-    private boolean gallery;
+    /** 0=表格 1=画廊 2=看板 */
+    private int viewMode;
+    private TextView viewToggle;
+    private String boardColumn = "";
     private String sortColumn = "";
     private boolean sortDesc;
 
@@ -54,21 +57,47 @@ public class DatabaseActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
         LinearLayout bar = Design.topBar(this, db);
-        TextView view = Ui.action(this, getString(gallery
-                ? R.string.ne_db_view_table : R.string.ne_db_view_gallery));
+        TextView view = Ui.action(this, getString(R.string.ne_db_view_table));
         view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                gallery = !gallery;
+                viewMode = (viewMode + 1) % 3;
                 render();
             }
         });
+        view.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (viewMode == 2) pickBoardColumn();
+                return true;
+            }
+        });
         bar.addView(view);
+        this.viewToggle = view;
         root.addView(bar, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        root.addView(searchWrap());
+        sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 96));
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setBackground(Ui.background(hsv.getContext()));
+        ScrollView vsv = new ScrollView(this);
+        vsv.setBackground(Ui.background(vsv.getContext()));
+        vsv.addView(hsv);
+        hsv.addView(sheet);
+        root.addView(vsv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        root.addView(fabWrap());
+        setContentView(root);
+        render();
+    }
+
+    /** 搜索框（过滤行）。 */
+    private LinearLayout searchWrap() {
         search = new android.widget.EditText(this);
         search.setHint(R.string.ne_db_search_hint);
         search.setTextColor(Ui.TEXT);
@@ -95,19 +124,12 @@ public class DatabaseActivity extends Activity {
         searchWrap.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 4));
         searchWrap.addView(search, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(searchWrap);
 
-        sheet = new LinearLayout(this);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 96));
-        HorizontalScrollView hsv = new HorizontalScrollView(this);
-        hsv.setBackgroundColor(Ui.BG);
-        ScrollView vsv = new ScrollView(this);
-        vsv.setBackgroundColor(Ui.BG);
-        vsv.addView(hsv);
-        hsv.addView(sheet);
-        root.addView(vsv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        return searchWrap;
+    }
 
+    /** 右下角 ＋（加一行）。 */
+    private LinearLayout fabWrap() {
         TextView fab = Ui.fab(this);
         fab.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -119,9 +141,7 @@ public class DatabaseActivity extends Activity {
         fabWrap.setGravity(Gravity.END);
         fabWrap.setPadding(0, 0, Ui.dp(this, 16), Ui.dp(this, 12));
         fabWrap.addView(fab, Ui.lp(Ui.dp(this, 56), Ui.dp(this, 56)));
-        root.addView(fabWrap);
-        setContentView(root);
-        render();
+        return fabWrap;
     }
 
     private void render() {
@@ -135,7 +155,16 @@ public class DatabaseActivity extends Activity {
             }
             rows = com.notecode.util.DbQuery.sortBy(rows, sortColumn, numeric, sortDesc);
         }
-        if (gallery) {
+        if (viewToggle != null) {
+            int label = viewMode == 0 ? R.string.ne_db_view_table
+                    : (viewMode == 1 ? R.string.ne_db_view_gallery : R.string.ne_db_view_board);
+            viewToggle.setText(getString(label));
+        }
+        if (viewMode == 2) {
+            sheet.addView(boardBody(rows));
+            return;
+        }
+        if (viewMode == 1) {
             sheet.addView(galleryBody(rows));
             return;
         }
@@ -153,6 +182,100 @@ public class DatabaseActivity extends Activity {
             sheet.addView(dataRow(row));
             sheet.addView(Ui.divider(this));
         }
+    }
+
+    /** 看板视图：按单选列分组的横向列，每组一列卡片。 */
+    private View boardBody(List<DatabaseStore.Row> rows) {
+        String column = boardColumn.isEmpty() ? defaultBoardColumn() : boardColumn;
+        if (column.isEmpty()) {
+            TextView hint = Ui.secondary(this);
+            hint.setText(R.string.ne_db_board_hint);
+            hint.setPadding(Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8), 0);
+            return hint;
+        }
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+        List<com.notecode.util.Board.Group<DatabaseStore.Row>> groups =
+                com.notecode.util.Board.groupBy(rows, column,
+                        getString(R.string.ne_db_ungrouped));
+        for (com.notecode.util.Board.Group<DatabaseStore.Row> g : groups) {
+            strip.addView(boardColumnView(g));
+        }
+        hsv.addView(strip);
+        return hsv;
+    }
+
+    private String defaultBoardColumn() {
+        List<String[]> cols = new java.util.ArrayList<String[]>();
+        for (DbSchema.Col c : table.columns) cols.add(new String[] {c.name, c.type});
+        return com.notecode.util.Board.firstSelectColumn(cols);
+    }
+
+    private void pickBoardColumn() {
+        final List<String> names = new java.util.ArrayList<String>();
+        for (DbSchema.Col c : table.columns) {
+            if ("select".equals(c.type) || "multiSelect".equals(c.type)) names.add(c.name);
+        }
+        if (names.isEmpty()) {
+            android.widget.Toast.makeText(this, R.string.ne_db_board_hint,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Design.sheet(this, getString(R.string.ne_db_group_by),
+                names.toArray(new String[0]), new Design.OnPick() {
+                    @Override
+                    public void onPick(int index) {
+                        if (index < 0 || index >= names.size()) return;
+                        boardColumn = names.get(index);
+                        render();
+                    }
+                });
+    }
+
+    private LinearLayout boardColumnView(com.notecode.util.Board.Group<DatabaseStore.Row> group) {
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackground(Ui.round(this, Ui.SIDE, 10));
+        column.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                Ui.dp(this, 220), ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Ui.dp(this, 10);
+        column.setLayoutParams(lp);
+
+        TextView head = Ui.primary(this);
+        head.setText(group.name + "  " + getString(R.string.ne_db_board_count, group.rows.size()));
+        column.addView(head);
+        for (final DatabaseStore.Row row : group.rows) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(Ui.round(this, Ui.ELEV, 8));
+            card.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.topMargin = Ui.dp(this, 8);
+            card.setLayoutParams(clp);
+            TextView title = Ui.primary(this);
+            title.setText(row.title);
+            card.addView(title);
+            for (DbSchema.Col c : table.columns) {
+                String v = row.values.get(c.name);
+                if (v == null || v.isEmpty() || c.name.equals(group.name)) continue;
+                TextView line = Ui.secondary(this);
+                line.setText(c.name + "：" + v);
+                card.addView(line);
+            }
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (!table.columns.isEmpty()) editCell(row, table.columns.get(0));
+                }
+            });
+            column.addView(card);
+        }
+        return column;
     }
 
     /** 画廊视图：一行一张卡片，标题 + 各列值。 */
@@ -212,7 +335,7 @@ public class DatabaseActivity extends Activity {
             });
             cell.setTextSize(12.5f);
             cell.setTextColor(Ui.ACCENT2);
-            cell.setTypeface(Typeface.DEFAULT_BOLD);
+            cell.setTypeface(com.notecode.ui.Ui.font(this, 700));
             cell.setWidth(Ui.dp(this, CELL_W));
             cell.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
             row.addView(cell);

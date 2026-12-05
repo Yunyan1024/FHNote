@@ -37,7 +37,7 @@ public class AttachmentsActivity extends Activity {
         repo = new AttachmentRepo(new FileNoteRepository(WorkspacePaths.root(this)));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
 
         LinearLayout bar = Design.topBar(this, getString(R.string.ne_attachments));
         TextView clean = Ui.action(this, getString(R.string.ne_delete_orphans));
@@ -52,7 +52,7 @@ public class AttachmentsActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackground(Ui.background(sv.getContext()));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 24));

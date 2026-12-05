@@ -52,7 +52,7 @@ public class CardManagerActivity extends Activity implements CardRows.Host {
         store = new CardStore(WorkspacePaths.root(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
 
         topHolder = new LinearLayout(this);
         topHolder.setOrientation(LinearLayout.VERTICAL);
@@ -95,7 +95,7 @@ public class CardManagerActivity extends Activity implements CardRows.Host {
         adapter = new CardRows(this, this);
         list = new ListView(this);
         list.setDivider(null);
-        list.setBackgroundColor(Ui.BG);
+        list.setBackground(Ui.background(list.getContext()));
         list.setAdapter(adapter);
         list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
             @Override

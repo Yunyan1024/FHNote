@@ -14,6 +14,7 @@ import android.widget.TextView;
 import com.notecode.ui.ImageLoader;
 import com.notecode.ui.Ui;
 import com.notecode.util.Markdown;
+import com.notecode.util.Widths;
 
 import java.io.File;
 import java.util.List;
@@ -32,12 +33,37 @@ public class PreviewView extends LinearLayout {
         super(c);
         this.root = root;
         setOrientation(VERTICAL);
-        setBackgroundColor(Ui.BG);
+        setBackground(Ui.background(getContext()));
         setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 40));
     }
 
     public void setMediaIndex(com.notecode.data.MediaIndex index) {
         this.mediaIndex = index;
+    }
+
+    /** 预览里的块操作（就地编辑 / 上下移），由编辑器负责改源文。 */
+    public interface BlockAction {
+        void onEdit(int index, String raw);
+
+        void onMove(int index, int delta);
+    }
+
+    private BlockAction action;
+    private boolean sorting;
+
+    public void setBlockAction(BlockAction a) {
+        this.action = a;
+    }
+
+    /** 排序模式：每块右边出现 ↑↓。 */
+    public void setSorting(boolean on) {
+        if (sorting == on) return;
+        sorting = on;
+        render(cached);
+    }
+
+    public boolean isSorting() {
+        return sorting;
     }
 
     public void render(String markdown) {
@@ -48,9 +74,87 @@ public class PreviewView extends LinearLayout {
             addView(hint(getContext().getString(com.notecode.app.R.string.ne_empty_note_hint)));
             return;
         }
-        for (Markdown.Block b : blocks) {
-            addView(blockView(b));
+        for (int i = 0; i < blocks.size(); i++) {
+            Markdown.Block b = blocks.get(i);
+            View view = blockView(b);
+            if (sorting) {
+                addView(sortRow(i, view, blocks.size()));
+            } else {
+                addEditTap(i, b, view);
+                addView(view);
+            }
         }
+    }
+
+    /** 非媒体块：点一下弹框就地改这一块的源码。 */
+    private void addEditTap(final int index, Markdown.Block b, View view) {
+        if (action == null || b.kind == Markdown.Kind.MEDIA || b.kind == Markdown.Kind.HR) return;
+        view.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                editDialog(index, Markdown.parse(cached).get(index));
+            }
+        });
+    }
+
+    private void editDialog(final int index, final Markdown.Block b) {
+        final android.widget.EditText input = new android.widget.EditText(getContext());
+        input.setText(b.raw);
+        input.setTextSize(14);
+        input.setTextColor(Ui.TEXT);
+        input.setBackground(Ui.roundBorder(getContext(), Ui.ELEV, 10));
+        input.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 8),
+                Ui.dp(getContext(), 10), Ui.dp(getContext(), 8));
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(3);
+        new android.app.AlertDialog.Builder(getContext())
+                .setTitle(com.notecode.app.R.string.ne_edit_block)
+                .setView(input)
+                .setPositiveButton(com.notecode.app.R.string.ne_ok,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int which) {
+                                if (action != null) action.onEdit(index, input.getText().toString());
+                            }
+                        })
+                .setNegativeButton(com.notecode.app.R.string.ne_cancel, null)
+                .show();
+    }
+
+    /** 排序模式的一行：内容 + ↑↓。 */
+    private View sortRow(final int index, View view, int total) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(view, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(arrow("↑", index > 0, index, -1));
+        row.addView(arrow("↓", index < total - 1, index, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(getContext(), 6);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    private TextView arrow(String glyph, boolean enabled, final int index, final int delta) {
+        TextView t = new TextView(getContext());
+        t.setText(glyph);
+        t.setTextSize(15);
+        t.setTextColor(Ui.ACCENT2);
+        t.setAlpha(enabled ? 1f : 0.3f);
+        t.setPadding(Ui.dp(getContext(), 8), Ui.dp(getContext(), 4),
+                Ui.dp(getContext(), 4), Ui.dp(getContext(), 4));
+        if (enabled) {
+            t.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (action != null) action.onMove(index, delta);
+                }
+            });
+        }
+        return t;
     }
 
     private TextView hint(String text) {
@@ -76,7 +180,7 @@ public class PreviewView extends LinearLayout {
                 t.setTypeface(Typeface.MONOSPACE);
                 t.setTextSize(12.5f);
                 t.setTextColor(Ui.TEXT2);
-                t.setBackground(Ui.round(getContext(), Ui.ELEV, 6));
+                t.setBackground(Ui.glass(getContext(), 20));
                 t.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 8),
                         Ui.dp(getContext(), 10), Ui.dp(getContext(), 8));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -126,7 +230,7 @@ public class PreviewView extends LinearLayout {
     private View mediaBlock(Markdown.Block b) {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(VERTICAL);
-        box.setBackground(Ui.round(getContext(), Ui.ELEV, 6));
+        box.setBackground(Ui.glassCard(getContext(), 20));
         box.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 10),
                 Ui.dp(getContext(), 10), Ui.dp(getContext(), 10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -139,6 +243,25 @@ public class PreviewView extends LinearLayout {
         label.setTextSize(12f);
         label.setTextColor(Ui.ACCENT2);
         box.addView(label);
+        final String live = b.video || mediaIndex == null ? null : mediaIndex.liveVideoOf(b.url);
+        if (live != null) {
+            TextView badge = new TextView(getContext());
+            badge.setText("LIVE ▸ " + getContext().getString(
+                    com.notecode.app.R.string.ne_live_play));
+            badge.setTextSize(12f);
+            badge.setTextColor(Ui.ACCENT2);
+            badge.setPadding(0, Ui.dp(getContext(), 2), 0, Ui.dp(getContext(), 4));
+            badge.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    android.content.Intent i = new android.content.Intent(getContext(),
+                            com.notecode.ui.VideoActivity.class);
+                    i.putExtra(com.notecode.ui.VideoActivity.EXTRA_PATH, live);
+                    getContext().startActivity(i);
+                }
+            });
+            box.addView(badge);
+        }
 
         File file = new File(root, b.url);
         if (b.video) {
@@ -175,9 +298,54 @@ public class PreviewView extends LinearLayout {
                 return true;
             }
         });
+        box.addView(resizeHandle(iv, b.url, ratio));
         int maxPx = getResources().getDisplayMetrics().widthPixels - Ui.dp(getContext(), 60);
         ImageLoader.load(iv, file, maxPx);
         return box;
+    }
+
+    /** 右下角 ⤡：拖着改宽度比例，松手写进 media.json（对齐 Flutter F-15，简化成单点拖动）。 */
+    private View resizeHandle(final android.widget.ImageView iv, final String url,
+            final double startRatio) {
+        TextView handle = new TextView(getContext());
+        handle.setText("⤡");
+        handle.setTextSize(16);
+        handle.setTextColor(Ui.ACCENT2);
+        handle.setGravity(android.view.Gravity.END);
+        handle.setPadding(0, Ui.dp(getContext(), 2), 0, Ui.dp(getContext(), 2));
+        handle.setOnTouchListener(new android.view.View.OnTouchListener() {
+            private float startX;
+            private double base;
+
+            @Override
+            public boolean onTouch(android.view.View v, android.view.MotionEvent e) {
+                int width = getResources().getDisplayMetrics().widthPixels;
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        startX = e.getRawX();
+                        base = mediaIndex == null ? startRatio : mediaIndex.widthOf(url);
+                        v.getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        double next = Widths.clamp(base + (e.getRawX() - startX) / width);
+                        int px = (int) (width * next - Ui.dp(getContext(), 70) * next);
+                        android.view.ViewGroup.LayoutParams lp = iv.getLayoutParams();
+                        lp.width = Math.max(Ui.dp(getContext(), 80), px);
+                        iv.setLayoutParams(lp);
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        double finalRatio = Widths.clamp(base
+                                + (e.getRawX() - startX) / width);
+                        if (mediaIndex != null) mediaIndex.setWidth(url, finalRatio);
+                        render(cached);
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+        return handle;
     }
 
     /** 长按图片：选宽度比例，存进 .notecode/media.json（F-14 的宽度侧车）。 */
@@ -212,7 +380,7 @@ public class PreviewView extends LinearLayout {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setLineSpacing(Ui.dp(getContext(), 3), 1f);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Ui.font(getContext(), 700));
         t.setText(inlineSpan(text, bold));
         return t;
     }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoteCode 原生</string>
-    <string name="ne_docs_title">NoteCode</string>
+    <string name="app_name">方恒笔记</string>
+    <string name="ne_docs_title">方恒笔记</string>
     <string name="ne_empty">还没有内容，点右上角 ＋ 新建</string>
     <string name="ne_new_note">新建笔记</string>
     <string name="ne_saved">已保存</string>
@@ -67,7 +67,6 @@
     <string name="ne_db_add_row">新增一行</string>
     <string name="ne_db_row_added">已加一行</string>
     <string name="ne_databases">多维表格</string>
-    <string name="ne_save">保存</string>
     <string name="ne_mm_add_child">＋子节点</string>
     <string name="ne_mm_pick_first">先点一个气泡，再加子节点</string>
     <string name="ne_mm_new_node">新节点</string>
@@ -142,4 +141,97 @@
     <string name="ne_theme_dark">深色</string>
     <string name="ne_theme_light">浅色</string>
     <string name="ne_appearance">外观</string>
+    <string name="ne_search_hint">搜索标题和正文</string>
+    <string name="ne_filter_all">全部</string>
+    <string name="ne_filter_note">笔记</string>
+    <string name="ne_filter_db">表格</string>
+    <string name="ne_filter_map">导图</string>
+    <string name="ne_recent">最近打开</string>
+    <string name="ne_search_empty">没找到「%1$s」</string>
+    <string name="ne_doc_versions">文档版本</string>
+    <string name="ne_home_sub">搜索、筛选、最近打开</string>
+    <string name="ne_doc_prd">PRD</string>
+    <string name="ne_sort_title">排序：用 ↑↓ 调整，保存后首页照这个排</string>
+    <string name="ne_sort">排序</string>
+    <string name="ne_save">保存</string>
+    <string name="ne_new_deck">新建卡组</string>
+    <string name="ne_add_card">添加卡片</string>
+    <string name="ne_deck">卡组</string>
+    <string name="ne_front">正面</string>
+    <string name="ne_back">背面</string>
+    <string name="ne_cloze_text">内容（用 ==双等号== 标挖空）</string>
+    <string name="ne_add_again">连续添加</string>
+    <string name="ne_added">已添加到「%1$s」</string>
+    <string name="ne_deck_name">卡组名字</string>
+    <string name="ne_retention">复习参数：期望回忆率</string>
+    <string name="ne_retention_body">越高复习越频繁。当前 %1$s</string>
+    <string name="ne_retention_value">%1$d%%</string>
+    <string name="ne_need_content">先写点内容</string>
+    <string name="ne_need_cloze">要用 ==双等号== 标出挖空的部分</string>
+    <string name="ne_need_front_back">正面和背面都要填</string>
+    <string name="ne_card_no_content">（这条笔记里没找到内容）</string>
+    <string name="ne_edit_block">改这一段（Markdown）</string>
+    <string name="ne_preview_sort">排序</string>
+    <string name="ne_pen">写字</string>
+    <string name="ne_pen_width">笔宽</string>
+    <string name="ne_pen_on">写字笔已开，再点关闭</string>
+    <string name="ne_pen_off">写字笔已关</string>
+    <string name="ne_clear_ink">清空笔画</string>
+    <string name="ne_pen_thin">细</string>
+    <string name="ne_pen_mid">中</string>
+    <string name="ne_pen_thick">粗</string>
+    <string name="ne_bookmark">书签</string>
+    <string name="ne_add_bookmark">在当前位置加书签</string>
+    <string name="ne_bookmark_name">书签名字</string>
+    <string name="ne_bookmark_speed">长按加速 2×</string>
+    <string name="ne_live">实况</string>
+    <string name="ne_changelog">更新记录</string>
+    <string name="ne_oss">阿里云 OSS 备份</string>
+    <string name="ne_db_view_board">看板</string>
+    <string name="ne_db_ungrouped">（未分组）</string>
+    <string name="ne_db_board_hint">看板需要至少一个「单选 / 多选」列当分组依据</string>
+    <string name="ne_db_group_by">按哪一列分组</string>
+    <string name="ne_db_board_count">%1$d 行</string>
+
+    <string name="ne_oss_sub">上传 / 恢复笔记与元数据</string>
+    <string name="ne_oss_endpoint">Endpoint（如 oss-cn-hangzhou.aliyuncs.com）</string>
+    <string name="ne_oss_bucket">Bucket</string>
+    <string name="ne_oss_ak">AccessKey ID</string>
+    <string name="ne_oss_sk">AccessKey Secret</string>
+    <string name="ne_oss_prefix">对象前缀</string>
+    <string name="ne_oss_include_attachments">连附件（图片/视频）一起备份（会很慢很大）</string>
+    <string name="ne_oss_tip">参数存在本机，AK/SK 是明文，别用主账号的密钥。</string>
+    <string name="ne_oss_save">保存配置</string>
+    <string name="ne_oss_saved">配置已保存</string>
+    <string name="ne_oss_backup">立即备份</string>
+    <string name="ne_oss_restore">从云端恢复（用上次备份）</string>
+    <string name="ne_oss_need_config">先把 Endpoint / Bucket / AK / SK 填完</string>
+    <string name="ne_oss_no_backup">还没有备份记录，先点「立即备份」</string>
+    <string name="ne_oss_working">处理中…（别退出页面）</string>
+    <string name="ne_oss_backup_done">已备份 %1$d 个文件（%2$d KB）</string>
+    <string name="ne_oss_restore_done">已恢复 %1$d 个文件</string>
+    <string name="ne_oss_failed">失败：%1$s</string>
+
+    <string name="ne_changelog_sub">v%1$s · %2$d 条改动</string>
+    <string name="ne_changelog_unread">有未读更新</string>
+
+    <string name="ne_bookmark_empty">还没有书签，点下面「在当前位置加书签」</string>
+    <string name="ne_live_play">▶ 播放实况</string>
+
+
+
+    <string name="ne_add_basic">添加问答卡</string>
+    <string name="ne_add_cloze">添加填空卡</string>
+    <string name="ne_save_card">保存卡片</string>
+    <string name="ne_pick_deck">选卡组</string>
+
+
+    <string name="ne_doc_plan">开发计划</string>
+
+    <!-- 0.01 更新公告改版：每版挂 PRD / 开发计划，历史资料折叠 -->
+    <string name="ne_history">历史版本资料</string>
+    <string name="ne_history_hint">被替换掉的老资料，点标题展开</string>
+    <string name="ne_history_changelog">更新记录存档 · 0.x 内测</string>
+    <string name="ne_history_prd">旧 PRD · Flutter 版 v1.5</string>
+    <string name="ne_history_plan">旧开发计划 · Flutter 版</string>
 </resources>

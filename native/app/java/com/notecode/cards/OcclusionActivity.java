@@ -47,7 +47,7 @@ public class OcclusionActivity extends Activity {
         repo = new AttachmentRepo(new FileNoteRepository(WorkspacePaths.root(this)));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
         root.addView(Design.topBar(this, getString(R.string.ne_occlusion_title)),
                 Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(new TextView(this));   // 占位，实际内容在选择后填

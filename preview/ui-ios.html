@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoteCode · iOS 质感样品</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 22px 14px 64px; background: #ECECEE;
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+          "Noto Sans SC", "Helvetica Neue", sans-serif;
+    color: #000; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 1, "ss01" 1;
+  }
+  h1 { font-size: 20px; letter-spacing: -.3px; margin: 0 0 4px; font-weight: 700; }
+  .lede { font-size: 13px; color: #6C6C70; margin: 0 0 16px; letter-spacing: -.1px; }
+  .switcher { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 14px; }
+  .switcher button {
+    flex: 0 0 auto; border: 0; background: rgba(118,118,128,.12); color: #3C3C43;
+    font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 999px; letter-spacing: -.1px;
+  }
+  .switcher button.on { background: #1C1C1E; color: #fff; }
+
+  section { margin: 20px 0 34px; }
+  .head { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px; }
+  .head .no { font-size: 11px; letter-spacing: .16em; color: #8E8E93; font-weight: 600; }
+  .head .name { font-size: 16px; font-weight: 600; letter-spacing: -.2px; }
+  .head .tag { font-size: 12px; color: #8E8E93; letter-spacing: -.1px; }
+  .strip { display: flex; gap: 16px; overflow-x: auto; padding: 2px 2px 16px; scroll-snap-type: x mandatory; }
+  .phone { flex: 0 0 auto; scroll-snap-align: start; }
+
+  /* ── 外壳：像真的手机 ── */
+  .screen {
+    width: 320px; height: 660px; border-radius: 44px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 26px 60px rgba(0,0,0,.18), 0 0 0 9px #0B0B0C, 0 0 0 10px #2C2C2E;
+  }
+  .statusbar { height: 46px; flex: 0 0 auto; display: flex; align-items: flex-end;
+    justify-content: space-between; padding: 0 24px 5px; font-size: 12.5px; font-weight: 600;
+    letter-spacing: -.1px; }
+  .statusbar .right { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+  .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 92px; height: 26px; background: #0B0B0C; border-radius: 16px; z-index: 9; }
+  .body { flex: 1; overflow: hidden; position: relative; }
+  .homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    width: 116px; height: 5px; border-radius: 999px; z-index: 8; }
+
+  /* iOS 大标题 */
+  .lnav { padding: 6px 20px 10px; }
+  .lnav .r { display: flex; align-items: center; justify-content: space-between; }
+  .large { font-size: 33px; font-weight: 700; letter-spacing: -.7px; line-height: 1.14; }
+  .lnav .act { font-size: 15px; font-weight: 500; letter-spacing: -.2px; }
+
+  /* 搜索框（iOS 内嵌灰底） */
+  .isearch { margin: 0 16px 12px; height: 36px; border-radius: 10px; display: flex;
+    align-items: center; gap: 6px; padding: 0 8px; font-size: 15px; letter-spacing: -.2px; }
+
+  /* 分段控件 */
+  .seg { margin: 0 16px 14px; display: flex; padding: 2px; border-radius: 9px; }
+  .seg span { flex: 1; text-align: center; font-size: 13px; padding: 5px 0; border-radius: 7px;
+    letter-spacing: -.1px; }
+
+  /* inset grouped 列表 */
+  .group { margin: 0 16px 22px; border-radius: 12px; overflow: hidden; }
+  .ghead { font-size: 13px; letter-spacing: -.1px; padding: 0 4px 7px; }
+  .irow { display: flex; align-items: center; gap: 12px; padding: 11px 14px; min-height: 52px;
+    position: relative; }
+  .irow + .irow::before { content: ""; position: absolute; left: 14px; right: 0; top: 0;
+    height: .5px; }
+  .irow .ico { width: 29px; height: 29px; border-radius: 7.5px; display: grid; place-items: center;
+    font-size: 14px; flex: 0 0 auto; }
+  .irow .txt { flex: 1; min-width: 0; }
+  .irow .t { font-size: 16px; letter-spacing: -.2px; }
+  .irow .s { font-size: 12.5px; letter-spacing: -.1px; margin-top: 1px; }
+  .irow .chev { font-size: 15px; opacity: .32; }
+  .irow .pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; }
+
+  /* 底部 tab bar */
+  .tabbar { position: relative; height: 76px; flex: 0 0 auto; display: flex;
+    align-items: flex-start; justify-content: space-around; padding-top: 9px; }
+  .tab { display: grid; justify-items: center; gap: 3px; font-size: 10px; letter-spacing: 0; }
+  .tab i { font-size: 21px; font-style: normal; line-height: 1; }
+
+  /* 复习卡 */
+  .rev { height: 100%; display: flex; flex-direction: column; padding: 4px 20px 0; }
+  .rev .top { display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; letter-spacing: -.1px; padding: 4px 0 10px; }
+  .rev .card { border-radius: 18px; padding: 30px 22px; text-align: center; flex: 0 0 auto; }
+  .rev .word { font-size: 27px; font-weight: 600; letter-spacing: -.5px; }
+  .rev .blank { font-size: 17px; letter-spacing: 2px; margin-top: 6px; opacity: .45; }
+  .rev .tip { font-size: 12.5px; margin-top: 12px; letter-spacing: -.1px; }
+  .rev .grades { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 9px; padding: 16px 0 26px; }
+  .grade { text-align: center; padding: 13px 0; border-radius: 13px; font-size: 13.5px;
+    font-weight: 500; letter-spacing: -.1px; }
+  .grade small { display: block; font-size: 10px; font-weight: 400; opacity: .6; margin-top: 2px; }
+  .progress { height: 4px; border-radius: 999px; margin: 0 0 4px; }
+
+  /* ══ A：iOS 系统粉（最像系统原生） ══ */
+  .a .screen { background: #F2F2F7; color: #000; }
+  .a .statusbar { color: #000; }
+  .a .homebar { background: rgba(0,0,0,.85); }
+  .a .large { color: #000; }
+  .a .act { color: #FF375F; }
+  .a .isearch { background: rgba(118,118,128,.12); color: #8E8E93; }
+  .a .seg { background: rgba(118,118,128,.09); }
+  .a .seg span { color: #3C3C43; }
+  .a .seg span.on { background: #fff; color: #000; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04); }
+  .a .group { background: #fff; }
+  .a .ghead { color: #6C6C70; }
+  .a .irow + .irow::before { background: rgba(60,60,67,.29); }
+  .a .irow .t { color: #000; }
+  .a .irow .s { color: #8E8E93; }
+  .a .irow .ico { background: #FF375F; color: #fff; }
+  .a .irow .ico.gray { background: #8E8E93; }
+  .a .irow .ico.lilac { background: #AF52DE; }
+  .a .irow .pill { background: rgba(255,55,95,.12); color: #FF375F; }
+  .a .tabbar { background: rgba(249,249,249,.82); backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); border-top: .5px solid rgba(60,60,67,.29); }
+  .a .tab { color: #8E8E93; }
+  .a .tab.on { color: #FF375F; }
+  .a .rev .card { background: #fff; }
+  .a .grade { background: #fff; color: #000; }
+  .a .grade.p { background: #FF375F; color: #fff; }
+  .a .progress { background: rgba(255,55,95,.25); }
+  .a .progress b { background: #FF375F; }
+
+  /* ══ B：iOS 柔雾粉（粉底但也像系统） ══ */
+  .b .screen { background: #FBF6F7; color: #221D1E; }
+  .b .statusbar { color: #221D1E; }
+  .b .homebar { background: rgba(34,29,30,.8); }
+  .b .large { color: #221D1E; }
+  .b .act { color: #D9788E; }
+  .b .isearch { background: rgba(217,120,142,.10); color: #A89298; }
+  .b .seg { background: rgba(217,120,142,.10); }
+  .b .seg span { color: #7A666B; }
+  .b .seg span.on { background: #fff; color: #B95C74; box-shadow: 0 2px 6px rgba(190,120,135,.16); }
+  .b .group { background: #fff; box-shadow: 0 1px 2px rgba(180,120,135,.05); }
+  .b .ghead { color: #9A868B; }
+  .b .irow + .irow::before { background: rgba(190,140,150,.20); }
+  .b .irow .t { color: #221D1E; }
+  .b .irow .s { color: #9A868B; }
+  .b .irow .ico { background: #F4DCE2; color: #B95C74; }
+  .b .irow .ico.gray { background: #EFE3E5; color: #8C787D; }
+  .b .irow .ico.lilac { background: #EDE0F0; color: #8B5E9B; }
+  .b .irow .pill { background: rgba(217,120,142,.14); color: #B95C74; }
+  .b .tabbar { background: rgba(255,251,251,.84); backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%); border-top: .5px solid rgba(190,140,150,.22); }
+  .b .tab { color: #9A868B; }
+  .b .tab.on { color: #B95C74; }
+  .b .rev .card { background: #fff; box-shadow: 0 1px 3px rgba(180,120,135,.07); }
+  .b .grade { background: #fff; color: #4A3D40; }
+  .b .grade.p { background: #D9788E; color: #fff; }
+  .b .progress { background: rgba(217,120,142,.20); }
+  .b .progress b { background: #D9788E; }
+
+  /* ══ C：iOS 深色粉 ══ */
+  .c .screen { background: #000; color: #fff; }
+  .c .body { background: #1C1C1E; }
+  .c .statusbar { color: #fff; }
+  .c .homebar { background: rgba(255,255,255,.9); }
+  .c .large { color: #fff; }
+  .c .act { color: #FF6482; }
+  .c .isearch { background: rgba(118,118,128,.24); color: #98989D; }
+  .c .seg { background: rgba(118,118,128,.24); }
+  .c .seg span { color: #EBEBF5; }
+  .c .seg span.on { background: #636366; color: #fff; }
+  .c .group { background: #1C1C1E; }
+  .c .ghead { color: #98989D; }
+  .c .irow + .irow::before { background: rgba(84,84,88,.65); }
+  .c .irow .t { color: #fff; }
+  .c .irow .s { color: #98989D; }
+  .c .irow .ico { background: #FF375F; color: #fff; }
+  .c .irow .ico.gray { background: #48484A; color: #EBEBF5; }
+  .c .irow .ico.lilac { background: #8944AB; color: #fff; }
+  .c .irow .pill { background: rgba(255,100,130,.18); color: #FF8095; }
+  .c .tabbar { background: rgba(28,28,30,.86); backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); border-top: .5px solid rgba(84,84,88,.6); }
+  .c .tab { color: #8E8E93; }
+  .c .tab.on { color: #FF6482; }
+  .c .rev .card { background: #2C2C2E; }
+  .c .grade { background: #2C2C2E; color: #fff; }
+  .c .grade.p { background: #FF375F; color: #fff; }
+  .c .progress { background: rgba(255,100,130,.24); }
+  .c .progress b { background: #FF6482; }
+
+  .note { font-size: 12.5px; color: #6C6C70; margin: 4px 2px 0; letter-spacing: -.1px; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <h1>iOS 质感样品</h1>
+  <p class="lede">同样的功能，按 iOS 的做法重画：大标题、内嵌分组列表（半像素分隔线）、分段控件、毛玻璃底栏、home 指示条。三套底色/强调色可选。</p>
+
+  <div class="switcher" id="sw">
+    <button data-v="all" class="on">全部</button>
+    <button data-v="a">A 系统粉</button>
+    <button data-v="b">B 柔雾粉</button>
+    <button data-v="c">C 深色粉</button>
+  </div>
+
+  <!-- ═══════════ A ═══════════ -->
+  <section class="a" data-v="a">
+    <div class="head"><span class="no">A</span><span class="name">iOS 系统粉</span>
+      <span class="tag">最像系统原生 · 浅灰背景 + 白卡片</span></div>
+    <div class="strip">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌾ ▰</span></div>
+        <div class="body">
+          <div class="lnav"><div class="r"><span class="large">文档</span><span class="act">＋</span></div></div>
+          <div class="isearch">⌕ 搜索</div>
+          <div class="seg"><span class="on">全部</span><span>笔记</span><span>表格</span><span>导图</span></div>
+          <div class="group">
+            <div class="ghead">最近打开</div>
+            <div style="background:#fff">
+              <div class="irow"><span class="ico">↩</span><div class="txt"><div class="t">静夜思</div><div class="s">语文 · 3 分钟前</div></div><span class="chev">›</span></div>
+              <div class="irow"><span class="ico gray">↩</span><div class="txt"><div class="t">错题本</div><div class="s">数学 · 昨天</div></div><span class="chev">›</span></div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="ghead">全部项目</div>
+            <div class="irow"><span class="ico">✎</span><div class="txt"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="chev">›</span></div>
+            <div class="irow"><span class="ico lilac">▦</span><div class="txt"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="pill">3 张卡</span><span class="chev">›</span></div>
+            <div class="irow"><span class="ico gray">◈</span><div class="txt"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="chev">›</span></div>
+            <div class="irow"><span class="ico gray">▤</span><div class="txt"><div class="t">语文</div><div class="s">6 篇</div></div><span class="chev">›</span></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span>
+          <span class="tab"><i>◍</i>复习</span><span class="tab"><i>⚙</i>设置</span>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌾ ▰</span></div>
+        <div class="body">
+          <div class="rev">
+            <div class="top"><span>‹ 英语单词</span><span>2 / 18</span><span>写字 ⌇</span></div>
+            <div class="progress"><b style="display:block;width:54%;height:4px;border-radius:999px"></b></div>
+            <div class="card" style="margin-top:14px">
+              <div class="word">abandon</div>
+              <div class="blank">—————</div>
+              <div class="tip">点下方「显示答案」</div>
+            </div>
+            <div class="grades">
+              <span class="grade">重来<small>1 分钟</small></span>
+              <span class="grade">困难<small>2 天</small></span>
+              <span class="grade p">良好<small>6 天</small></span>
+              <span class="grade">简单<small>15 天</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="note">要点：背景用 iOS 的 systemGroupedBackground（#F2F2F7），内容全在白色圆角 12 的分组卡里，行与行之间只有 0.5px 分隔线（且从图标后开始缩进），强调色就是系统粉 #FF375F。这是「一眼像 iOS」的那套。</p>
+  </section>
+
+  <!-- ═══════════ B ═══════════ -->
+  <section class="b" data-v="b">
+    <div class="head"><span class="no">B</span><span class="name">iOS 柔雾粉</span>
+      <span class="tag">粉色降到很低 · 结构与 A 相同</span></div>
+    <div class="strip">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌾ ▰</span></div>
+        <div class="body">
+          <div class="lnav"><div class="r"><span class="large">文档</span><span class="act">＋</span></div></div>
+          <div class="isearch">⌕ 搜索</div>
+          <div class="seg"><span class="on">全部</span><span>笔记</span><span>表格</span><span>导图</span></div>
+          <div class="group">
+            <div class="ghead">最近打开</div>
+            <div style="background:#fff">
+              <div class="irow"><span class="ico">↩</span><div class="txt"><div class="t">静夜思</div><div class="s">语文 · 3 分钟前</div></div><span class="chev">›</span></div>
+              <div class="irow"><span class="ico gray">↩</span><div class="txt"><div class="t">错题本</div><div class="s">数学 · 昨天</div></div><span class="chev">›</span></div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="ghead">全部项目</div>
+            <div class="irow"><span class="ico">✎</span><div class="txt"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="chev">›</span></div>
+            <div class="irow"><span class="ico lilac">▦</span><div class="txt"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="pill">3 张卡</span><span class="chev">›</span></div>
+            <div class="irow"><span class="ico gray">◈</span><div class="txt"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="chev">›</span></div>
+            <div class="irow"><span class="ico gray">▤</span><div class="txt"><div class="t">语文</div><div class="s">6 篇</div></div><span class="chev">›</span></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span>
+          <span class="tab"><i>◍</i>复习</span><span class="tab"><i>⚙</i>设置</span>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌾ ▰</span></div>
+        <div class="body">
+          <div class="rev">
+            <div class="top"><span>‹ 英语单词</span><span>2 / 18</span><span>写字 ⌇</span></div>
+            <div class="progress"><b style="display:block;width:54%;height:4px;border-radius:999px"></b></div>
+            <div class="card" style="margin-top:14px">
+              <div class="word">abandon</div>
+              <div class="blank">—————</div>
+              <div class="tip">点下方「显示答案」</div>
+            </div>
+            <div class="grades">
+              <span class="grade">重来<small>1 分钟</small></span>
+              <span class="grade">困难<small>2 天</small></span>
+              <span class="grade p">良好<small>6 天</small></span>
+              <span class="grade">简单<small>15 天</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="note">要点：结构完全照 iOS，只是把背景换成极浅的粉白、强调色降成柔粉 #D9788E、卡片加 1px 极淡投影。既有苹果的分寸感，又保留粉白主题。</p>
+  </section>
+
+  <!-- ═══════════ C ═══════════ -->
+  <section class="c" data-v="c">
+    <div class="head"><span class="no">C</span><span class="name">iOS 深色粉</span>
+      <span class="tag">深色模式 · 纯黑外壳 + #1C1C1E 内容层</span></div>
+    <div class="strip">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌾ ▰</span></div>
+        <div class="body">
+          <div class="lnav"><div class="r"><span class="large">文档</span><span class="act">＋</span></div></div>
+          <div class="isearch">⌕ 搜索</div>
+          <div class="seg"><span class="on">全部</span><span>笔记</span><span>表格</span><span>导图</span></div>
+          <div class="group">
+            <div class="ghead">最近打开</div>
+            <div>
+              <div class="irow"><span class="ico">↩</span><div class="txt"><div class="t">静夜思</div><div class="s">语文 · 3 分钟前</div></div><span class="chev">›</span></div>
+              <div class="irow"><span class="ico gray">↩</span><div class="txt"><div class="t">错题本</div><div class="s">数学 · 昨天</div></div><span class="chev">›</span></div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="ghead">全部项目</div>
+            <div class="irow"><span class="ico">✎</span><div class="txt"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="chev">›</span></div>
+            <div class="irow"><span class="ico lilac">▦</span><div class="txt"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="pill">3 张卡</span><span class="chev">›</span></div>
+            <div class="irow"><span class="ico gray">◈</span><div class="txt"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="chev">›</span></div>
+            <div class="irow"><span class="ico gray">▤</span><div class="txt"><div class="t">语文</div><div class="s">6 篇</div></div><span class="chev">›</span></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span>
+          <span class="tab"><i>◍</i>复习</span><span class="tab"><i>⚙</i>设置</span>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌾ ▰</span></div>
+        <div class="body">
+          <div class="rev">
+            <div class="top"><span>‹ 英语单词</span><span>2 / 18</span><span>写字 ⌇</span></div>
+            <div class="progress"><b style="display:block;width:54%;height:4px;border-radius:999px"></b></div>
+            <div class="card" style="margin-top:14px">
+              <div class="word">abandon</div>
+              <div class="blank">—————</div>
+              <div class="tip">点下方「显示答案」</div>
+            </div>
+            <div class="grades">
+              <span class="grade">重来<small>1 分钟</small></span>
+              <span class="grade">困难<small>2 天</small></span>
+              <span class="grade p">良好<small>6 天</small></span>
+              <span class="grade">简单<small>15 天</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"></div>
+      </div></div>
+    </div>
+    <p class="note">要点：iOS 深色的层级是「纯黑 → #1C1C1E → #2C2C2E」，越靠内容越亮；分隔线 0.5px 半透明白，强调色亮一档（#FF6482）保证在深色上够清楚。很多人觉得深色比浅色更「高级」。</p>
+  </section>
+
+<script>
+  const sw = document.getElementById('sw');
+  sw.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const v = b.dataset.v;
+    for (const btn of sw.querySelectorAll('button')) btn.classList.toggle('on', btn === b);
+    for (const sec of document.querySelectorAll('section')) {
+      if (!sec.dataset.v) continue;
+      sec.style.display = (v === 'all' || sec.dataset.v === v) ? '' : 'none';
+    }
+  });
+</script>
+</body>
+</html>

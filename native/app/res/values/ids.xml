@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 列表行上存「这一行对应哪个路径」的 tag key（不能用主 tag，会被查找用的 tag 覆盖） -->
+    <item name="tag_path" type="id" />
+    <item name="tag_pos" type="id" />
+</resources>

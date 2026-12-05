@@ -1,5 +1,12 @@
-// covers: G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18
+// covers: G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33
 import com.notecode.util.FusionExport;
+import com.notecode.util.BackupPlan;
+import com.notecode.util.Board;
+import com.notecode.util.Base64Codec;
+import com.notecode.util.BookmarkJson;
+import com.notecode.util.Changelog;
+import com.notecode.util.MdBlocks;
+import com.notecode.util.MediaJson;
 import com.notecode.util.Markdown;
 import com.notecode.data.CardInfo;
 import com.notecode.util.Attachments;
@@ -15,7 +22,16 @@ import com.notecode.util.Occlusion;
 import com.notecode.util.MediaKind;
 import com.notecode.util.Versions;
 import com.notecode.util.Widths;
+import com.notecode.util.CardFace;
+import com.notecode.util.DocVersion;
+import com.notecode.util.Order;
+import com.notecode.util.OssSign;
+import com.notecode.util.Zipper;
 import com.notecode.util.Paths;
+import com.notecode.util.Recent;
+import com.notecode.util.Search;
+import com.notecode.data.Entry;
+import com.notecode.data.FileNoteRepository;
 import com.notecode.util.Texts;
 
 import java.util.ArrayList;
@@ -109,8 +125,9 @@ public final class TestMain {
         check("不重名原样返回", "新笔记.md".equals(Paths.uniqueName(existing, "新笔记.md")));
 
         // G06 面包屑：根目录只有一段，逐级拼接
+        // 软件已改名「方恒笔记」，根节点跟着变
         check("面包屑根目录", Paths.breadcrumb("").size() == 1
-                && "NoteCode".equals(Paths.breadcrumb("").get(0)[0]));
+                && "\u65b9\u6052\u7b14\u8bb0".equals(Paths.breadcrumb("").get(0)[0]));
         check("面包屑两级", Paths.breadcrumb("语文/古诗").size() == 3);
         check("面包屑路径拼接", "语文/古诗".equals(Paths.breadcrumb("语文/古诗").get(2)[1]));
 
@@ -299,6 +316,257 @@ public final class TestMain {
         check("解析裸数字当百分比", Math.abs(Widths.parse("50") - 0.5) < 1e-9);
         check("非法值回退铺满", Math.abs(Widths.parse("abc") - 1.0) < 1e-9);
 
+
+        // G19 首页搜索：标题命中优先 / 正文片段 / 忽略大小写 / 空查询
+        Map<String, String> searchBodies = new LinkedHashMap<String, String>();
+        searchBodies.put("数学/错题.md", "正文里也有三角形");
+        searchBodies.put("三角形面积.md", "无关正文");
+        List<Search.Hit> hits = Search.search(searchBodies, "三角形");
+        check("搜索：命中两条", hits.size() == 2);
+        check("搜索：标题命中排在前", hits.get(0).titleMatch && "三角形面积.md".equals(hits.get(0).path));
+        check("搜索：正文片段带上下文", Search.snippetAround("前面的话，这里有勾股定理，后面的话", "勾股定理", 18).contains("勾股定理"));
+        check("搜索：忽略大小写", Search.search(mapOf("a.md", "Hello FSRS"), "fsrs").size() == 1);
+        check("搜索：空查询返回空", Search.search(mapOf("a.md", "x"), "   ").isEmpty());
+        check("搜索：父目录", "语文".equals(Search.parentOf("语文/静夜思.md"))
+                && "".equals(Search.parentOf("根.md")));
+
+        // G20 最近打开：解析 / 写回 / 记账保留顺序
+        Map<String, Long> times = Recent.parse("{\"a.md\":100,\"b.md\":200}");
+        check("最近：解析两条", times.size() == 2 && times.get("b.md") == 200L);
+        check("最近：写回可再解析", Recent.parse(Recent.toJson(times)).get("a.md") == 100L);
+        Map<String, Long> touched = Recent.touch(times, "c.md", 300L, 2);
+        check("最近：最新在最前", "c.md".equals(touched.keySet().iterator().next()));
+        check("最近：最多保留 N 条", touched.size() == 2);
+
+        // G21 文档版本：PRD 读「当前版本」，计划读一级标题
+        check("版本：PRD", "v1.12".equals(DocVersion.prd("> 当前版本：v1.12　·　状态：正式\n\n## 1. 目标")));
+        check("版本：计划", "v1.12".equals(DocVersion.plan("# NoteCode 开发计划（v1.12）\n\n## 1. 计划")));
+        check("版本：读不到返回 null", DocVersion.prd("没有版本号") == null && DocVersion.plan("# 开发计划") == null);
+
+        // G22 首页条目：真机布局的表格文件夹也拆成一行
+        try {
+            java.io.File tmp = java.io.File.createTempFile("notecode-home", "");
+            tmp.delete();
+            tmp.mkdirs();
+            new java.io.File(tmp, "Databases/读书清单").mkdirs();
+            writeFile(new java.io.File(tmp, "Databases/读书清单/_schema.md"), "---\nname: 读书清单\n---\n");
+            new java.io.File(tmp, "Mindmaps").mkdirs();
+            writeFile(new java.io.File(tmp, "Mindmaps/思路.md"), "# 思路");
+            writeFile(new java.io.File(tmp, "笔记.md"), "正文");
+            FileNoteRepository repo = new FileNoteRepository(tmp);
+            List<Entry> home = repo.homeEntries();
+            boolean hasDb = false;
+            boolean hasMap = false;
+            boolean hasNote = false;
+            for (Entry e : home) {
+                if (e.isDatabase() && "读书清单".equals(e.title)) hasDb = true;
+                if (e.isMindmap() && "思路".equals(e.title)) hasMap = true;
+                if ("笔记.md".equals(e.path)) hasNote = true;
+            }
+            check("首页：表格文件夹拆成一行", hasDb);
+            check("首页：导图拆成一行", hasMap);
+            check("首页：笔记原样保留", hasNote);
+            check("首页：不再出现 Databases 文件夹", !hasByName(home, "Databases"));
+        } catch (Exception e) {
+            check("首页条目用例跑通（" + e + "）", false);
+        }
+
+
+        // G23 卡面：问答卡存在 anchor（正面|||背面），填空卡存在 anchor（==挖空==）
+        check("问答卡：拼接与拆分", "面|||背".equals(CardFace.joinBasic("面", "背"))
+                && "背".equals(CardFace.splitBasic("面|||背")[1]));
+        CardInfo basic = new CardInfo();
+        basic.type = "basic";
+        basic.anchor = CardFace.joinBasic("1+1=?", "2");
+        check("问答卡：正面", "1+1=?".equals(CardFace.front(basic, "")));
+        check("问答卡：背面", "2".equals(CardFace.back(basic, "")));
+        CardInfo cloze = new CardInfo();
+        cloze.type = "cloze";
+        cloze.anchor = "太阳从==东边==升起";
+        check("填空卡：正面挖空", !CardFace.front(cloze, "").contains("东边"));
+        check("填空卡：背面有答案", CardFace.back(cloze, "").contains("东边"));
+        CardInfo legacy = new CardInfo();
+        legacy.type = "cloze";
+        legacy.source = "笔记.md";
+        check("老卡片：仍从来源笔记取", CardFace.front(legacy, "# 标题\n正文").contains("标题"));
+
+        // G24 顺序：解析 / 写回 / 应用 / 上移下移
+        java.util.List<String> order = Order.parse("[\"b.md\",\"a.md\"]");
+        check("顺序：解析两条", order.size() == 2 && "b.md".equals(order.get(0)));
+        check("顺序：写回可再解析", "b.md".equals(Order.parse(Order.toJson(order)).get(0)));
+        List<String> paths = new ArrayList<String>();
+        paths.add("a.md");
+        paths.add("c.md");
+        paths.add("b.md");
+        List<String> sorted = Order.apply(paths, order, new Order.KeyOf<String>() {
+            @Override
+            public String of(String item) {
+                return item;
+            }
+        });
+        check("顺序：按手动顺序排", "b.md".equals(sorted.get(0)) && "a.md".equals(sorted.get(1)));
+        check("顺序：未登记的跟在后面", "c.md".equals(sorted.get(2)));
+        check("顺序：上移", "c.md".equals(Order.move(paths, "c.md", -1).get(0)));
+
+        // G25 老 Notes/ 迁移到根目录
+        try {
+            java.io.File tmp2 = java.io.File.createTempFile("notecode-mig", "");
+            tmp2.delete();
+            tmp2.mkdirs();
+            new java.io.File(tmp2, "Notes").mkdirs();
+            writeFile(new java.io.File(tmp2, "Notes/老笔记.md"), "旧内容");
+            writeFile(new java.io.File(tmp2, "老笔记.md"), "已有同名");
+            FileNoteRepository repo2 = new FileNoteRepository(tmp2);
+            check("迁移：搬到根目录", new java.io.File(tmp2, "老笔记 (2).md").exists()
+                    && !new java.io.File(tmp2, "Notes/老笔记.md").exists());
+            check("迁移：原同名文件不动", "已有同名".equals(repo2.read("老笔记.md")));
+            check("迁移：Notes 目录清空后删掉", !new java.io.File(tmp2, "Notes").exists());
+        } catch (Exception e) {
+            check("迁移用例跑通（" + e + "）", false);
+        }
+
+        // G26 复习参数：期望回忆率越高，间隔越短
+        double low = Fsrs.intervalForRetention(0.85, 10);
+        double high = Fsrs.intervalForRetention(0.95, 10);
+        check("复习参数：越高越短", high < low);
+        check("复习参数：默认 90%", Math.abs(Fsrs.desiredRetention - 0.9) < 1e-9);
+
+
+        // G27 块级改源文：预览就地编辑 / 上下移（保留中间空行）
+        String src = "# 标题\n\n第一段\n\n第二段\n";
+        List<String> raws27 = MdBlocks.raws(src);
+        check("块：切出 3 块", raws27.size() == 3 && "# 标题".equals(raws27.get(0)));
+        String replaced = MdBlocks.replace(src, 1, "改过的段落");
+        check("块：替换只动那一块", replaced.contains("改过的段落")
+                && replaced.contains("# 标题") && replaced.contains("第二段"));
+        String moved = MdBlocks.move(src, 0, 1);
+        check("块：上移下移交换顺序", moved.indexOf("第一段") < moved.indexOf("# 标题"));
+        check("块：越界不动", MdBlocks.move(src, 0, -1).equals(src));
+        String codeSrc = "```\ncode();\n```\n\n后面";
+        check("块：代码块原文带围栏", MdBlocks.raws(codeSrc).get(0).startsWith("```"));
+        check("块：移动后其余块还在", MdBlocks.move(src, 2, -1).contains("# 标题"));
+
+
+        // G28 媒体侧车：宽度与 Live 配对两块都要写回，不能互相洗掉
+        Map<String, Double> widths = new LinkedHashMap<String, Double>();
+        widths.put("Attachments/a.jpg", 0.5);
+        Map<String, String> live = new LinkedHashMap<String, String>();
+        live.put("Attachments/a.jpg", "Attachments/a.mp4");
+        String mediaJson = MediaJson.toJson(widths, live);
+        check("媒体侧车：宽度写回", Math.abs(MediaJson.parseWidths(mediaJson).get("Attachments/a.jpg") - 0.5) < 1e-9);
+        check("媒体侧车：Live 配对写回",
+                "Attachments/a.mp4".equals(MediaJson.parseLive(mediaJson).get("Attachments/a.jpg")));
+        check("媒体侧车：读坏数据不抛错", MediaJson.parseWidths("不是 json").isEmpty());
+
+        // G29 视频书签：解析 / 追加去重按时间排 / 删除改名 / 时间文案
+        Map<String, List<BookmarkJson.Item>> byUrl = BookmarkJson.parse(
+                "{\"v.mp4\":[{\"timeMs\":9000,\"name\":\"结尾\"},{\"timeMs\":1000,\"name\":\"开场\"}]}");
+        check("书签：解析两条", byUrl.get("v.mp4").size() == 2);
+        check("书签：写回可再解析",
+                BookmarkJson.parse(BookmarkJson.toJson(byUrl)).get("v.mp4").size() == 2);
+        List<BookmarkJson.Item> list = BookmarkJson.add(byUrl.get("v.mp4"),
+                new BookmarkJson.Item(5000, "中间"));
+        check("书签：按时间升序", list.get(1).timeMs == 5000L);
+        List<BookmarkJson.Item> dedup = BookmarkJson.add(list, new BookmarkJson.Item(5000, "改名"));
+        check("书签：同一时间点只留一个", dedup.size() == 3 && "改名".equals(dedup.get(1).name));
+        check("书签：删除", BookmarkJson.removeAt(list, 0).size() == 2);
+        check("书签：改名", "开场白".equals(BookmarkJson.rename(list, 0, "开场白").get(0).name));
+        check("书签：时间文案", "1:23".equals(new BookmarkJson.Item(83000, "x").label()));
+
+
+        // G30 更新记录：按版本切节、条目、最新版本、未读判断
+        String changeMd = "# 标题\n\n## 1.7.0 · 2026-12-05\n- 更新记录页\n- 未读红点\n\n## 1.6.0 · 2026-12-05\n- 写字笔\n";
+        List<Changelog.Entry> versions = Changelog.parse(changeMd);
+        check("更新记录：切出两版", versions.size() == 2);
+        check("更新记录：版本与日期", "1.7.0".equals(versions.get(0).version)
+                && "2026-12-05".equals(versions.get(0).date));
+        check("更新记录：条目数", versions.get(0).items.size() == 2);
+        check("更新记录：最新版本", "1.7.0".equals(Changelog.latest(versions)));
+        check("更新记录：没看过算未读", Changelog.hasUnread(versions, null));
+        check("更新记录：看过最新版不算未读", !Changelog.hasUnread(versions, "1.7.0"));
+        check("更新记录：看过旧版仍算未读", Changelog.hasUnread(versions, "1.6.0"));
+        check("更新记录：空内容不炸", Changelog.parse("").isEmpty() && !Changelog.hasUnread(Changelog.parse(""), null));
+
+        // G34 更新公告：每版挂 PRD / 开发计划，旧格式仍然兼容
+        String docsMd = "## 0.02 · 2026-12-06\n@prd v0.02/PRD.md\n@plan v0.02/plan.md\n- 挂资料\n\n"
+                + "## 0.01 · 2026-12-05\n- 老格式\n";
+        List<Changelog.Entry> docEntries = Changelog.parse(docsMd);
+        check("公告：本版挂上 PRD 与开发计划", "v0.02/PRD.md".equals(docEntries.get(0).prd)
+                && "v0.02/plan.md".equals(docEntries.get(0).plan)
+                && docEntries.get(0).hasDocs());
+        check("公告：旧格式（没有文档标记）仍然兼容",
+                docEntries.get(1).items.size() == 1 && !docEntries.get(1).hasDocs()
+                        && docEntries.get(1).prd.isEmpty());
+        check("公告：@prd/@plan 不算正文条目", docEntries.get(0).items.size() == 1);
+
+
+        // G31 OSS 签名（V1）：Base64 / Content-MD5 / Date / StringToSign / HMAC-SHA1
+        check("Base64：补齐", "YQ==".equals(Base64Codec.encode(new byte[] {'a'}))
+                && "YWI=".equals(Base64Codec.encode(new byte[] {'a', 'b'})));
+        try {
+            check("Base64：整段", "YW55IGNhcm5hbCBwbGVhc3VyZS4=".equals(
+                    Base64Codec.encode("any carnal pleasure.".getBytes("UTF-8"))));
+            check("Content-MD5", "XUFAKrxLKna5cZ2REBfFkg==".equals(
+                    OssSign.contentMd5("hello".getBytes("UTF-8"))));
+        } catch (Exception e) {
+            check("Base64/MD5 用例跑通（" + e + "）", false);
+        }
+        check("日期 RFC1123", "Thu, 01 Jan 1970 00:00:00 GMT".equals(OssSign.dateRfc1123(0)));
+        check("资源路径", "/mybucket/notecode/backup.zip".equals(
+                OssSign.canonicalResource("mybucket", "notecode/backup.zip")));
+        check("待签字符串", "PUT\n\napplication/zip\nThu, 05 Dec 2026 09:00:00 GMT"
+                        .equals(OssSign.stringToSign("PUT", "", "application/zip",
+                                "Thu, 05 Dec 2026 09:00:00 GMT", "mybucket", "notecode/backup.zip")
+                                .split("\n/")[0]));
+        check("签名向量", "OSS ak:YU3gcdZgEzr+OJbd8jGpak2RkP8=".equals(
+                OssSign.authorization("ak", "testsecret", "PUT", "", "application/zip",
+                        "Thu, 05 Dec 2026 09:00:00 GMT", "mybucket", "notecode/backup.zip")));
+
+        // G32 备份范围与 zip：默认不带附件、能原样解开、对象名带时间
+        List<String> backupAll = new ArrayList<String>();
+        backupAll.add("笔记.md");
+        backupAll.add("语文/诗.md");
+        backupAll.add(".notecode/cards.json");
+        backupAll.add("Attachments/a.jpg");
+        List<String> plain = BackupPlan.pick(backupAll, false);
+        check("备份：默认只带笔记与元数据", plain.size() == 3 && !plain.contains("Attachments/a.jpg"));
+        check("备份：勾了附件才带", BackupPlan.pick(backupAll, true).size() == 4);
+        try {
+            Map<String, byte[]> files = new LinkedHashMap<String, byte[]>();
+            files.put("笔记.md", "正文".getBytes("UTF-8"));
+            files.put(".notecode/cards.json", "{\"cards\":[]}".getBytes("UTF-8"));
+            byte[] zip = Zipper.zip(files);
+            Map<String, byte[]> unzipped = Zipper.unzip(zip);
+            check("备份：zip 往返", unzipped.size() == 2
+                    && "正文".equals(new String(unzipped.get("笔记.md"), "UTF-8")));
+        } catch (Exception e) {
+            check("备份：zip 用例跑通（" + e + "）", false);
+        }
+        check("备份：对象名按时间", Zipper.objectKey("notecode-backup", 0L).startsWith("notecode-backup/notecode-"));
+        check("备份：空前缀不带斜杠", !Zipper.objectKey("", 0L).startsWith("/"));
+
+
+        // G33 看板分组：按列值分组、空值放最后、单选列识别
+        List<TestRow> boardRows = new ArrayList<TestRow>();
+        boardRows.add(new TestRow("一", "进行中"));
+        boardRows.add(new TestRow("二", "完成"));
+        boardRows.add(new TestRow("三", "进行中"));
+        boardRows.add(new TestRow("四", ""));
+        List<Board.Group<TestRow>> groups = Board.groupBy(boardRows, "状态", "（未分组）");
+        check("看板：切出三组", groups.size() == 3);
+        check("看板：同值归一组", groups.get(0).rows.size() == 2);
+        check("看板：未分组在最后", "（未分组）".equals(groups.get(2).name));
+        check("看板：空行也算组内", groups.get(2).rows.size() == 1);
+        check("看板：组名为列值", "进行中".equals(groups.get(0).name));
+        List<String[]> cols = new ArrayList<String[]>();
+        cols.add(new String[] {"标题", "title"});
+        cols.add(new String[] {"状态", "select"});
+        cols.add(new String[] {"标签", "multiSelect"});
+        check("看板：默认取第一个单选列", "状态".equals(Board.firstSelectColumn(cols)));
+        List<String[]> noSelect = new ArrayList<String[]>();
+        noSelect.add(new String[] {"标题", "title"});
+        check("看板：没有单选列返回空", "".equals(Board.firstSelectColumn(noSelect)));
+
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -312,5 +580,43 @@ public final class TestMain {
 
     private static Map<String, String> empty() {
         return new LinkedHashMap<String, String>();
+    }
+
+    private static void writeFile(java.io.File f, String text) throws Exception {
+        java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(
+                new java.io.FileOutputStream(f), "UTF-8");
+        try {
+            w.write(text);
+        } finally {
+            w.close();
+        }
+    }
+
+    private static boolean hasByName(List<Entry> rows, String name) {
+        for (Entry e : rows) {
+            if (e.title != null && e.title.equals(name)) return true;
+        }
+        return false;
+    }
+
+    /** 看板测试用的行（只实现 RowLike）。 */
+    private static final class TestRow implements com.notecode.util.DbQuery.RowLike {
+        private final String title;
+        private final Map<String, String> values = new LinkedHashMap<String, String>();
+
+        TestRow(String title, String status) {
+            this.title = title;
+            values.put("状态", status);
+        }
+
+        @Override
+        public String title() {
+            return title;
+        }
+
+        @Override
+        public Map<String, String> values() {
+            return values;
+        }
     }
 }

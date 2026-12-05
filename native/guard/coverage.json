@@ -108,6 +108,102 @@
         "test/java/TestMain.java"
       ],
       "note": "图片宽度比例：夹在 0.2–1.0、百分比文案、解析 % 与裸数字、非法值回退铺满"
+    },
+    "G19": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "首页搜索：标题命中优先、正文片段带上下文与省略号、忽略大小写、空查询返回空、父目录解析"
+    },
+    "G20": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "最近打开：recent.json 解析/写回、记账后最新在前、最多保留 N 条"
+    },
+    "G21": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "文档版本：PRD 读「当前版本」、计划读一级标题、读不到返回 null"
+    },
+    "G22": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "首页条目：Databases/<名字>/ 文件夹与 Mindmaps/*.md 各拆成一行，笔记原样保留"
+    },
+    "G23": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "卡面取数：问答卡 anchor 用 ||| 分隔、填空卡 anchor 带 ==挖空==、老卡片仍从来源笔记取"
+    },
+    "G24": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "首页手动顺序：order.json 解析/写回、按顺序重排且未登记项跟在后面、上移下移"
+    },
+    "G25": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "老 Notes/ 迁移：搬到根目录、重名加序号、原文件不动、空目录删除"
+    },
+    "G26": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "复习参数：期望回忆率越高间隔越短，默认 0.9"
+    },
+    "G27": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "块级改源文（预览就地编辑/上下移）：切块、只替换那一块、交换顺序、越界不动、代码块保留围栏"
+    },
+    "G28": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "媒体侧车 media.json：宽度与 Live 配对两块同时写回（不会互相洗掉）、坏数据不抛错"
+    },
+    "G29": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "视频书签 bookmarks.json：解析/写回、追加去重、按时间升序、删除改名、1:23 时间文案"
+    },
+    "G30": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "更新记录 changelog.md：按版本切节解析、条目、最新版本、未读判断（看旧版仍算未读）"
+    },
+    "G31": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "OSS V1 签名：自带 Base64（补齐/整段）、Content-MD5、RFC1123 日期、资源路径、待签字符串、HMAC-SHA1 向量"
+    },
+    "G32": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "备份范围与 zip：默认只带 .md 与 .notecode、勾选才带附件、zip 往返、对象名按时间且空前缀不加斜杠"
+    },
+    "G33": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "看板视图分组：按列值分组、同值归一组、空值（未分组）固定放最后、默认分组列取第一个单选/多选列"
+    },
+    "G34": {
+      "files": [
+        "test/java/TestMain.java"
+      ],
+      "note": "更新公告：每版用 @prd/@plan 挂本版 PRD 与开发计划，旧格式无标记仍兼容，历史资料折叠展示"
     }
   }
 }

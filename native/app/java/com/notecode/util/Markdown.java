@@ -19,6 +19,8 @@ public final class Markdown {
         public final boolean checked;
         public final String url;
         public final boolean video;
+        /** 这个块在源码里对应的原始行（含行首缩进、代码块含围栏）。预览就地编辑 / 重排用。 */
+        public String raw = "";
 
         Block(Kind kind, int level, String text, boolean checked, String url, boolean video) {
             this.kind = kind;
@@ -59,21 +61,22 @@ public final class Markdown {
         if (t.startsWith("```")) return codeBlock(out, lines, i);
         Block heading = heading(t);
         if (heading != null) {
+            heading.raw = lines[i];
             out.add(heading);
             return i + 1;
         }
         if (t.matches("-{3,}|\\*{3,}|_{3,}")) {
-            out.add(new Block(Kind.HR, 0, "", false, null, false));
+            out.add(withRaw(new Block(Kind.HR, 0, "", false, null, false), lines, i, i + 1));
             return i + 1;
         }
         String embed = embedUrl(t);
         if (embed != null) {
-            out.add(new Block(Kind.MEDIA, 0, embed, false, embed, false));
+            out.add(withRaw(new Block(Kind.MEDIA, 0, embed, false, embed, false), lines, i, i + 1));
             return i + 1;
         }
         if (t.startsWith(">")) return quote(out, lines, i);
-        if (t.matches("^[-*+]\\s+\\[[ xX]\\].*")) return todo(out, t, i);
-        if (t.matches("^([-*+]|\\d+\\.)\\s+.*")) return listItem(out, t, i);
+        if (t.matches("^[-*+]\\s+\\[[ xX]\\].*")) return todo(out, lines, t, i);
+        if (t.matches("^([-*+]|\\d+\\.)\\s+.*")) return listItem(out, lines, t, i);
         return paragraph(out, lines, i, t);
     }
 
@@ -85,8 +88,9 @@ public final class Markdown {
             if (j + 1 < lines.length) sb.append('\n');
             j++;
         }
-        out.add(new Block(Kind.CODE, 0, sb.toString(), false, null, false));
-        return j < lines.length ? j + 1 : j;
+        int end = j < lines.length ? j + 1 : j;
+        out.add(withRaw(new Block(Kind.CODE, 0, sb.toString(), false, null, false), lines, i, end));
+        return end;
     }
 
     private static Block heading(String t) {
@@ -106,20 +110,20 @@ public final class Markdown {
             sb.append(q);
             j++;
         }
-        out.add(new Block(Kind.QUOTE, 0, sb.toString(), false, null, false));
+        out.add(withRaw(new Block(Kind.QUOTE, 0, sb.toString(), false, null, false), lines, i, j));
         return j;
     }
 
-    private static int todo(List<Block> out, String t, int i) {
+    private static int todo(List<Block> out, String[] lines, String t, int i) {
         boolean checked = t.matches("^[-*+]\\s+\\[[xX]\\].*");
         String body = t.replaceFirst("^[-*+]\\s+\\[[ xX]\\]\\s*", "");
-        out.add(new Block(Kind.TODO, 0, body, checked, null, false));
+        out.add(withRaw(new Block(Kind.TODO, 0, body, checked, null, false), lines, i, i + 1));
         return i + 1;
     }
 
-    private static int listItem(List<Block> out, String t, int i) {
+    private static int listItem(List<Block> out, String[] lines, String t, int i) {
         String body = t.replaceFirst("^([-*+]|\\d+\\.)\\s+", "");
-        out.add(new Block(Kind.LIST, 0, body, false, null, false));
+        out.add(withRaw(new Block(Kind.LIST, 0, body, false, null, false), lines, i, i + 1));
         return i + 1;
     }
 
@@ -132,8 +136,19 @@ public final class Markdown {
             sb.append(' ').append(next);
             j++;
         }
-        out.add(new Block(Kind.PARAGRAPH, 0, sb.toString(), false, null, false));
+        out.add(withRaw(new Block(Kind.PARAGRAPH, 0, sb.toString(), false, null, false), lines, i, j));
         return j;
+    }
+
+    /** 把 [from, to) 行拼回原始文本塞进 block.raw。 */
+    private static Block withRaw(Block b, String[] lines, int from, int to) {
+        StringBuilder sb = new StringBuilder();
+        for (int k = from; k < to && k < lines.length; k++) {
+            if (k > from) sb.append('\n');
+            sb.append(lines[k]);
+        }
+        b.raw = sb.toString();
+        return b;
     }
 
     private static boolean startsBlock(String t) {

@@ -52,7 +52,7 @@ public class MindmapActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
 
         LinearLayout bar = Design.topBar(this, name);
         TextView add = Ui.action(this, getString(R.string.ne_mm_add_child));
@@ -170,7 +170,7 @@ public class MindmapActivity extends Activity {
 
         CanvasView() {
             super(MindmapActivity.this);
-            setBackgroundColor(Ui.BG);
+            setBackground(Ui.background(getContext()));
             line.setColor(Ui.BORDER);
             line.setStrokeWidth(Ui.dp(MindmapActivity.this, 1.5f));
             text.setColor(Ui.TEXT);

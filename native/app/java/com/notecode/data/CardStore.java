@@ -101,6 +101,22 @@ public final class CardStore {
         return out;
     }
 
+    /** 新增一个空卡组（写进 cards.json 的 decks 数组）。 */
+    public void addDeck(String name) {
+        if (name == null || name.trim().isEmpty()) return;
+        try {
+            JSONArray arr = root.optJSONArray("decks");
+            if (arr == null) arr = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                if (name.trim().equals(arr.optString(i, ""))) return;
+            }
+            arr.put(name.trim());
+            root.put("decks", arr);
+            persist();
+        } catch (JSONException ignored) {
+        }
+    }
+
     /** 写回一张卡（按 id 更新，找不到就追加）。 */
     public void save(CardInfo card) {
         try {

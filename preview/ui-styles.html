@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoteCode 原生版 · UI 风格样品</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 20px 14px 60px;
+    background: #F5F2F3;
+    font: 15px/1.5 -apple-system, "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    color: #2A2325;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .2px; }
+  .lede { font-size: 12.5px; color: #8C8084; margin: 0 0 18px; }
+  .switcher { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; }
+  .switcher button {
+    flex: 0 0 auto; border: 1px solid #E6DDE0; background: #fff; color: #4A4043;
+    font: inherit; font-size: 12.5px; padding: 7px 12px; border-radius: 999px;
+  }
+  .switcher button.on { background: #2A2325; border-color: #2A2325; color: #fff; }
+
+  section.variant { margin: 22px 0 30px; }
+  .head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .head .no { font-size: 11px; letter-spacing: .14em; color: #A7989C; }
+  .head .name { font-size: 15px; font-weight: 600; }
+  .head .tag { font-size: 11.5px; color: #96888C; }
+  .strip { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x mandatory; }
+  .phone { flex: 0 0 auto; scroll-snap-align: start; width: 316px; }
+
+  /* ── 通用手机外壳 ── */
+  .screen {
+    width: 316px; height: 620px; border-radius: 30px; overflow: hidden;
+    position: relative; display: flex; flex-direction: column;
+  }
+  .statusbar { height: 26px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; font-size: 10.5px; letter-spacing: .06em; opacity: .62; }
+  .content { flex: 1; overflow: hidden; }
+
+  /* 顶栏 */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 10px; }
+  .topbar .title { font-size: 19px; font-weight: 600; letter-spacing: .2px; }
+  .topbar .icons { display: flex; gap: 10px; font-size: 15px; opacity: .7; }
+  .search { margin: 0 16px 10px; height: 38px; display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; font-size: 13px; }
+  .chips { display: flex; gap: 8px; padding: 0 16px 10px; }
+  .chip { font-size: 12px; padding: 5px 11px; }
+  .recent { padding: 0 16px 10px; }
+  .recent .label { font-size: 11.5px; margin-bottom: 7px; opacity: .7; }
+  .recentrow { display: flex; gap: 8px; overflow: hidden; }
+  .rchip { font-size: 12px; padding: 6px 10px; white-space: nowrap; }
+  .list { padding: 2px 16px 0; }
+  .row { display: flex; gap: 10px; align-items: center; padding: 11px 12px; margin-bottom: 9px; }
+  .row .ic { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center;
+    font-size: 12px; flex: 0 0 auto; }
+  .row .body { flex: 1; min-width: 0; }
+  .row .t { font-size: 14px; font-weight: 500; }
+  .row .s { font-size: 11.5px; margin-top: 2px; }
+  .row .more { font-size: 14px; opacity: .45; padding: 0 2px; }
+  .fab { position: absolute; right: 18px; bottom: 86px; width: 52px; height: 52px;
+    border-radius: 50%; display: grid; place-items: center; font-size: 22px; }
+  .tabbar { height: 62px; display: flex; align-items: center; justify-content: space-around;
+    font-size: 10.5px; }
+  .tab { display: grid; gap: 3px; justify-items: center; opacity: .5; }
+  .tab.on { opacity: 1; }
+  .tab i { font-size: 16px; font-style: normal; }
+
+  /* 复习卡 */
+  .review { padding: 12px 18px 0; display: flex; flex-direction: column; height: 100%; }
+  .review .meta { font-size: 11.5px; display: flex; justify-content: space-between; opacity: .65; }
+  .review .q { font-size: 20px; line-height: 1.55; margin: 26px 0 0; font-weight: 500; letter-spacing: .2px; }
+  .review .hint { font-size: 12px; margin-top: 10px; opacity: .6; }
+  .review .grades { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 18px 0 22px; }
+  .grade { text-align: center; padding: 11px 0; font-size: 12px; }
+  .bar { height: 3px; border-radius: 999px; margin: 12px 0 0; }
+
+  /* ══ 01 雾粉玻璃 ══ */
+  .v1 .screen { background: linear-gradient(180deg,#FDF7F8 0%,#F7EDF0 100%); color: #2E2427;
+    box-shadow: 0 18px 46px rgba(198,146,161,.20); }
+  .v1 .title { color: #2E2427; }
+  .v1 .search, .v1 .row, .v1 .rchip { background: rgba(255,255,255,.9); border: 1px solid #F4E4E8;
+    border-radius: 14px; box-shadow: 0 6px 16px rgba(198,146,161,.10); }
+  .v1 .search { color: #A8969B; }
+  .v1 .chip { border-radius: 999px; background: rgba(255,255,255,.8); border: 1px solid #F4E4E8; color: #8C7A7F; }
+  .v1 .chip.on { background: #F6DDE4; border-color: #EFCBD5; color: #B4586F; }
+  .v1 .row .t { color: #2E2427; }
+  .v1 .row .s { color: #A08D92; }
+  .v1 .row .ic { background: #FBE7EC; color: #C4687F; }
+  .v1 .recent .label { color: #A08D92; }
+  .v1 .fab { background: #E58BA0; color: #fff; box-shadow: 0 10px 22px rgba(214,120,142,.35); }
+  .v1 .tabbar { background: rgba(255,255,255,.72); border-top: 1px solid #F4E4E8; color: #6E5C61; }
+  .v1 .tab.on { color: #C4687F; }
+  .v1 .grade { background: rgba(255,255,255,.92); border: 1px solid #F4E4E8; border-radius: 12px; color: #7A666B; }
+  .v1 .grade.p { background: #F6DDE4; border-color: #EFCBD5; color: #B4586F; font-weight: 600; }
+  .v1 .bar { background: linear-gradient(90deg,#E58BA0,#F0C2CE); }
+
+  /* ══ 02 樱花莫兰迪 ══ */
+  .v2 .screen { background: #FAF4F3; color: #332A2D;
+    box-shadow: 0 16px 40px rgba(180,140,150,.16); }
+  .v2 .search, .v2 .row { background: #FFFFFF; border-radius: 12px; box-shadow: 0 1px 2px rgba(60,40,45,.035); }
+  .v2 .search { color: #B0A2A4; }
+  .v2 .chip { border-radius: 8px; background: #F2E9E9; color: #857174; }
+  .v2 .chip.on { background: #EBD5DB; color: #A75B72; }
+  .v2 .row .t { font-size: 15px; }
+  .v2 .row .s { color: #A99A9C; }
+  .v2 .row .ic { background: #F5E7EA; color: #B3687E; border-radius: 6px; }
+  .v2 .recent .label { color: #A99A9C; }
+  .v2 .rchip { background: #F2E9E9; border-radius: 8px; color: #7C686B; }
+  .v2 .fab { background: #D2879B; color: #fff; }
+  .v2 .tabbar { background: #FFFFFF; border-top: 1px solid #F0E6E6; color: #6B5B5E; }
+  .v2 .tab.on { color: #B3687E; }
+  .v2 .grade { background: #fff; border-radius: 10px; color: #7A6A6C; border: 1px solid #F0E6E6; }
+  .v2 .grade.p { background: #EBD5DB; border-color: #E2C6CE; color: #A75B72; font-weight: 600; }
+  .v2 .bar { background: #D2879B; opacity: .55; }
+
+  /* ══ 03 奶白玫瑰 ══ */
+  .v3 .screen { background: #FFFBF7; color: #2F2622;
+    box-shadow: 0 18px 44px rgba(196,150,135,.18); }
+  .v3 .search, .v3 .row { background: #FFFFFF; border: 1px solid #F3E6DF; border-radius: 20px;
+    box-shadow: 0 10px 22px rgba(198,150,140,.07); }
+  .v3 .search { color: #B1A099; }
+  .v3 .chip { border-radius: 999px; background: #FFF3EE; color: #9A8579; border: 1px solid #F5E7DF; }
+  .v3 .chip.on { background: #FADFD8; border-color: #F2CCC2; color: #B76074; }
+  .v3 .row { position: relative; overflow: hidden; }
+  .v3 .row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(#E7A5B0,#F0C6B6); opacity: .85; }
+  .v3 .row .t { font-size: 14.5px; }
+  .v3 .row .s { color: #A9928A; }
+  .v3 .row .ic { background: #FCEBE4; color: #C0707E; border-radius: 10px; }
+  .v3 .recent .label { color: #A9928A; }
+  .v3 .rchip { background: #FFF3EE; border-radius: 999px; color: #8A7468; border: 1px solid #F5E7DF; }
+  .v3 .fab { background: #CB7C8F; color: #fff; box-shadow: 0 12px 26px rgba(203,124,143,.30); }
+  .v3 .tabbar { background: #FFFFFF; border-top: 1px solid #F3E6DF; color: #6F5F58; }
+  .v3 .tab.on { color: #C0707E; }
+  .v3 .grade { background: #fff; border-radius: 16px; border: 1px solid #F3E6DF; color: #7C6B64; }
+  .v3 .grade.p { background: #FADFD8; border-color: #F2CCC2; color: #B76074; font-weight: 600; }
+  .v3 .bar { background: linear-gradient(90deg,#E7A5B0,#F0C6B6); }
+
+  /* ══ 04 极简墨粉 ══ */
+  .v4 .screen { background: #FFFFFF; color: #1F1A1C;
+    box-shadow: 0 14px 34px rgba(120,90,100,.14); }
+  .v4 .topbar .title { font-size: 18px; letter-spacing: .02em; }
+  .v4 .search, .v4 .row { background: #FFF8FA; border: 1px solid #EADFE3; border-radius: 8px; box-shadow: none; }
+  .v4 .search { color: #A2969A; }
+  .v4 .chip { border-radius: 6px; border: 1px solid #EADFE3; color: #6E6266; background: #fff; }
+  .v4 .chip.on { background: #B7576F; border-color: #B7576F; color: #fff; }
+  .v4 .row { padding: 10px 11px; }
+  .v4 .row .t { font-size: 13.5px; font-weight: 600; }
+  .v4 .row .s { color: #9A8E92; font-size: 11px; }
+  .v4 .row .ic { background: #FBEDF0; color: #B7576F; border-radius: 6px; }
+  .v4 .recent .label { color: #9A8E92; }
+  .v4 .rchip { background: #FFF8FA; border: 1px solid #EADFE3; border-radius: 6px; color: #6E6266; }
+  .v4 .fab { background: #B7576F; color: #fff; border-radius: 12px; }
+  .v4 .tabbar { background: #fff; border-top: 1px solid #EFE6E8; color: #5C5155; }
+  .v4 .tab.on { color: #B7576F; }
+  .v4 .grade { background: #FFF8FA; border: 1px solid #EADFE3; border-radius: 6px; color: #6E6266; }
+  .v4 .grade.p { background: #B7576F; border-color: #B7576F; color: #fff; font-weight: 600; }
+  .v4 .bar { background: #B7576F; }
+  .v4 .review .q { font-size: 19px; }
+
+  .note { font-size: 12px; color: #8C8084; margin: 6px 2px 0; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <h1>NoteCode 原生版 · UI 风格样品</h1>
+  <p class="lede">四个方向都用「粉白 + 圆角」打底，区别在底色温度、圆角大小、阴影与线条的克制程度。左右滑动看两种屏幕（首页 / 复习卡）。</p>
+
+  <div class="switcher" id="sw">
+    <button data-v="all" class="on">全部</button>
+    <button data-v="v1">01 雾粉玻璃</button>
+    <button data-v="v2">02 樱花莫兰迪</button>
+    <button data-v="v3">03 奶白玫瑰</button>
+    <button data-v="v4">04 极简墨粉</button>
+  </div>
+
+  <!-- ══════════ 01 ══════════ -->
+  <section class="variant v1" data-v="v1">
+    <div class="head"><span class="no">01</span><span class="name">雾粉玻璃</span>
+      <span class="tag">粉调最明显 · 玻璃质感 · 圆角 14–16</span></div>
+    <div class="strip">
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="content">
+            <div class="topbar"><span class="title">NoteCode</span><span class="icons">⇅ ⋮</span></div>
+            <div class="search">🔍 搜索标题和正文</div>
+            <div class="chips"><span class="chip on">全部</span><span class="chip">笔记</span><span class="chip">表格</span><span class="chip">导图</span></div>
+            <div class="recent"><div class="label">最近打开</div>
+              <div class="recentrow"><span class="rchip">↩ 静夜思</span><span class="rchip">↩ 错题本</span><span class="rchip">↩ 读书清单</span></div></div>
+            <div class="list">
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">▦</span><div class="body"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">◈</span><div class="body"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">语文</div><div class="s">文件夹 · 6 篇</div></div><span class="more">⋮</span></div>
+            </div>
+            <div class="fab">＋</div>
+          </div>
+          <div class="tabbar"><span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span><span class="tab"><i>◎</i>复习</span><span class="tab"><i>⚙</i>设置</span></div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="review">
+            <div class="meta"><span>英语单词 · 2 / 18</span><span>写字 · 激光 · ⋮</span></div>
+            <div class="q">abandon　______</div>
+            <div class="hint">点「显示答案」再给自己打分</div>
+            <div class="grades"><span class="grade">重来</span><span class="grade">困难</span><span class="grade p">良好</span><span class="grade">简单</span></div>
+            <div class="bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">特点：背景是极浅的粉雾渐变，卡片半透明白 + 细粉描边 + 柔和外阴影，观感最「柔」。适合喜欢明显粉调、但不想太甜的。</p>
+  </section>
+
+  <!-- ══════════ 02 ══════════ -->
+  <section class="variant v2" data-v="v2">
+    <div class="head"><span class="no">02</span><span class="name">樱花莫兰迪</span>
+      <span class="tag">灰粉降饱和 · 大留白 · 圆角 8–12</span></div>
+    <div class="strip">
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="content">
+            <div class="topbar"><span class="title">NoteCode</span><span class="icons">⇅ ⋮</span></div>
+            <div class="search">🔍 搜索标题和正文</div>
+            <div class="chips"><span class="chip on">全部</span><span class="chip">笔记</span><span class="chip">表格</span><span class="chip">导图</span></div>
+            <div class="recent"><div class="label">最近打开</div>
+              <div class="recentrow"><span class="rchip">↩ 静夜思</span><span class="rchip">↩ 错题本</span><span class="rchip">↩ 读书清单</span></div></div>
+            <div class="list">
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">▦</span><div class="body"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">◈</span><div class="body"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">语文</div><div class="s">文件夹 · 6 篇</div></div><span class="more">⋮</span></div>
+            </div>
+            <div class="fab">＋</div>
+          </div>
+          <div class="tabbar"><span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span><span class="tab"><i>◎</i>复习</span><span class="tab"><i>⚙</i>设置</span></div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="review">
+            <div class="meta"><span>英语单词 · 2 / 18</span><span>写字 · 激光 · ⋮</span></div>
+            <div class="q">abandon　______</div>
+            <div class="hint">点「显示答案」再给自己打分</div>
+            <div class="grades"><span class="grade">重来</span><span class="grade">困难</span><span class="grade p">良好</span><span class="grade">简单</span></div>
+            <div class="bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">特点：粉色降到「灰粉」，几乎不用阴影、只靠留白和字号分层，最克制也最耐看。适合长时间看、不想被颜色晃眼。</p>
+  </section>
+
+  <!-- ══════════ 03 ══════════ -->
+  <section class="variant v3" data-v="v3">
+    <div class="head"><span class="no">03</span><span class="name">奶白玫瑰</span>
+      <span class="tag">暖白底 · 大圆角 20 · 左侧粉色细条</span></div>
+    <div class="strip">
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="content">
+            <div class="topbar"><span class="title">NoteCode</span><span class="icons">⇅ ⋮</span></div>
+            <div class="search">🔍 搜索标题和正文</div>
+            <div class="chips"><span class="chip on">全部</span><span class="chip">笔记</span><span class="chip">表格</span><span class="chip">导图</span></div>
+            <div class="recent"><div class="label">最近打开</div>
+              <div class="recentrow"><span class="rchip">↩ 静夜思</span><span class="rchip">↩ 错题本</span><span class="rchip">↩ 读书清单</span></div></div>
+            <div class="list">
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">▦</span><div class="body"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">◈</span><div class="body"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">语文</div><div class="s">文件夹 · 6 篇</div></div><span class="more">⋮</span></div>
+            </div>
+            <div class="fab">＋</div>
+          </div>
+          <div class="tabbar"><span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span><span class="tab"><i>◎</i>复习</span><span class="tab"><i>⚙</i>设置</span></div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="review">
+            <div class="meta"><span>英语单词 · 2 / 18</span><span>写字 · 激光 · ⋮</span></div>
+            <div class="q">abandon　______</div>
+            <div class="hint">点「显示答案」再给自己打分</div>
+            <div class="grades"><span class="grade">重来</span><span class="grade">困难</span><span class="grade p">良好</span><span class="grade">简单</span></div>
+            <div class="bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">特点：底色偏暖（奶白），卡片圆角最大、有很轻的投影，每行左侧一道粉色渐变细条做「精致感」的抓手。适合喜欢暖调、想让列表有点小设计。</p>
+  </section>
+
+  <!-- ══════════ 04 ══════════ -->
+  <section class="variant v4" data-v="v4">
+    <div class="head"><span class="no">04</span><span class="name">极简墨粉</span>
+      <span class="tag">纯白底 · 小圆角 6–8 · 几乎无阴影</span></div>
+    <div class="strip">
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="content">
+            <div class="topbar"><span class="title">NoteCode</span><span class="icons">⇅ ⋮</span></div>
+            <div class="search">🔍 搜索标题和正文</div>
+            <div class="chips"><span class="chip on">全部</span><span class="chip">笔记</span><span class="chip">表格</span><span class="chip">导图</span></div>
+            <div class="recent"><div class="label">最近打开</div>
+              <div class="recentrow"><span class="rchip">↩ 静夜思</span><span class="rchip">↩ 错题本</span><span class="rchip">↩ 读书清单</span></div></div>
+            <div class="list">
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">英语单词 Day 12</div><div class="s">今天背 30 个 · 12:40</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">▦</span><div class="body"><div class="t">读书清单</div><div class="s">表格 · 8 行</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">◈</span><div class="body"><div class="t">复习思路</div><div class="s">导图 · 昨天 21:10</div></div><span class="more">⋮</span></div>
+              <div class="row"><span class="ic">✎</span><div class="body"><div class="t">语文</div><div class="s">文件夹 · 6 篇</div></div><span class="more">⋮</span></div>
+            </div>
+            <div class="fab">＋</div>
+          </div>
+          <div class="tabbar"><span class="tab on"><i>▤</i>文档</span><span class="tab"><i>◉</i>闪卡</span><span class="tab"><i>◎</i>复习</span><span class="tab"><i>⚙</i>设置</span></div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>◍ ▮▮ 96%</span></div>
+          <div class="review">
+            <div class="meta"><span>英语单词 · 2 / 18</span><span>写字 · 激光 · ⋮</span></div>
+            <div class="q">abandon　______</div>
+            <div class="hint">点「显示答案」再给自己打分</div>
+            <div class="grades"><span class="grade">重来</span><span class="grade">困难</span><span class="grade p">良好</span><span class="grade">简单</span></div>
+            <div class="bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">特点：纯白底 + 粉色只当「信号色」（选中态、FAB、主按钮），信息密度最高、最像工具。适合想要「干净利落、不花哨」。</p>
+  </section>
+
+<script>
+  const sw = document.getElementById('sw');
+  sw.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const v = b.dataset.v;
+    for (const btn of sw.querySelectorAll('button')) btn.classList.toggle('on', btn === b);
+    for (const sec of document.querySelectorAll('section.variant')) {
+      sec.style.display = (v === 'all' || sec.dataset.v === v) ? '' : 'none';
+    }
+  });
+</script>
+</body>
+</html>

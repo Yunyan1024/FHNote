@@ -49,6 +49,9 @@ public class ReviewActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.notecode.util.Fsrs.desiredRetention = getSharedPreferences(
+                com.notecode.data.WorkspacePaths.PREFS, MODE_PRIVATE)
+                .getInt("retention", 90) / 100.0;
         Ui.apply(this);
         getWindow().setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(Ui.BG));
@@ -61,16 +64,8 @@ public class ReviewActivity extends Activity {
         showCurrent();
     }
 
-    private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
-        LinearLayout bar = Design.topBar(this, deck);
-        progress = new TextView(this);
-        progress.setTextColor(Ui.TEXT3);
-        progress.setTextSize(11);
-        progress.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 12), 0);
-        bar.addView(progress);
+    /** 顶栏复习工具：激光笔 / 写字笔（长按清空）/ 笔宽。 */
+    private void addToolButtons(LinearLayout bar) {
         TextView laserBtn = Ui.action(this, getString(R.string.ne_laser));
         laserBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -83,6 +78,53 @@ public class ReviewActivity extends Activity {
             }
         });
         bar.addView(laserBtn);
+        TextView penBtn = Ui.action(this, getString(R.string.ne_pen));
+        penBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (laser == null) return;
+                laser.setPenOn(!laser.isPenOn());
+                Toast.makeText(ReviewActivity.this,
+                        laser.isPenOn() ? R.string.ne_pen_on : R.string.ne_pen_off,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        penBtn.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (laser != null) laser.clearStrokes();
+                Toast.makeText(ReviewActivity.this, R.string.ne_clear_ink,
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            }
+        });
+        bar.addView(penBtn);
+        TextView widthBtn = Ui.action(this, getString(R.string.ne_pen_width));
+        widthBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (laser == null) return;
+                float cur = laser.penWidthDp();
+                laser.setPenWidthDp(cur < 3 ? 3 : (cur < 6 ? 6 : 1.5f));
+                int label = laser.penWidthDp() < 3 ? R.string.ne_pen_thin
+                        : (laser.penWidthDp() < 6 ? R.string.ne_pen_mid : R.string.ne_pen_thick);
+                Toast.makeText(ReviewActivity.this, label, Toast.LENGTH_SHORT).show();
+            }
+        });
+        bar.addView(widthBtn);
+    }
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(Ui.background(root.getContext()));
+        LinearLayout bar = Design.topBar(this, deck);
+        progress = new TextView(this);
+        progress.setTextColor(Ui.TEXT3);
+        progress.setTextSize(11);
+        progress.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 12), 0);
+        bar.addView(progress);
+        addToolButtons(bar);
         TextView more = Ui.iconButton(this, "⋮", Ui.TEXT2);
         more.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -95,7 +137,7 @@ public class ReviewActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackground(Ui.background(sv.getContext()));
         LinearLayout pad = new LinearLayout(this);
         pad.setOrientation(LinearLayout.VERTICAL);
         pad.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
@@ -140,6 +182,7 @@ public class ReviewActivity extends Activity {
     private void showCurrent() {
         actions.removeAllViews();
         answered = false;
+        if (laser != null) laser.clearStrokes();
         if (queue.isEmpty()) {
             title.setText(R.string.ne_review_none);
             body.setText(R.string.ne_review_none_body);
@@ -160,8 +203,9 @@ public class ReviewActivity extends Activity {
         progress.setText((index + 1) + " / " + queue.size());
         title.setText(Texts.titleOf(c.source) + " · " + stateLabel(c.state));
         String text = notes.read(c.source);
-        String front = Cloze.hasCloze(text) ? Cloze.front(firstBlock(text)) : firstBlock(text);
-        body.setText(front.isEmpty() ? "（这条笔记里没找到内容）" : front);
+        String front = com.notecode.util.CardFace.front(c, text);
+        body.setText(front.isEmpty()
+                ? getString(R.string.ne_card_no_content) : front);
         actions.addView(big(getString(R.string.ne_show_answer), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -296,9 +340,7 @@ public class ReviewActivity extends Activity {
         if (answered || index >= queue.size()) return;
         answered = true;
         CardInfo c = queue.get(index);
-        String text = notes.read(c.source);
-        String back = Cloze.hasCloze(text) ? Cloze.back(firstBlock(text)) : firstBlock(text);
-        body.setText(back);
+        body.setText(com.notecode.util.CardFace.back(c, notes.read(c.source)));
         actions.removeAllViews();
         String[] labels = {getString(R.string.ne_again), getString(R.string.ne_hard), getString(R.string.ne_good), getString(R.string.ne_easy)};
         final int[] ratings = {Fsrs.AGAIN, Fsrs.HARD, Fsrs.GOOD, Fsrs.EASY};

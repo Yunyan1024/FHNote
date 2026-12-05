@@ -86,7 +86,9 @@ final class EntriesAdapter extends BaseAdapter {
             chevron.setVisibility(View.GONE);
         }
         more.setVisibility(selecting ? View.GONE : View.VISIBLE);
-        more.setTag(e.path);
+        // 注意：不能用 more.setTag(path) —— 那会把查视图用的 "more" tag 覆盖掉，
+        // 列表回收复用时就 findViewWithTag("more") 拿到 null → 空指针闪退（1.12.0 的 bug）。
+        more.setTag(com.notecode.app.R.id.tag_path, e.path);
         more.setOnClickListener(moreClick);
         return row;
     }
@@ -95,7 +97,8 @@ final class EntriesAdapter extends BaseAdapter {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(ctx, 4), Ui.dp(ctx, 6), Ui.dp(ctx, 4), Ui.dp(ctx, 6));
+        // Anki 的列表：通栏一行、靠 1px 分隔线断开，不做浮起来的卡片
+        row.setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 12), Ui.dp(ctx, 8), Ui.dp(ctx, 12));
         row.setBackground(Ui.pressable(ctx));
         LinearLayout col = Ui.textColumn(ctx);
         col.setTag("col");

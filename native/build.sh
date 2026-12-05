@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NoteCode 原生版构建：aapt + javac + d8 + zipalign + apksigner（无 Gradle）
+# 方恒笔记（FHNote）原生版构建：aapt + javac + d8 + zipalign + apksigner（无 Gradle）
 # 约定见仓库根 FUSION.md 与《FriendCRM-融合约定》§5。
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -9,7 +9,7 @@ BT="$SDK/build-tools/34.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 OUT="build"
 APP="app"
-VERSION="1.2.0"
+VERSION="0.01"
 
 # 签名：复用仓库里的 NoteCode 固定密钥，保证能覆盖安装老的 Flutter 版
 KS="${ANDROID_KEYSTORE:-../app/android-keys/notecode-release.jks}"
@@ -35,11 +35,13 @@ fi
 
 rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
-echo "==> 同步项目文档到 assets"
-mkdir -p "$APP/assets/docs"
-cp ../PRD.md "$APP/assets/docs/PRD.md"
-cp ../DEVELOPMENT_PLAN.md "$APP/assets/docs/plan.md"
+echo "==> 同步项目文档到 assets（本版 PRD/计划 + 历史归档）"
+rm -rf "$APP/assets/docs"
+mkdir -p "$APP/assets/docs/history"
+cp -r docs/. "$APP/assets/docs/"
 cp ../FUSION.md "$APP/assets/docs/fusion.md"
+cp ../PRD.md "$APP/assets/docs/history/PRD-flutter-v1.5.md"
+cp ../DEVELOPMENT_PLAN.md "$APP/assets/docs/history/plan-flutter.md"
 
 echo "==> 生成 R.java"
 aapt package -f -m -J "$OUT/gen" -M "$APP/AndroidManifest.xml" -S "$APP/res" -A "$APP/assets" -I "$ANDROID_JAR"
@@ -61,8 +63,8 @@ echo "==> 对齐 + 签名"
 zipalign -f 4 "$OUT/app-unsigned.apk" "$OUT/app-aligned.apk"
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" \
   --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEY_PASS" \
-  --out "$OUT/notecode-$VERSION.apk" "$OUT/app-aligned.apk"
-"$BT/apksigner" verify --print-certs "$OUT/notecode-$VERSION.apk" | head -3
+  --out "$OUT/FHNote-$VERSION.apk" "$OUT/app-aligned.apk"
+"$BT/apksigner" verify --print-certs "$OUT/FHNote-$VERSION.apk" | head -3
 
-ls -lh "$OUT/notecode-$VERSION.apk"
-echo "✅ 出包完成：native/$OUT/notecode-$VERSION.apk"
+ls -lh "$OUT/FHNote-$VERSION.apk"
+echo "✅ 出包完成：native/$OUT/FHNote-$VERSION.apk"

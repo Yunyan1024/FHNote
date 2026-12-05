@@ -41,6 +41,7 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
     private ScrollView previewScroll;
     private TextView status;
     private TextView toggle;
+    private TextView sortToggle;
     private String path = "";
     private boolean dirty;
     private boolean previewing;
@@ -74,7 +75,7 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
 
         root.addView(topBar(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -106,12 +107,21 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
             }
         });
         bar.addView(toggle);
+        sortToggle = Ui.action(this, getString(R.string.ne_preview_sort));
+        sortToggle.setVisibility(View.GONE);
+        sortToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                preview.setSorting(!preview.isSorting());
+            }
+        });
+        bar.addView(sortToggle);
         return bar;
     }
 
     private FrameLayout contentStage() {
         editor = new EditText(this);
-        editor.setBackgroundColor(Ui.BG);
+        editor.setBackground(Ui.background(editor.getContext()));
         editor.setTextColor(Ui.TEXT);
         editor.setHint(R.string.ne_editor_hint);
         editor.setHintTextColor(Ui.TEXT3);
@@ -122,10 +132,23 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
         editor.addTextChangedListener(new SimpleWatcher());
 
         preview = new PreviewView(this, WorkspacePaths.root(this));
+        preview.setBlockAction(new PreviewView.BlockAction() {
+            @Override
+            public void onEdit(int index, String raw) {
+                applyMarkdown(com.notecode.util.MdBlocks.replace(
+                        editor.getText().toString(), index, raw));
+            }
+
+            @Override
+            public void onMove(int index, int delta) {
+                applyMarkdown(com.notecode.util.MdBlocks.move(
+                        editor.getText().toString(), index, delta));
+            }
+        });
         preview.setMediaIndex(new com.notecode.data.MediaIndex(
                 new com.notecode.data.FileNoteRepository(WorkspacePaths.root(this))));
         previewScroll = new ScrollView(this);
-        previewScroll.setBackgroundColor(Ui.BG);
+        previewScroll.setBackground(Ui.background(previewScroll.getContext()));
         previewScroll.addView(preview, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         previewScroll.setVisibility(View.GONE);
@@ -157,6 +180,13 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
         }
     }
 
+    /** 预览里改了块：源文与预览一起换新（setText 会触发自动保存）。 */
+    private void applyMarkdown(String markdown) {
+        editor.setText(markdown);
+        editor.setSelection(editor.getText().length());
+        preview.render(markdown);
+    }
+
     private void setPreviewing(boolean on) {
         if (on) save();
         previewing = on;
@@ -165,12 +195,15 @@ public class EditorActivity extends Activity implements EditorToolbar.OnAction {
             previewScroll.setVisibility(View.VISIBLE);
             editor.setVisibility(View.GONE);
             toggle.setText(R.string.ne_edit);
+            sortToggle.setVisibility(View.VISIBLE);
             hideKeyboard();
         } else {
             previewScroll.setVisibility(View.GONE);
             editor.setVisibility(View.VISIBLE);
             editor.requestFocus();
             toggle.setText(R.string.ne_preview);
+            sortToggle.setVisibility(View.GONE);
+            preview.setSorting(false);
         }
     }
 

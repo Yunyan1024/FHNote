@@ -29,7 +29,7 @@ public final class Paths {
     /** 面包屑：'' → []；'a/b' → [["NoteCode",""],["a","a"],["b","a/b"]]。 */
     public static java.util.List<String[]> breadcrumb(String rel) {
         java.util.List<String[]> out = new java.util.ArrayList<String[]>();
-        out.add(new String[]{"NoteCode", ""});
+        out.add(new String[]{"\u65b9\u6052\u7b14\u8bb0", ""});
         if (rel == null || rel.isEmpty()) return out;
         String acc = "";
         for (String part : rel.split("/")) {

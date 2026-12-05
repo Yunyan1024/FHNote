@@ -2,6 +2,7 @@ package com.notecode.ui;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -9,21 +10,35 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** 通用 UI：色值与 Flutter 版 theme.dart 对齐，纯代码搭视图（不用 Material Components）。 */
+/**
+ * Anki 风格的通用 UI：白底、1px 分隔线、方角、蓝色强调色。
+ *
+ * 刻意不做渐变 / 磨砂 / 投影 —— 上一版那套「玻璃 + 光晕」看着像设计稿，
+ * 打开一看不是那么回事。这里只留能对得上内容的东西。
+ */
 public final class Ui {
-    // 调色板：值在 Ui.apply(context) 里按「跟随系统/深色/浅色」赋，色值取自 Flutter theme.dart。
-    public static int BG = Color.parseColor("#1E1E1E");
-    public static int SIDE = Color.parseColor("#161616");
-    public static int ELEV = Color.parseColor("#262626");
-    public static int BORDER = Color.parseColor("#3C3C3C");
-    public static int TEXT = Color.parseColor("#DCDCDC");
-    public static int TEXT2 = Color.parseColor("#A6A6A6");
-    public static int TEXT3 = Color.parseColor("#7A7A7A");
-    public static int ACCENT = Color.parseColor("#8B5CF6");
-    public static int ACCENT2 = Color.parseColor("#A78BFA");
-    public static int BAD = Color.parseColor("#E06C6C");
+    /** 圆角上限：Anki 几乎是方的，超过 4dp 只会显得「像另一种 App」。 */
+    private static final float MAX_RADIUS = 4f;
 
-    private static boolean dark = true;
+    // 调色板：值在 apply(context) 里按「跟随系统 / 深色 / 浅色」重赋。
+    public static int BG = Color.parseColor("#FFFFFF");
+    public static int SIDE = Color.parseColor("#FFFFFF");
+    public static int ELEV = Color.parseColor("#FFFFFF");
+    public static int BORDER = Color.parseColor("#E0E0E0");
+    public static int TEXT = Color.parseColor("#212121");
+    public static int TEXT2 = Color.parseColor("#5F6368");
+    public static int TEXT3 = Color.parseColor("#9AA0A6");
+    public static int ACCENT = Color.parseColor("#1976D2");
+    public static int ACCENT2 = Color.parseColor("#1565C0");
+    public static int BAD = Color.parseColor("#D32F2F");
+    /** 主色的 12% 透明版本（选中底色 / 浅强调块）。 */
+    public static int ACCENT_SOFT = Color.parseColor("#1F1976D2");
+    /** 计数三色：新卡蓝 / 学习中橙 / 待复习绿（Anki 的约定）。 */
+    public static int COUNT_NEW = Color.parseColor("#1976D2");
+    public static int COUNT_LEARN = Color.parseColor("#EF6C00");
+    public static int COUNT_DUE = Color.parseColor("#2E7D32");
+
+    private static boolean dark = false;
 
     public static boolean isDark() {
         return dark;
@@ -48,6 +63,45 @@ public final class Ui {
         return c.getString(com.notecode.app.R.string.ne_theme_system);
     }
 
+    // ── 字体（MiSans，裁到常用字，见 app/assets/fonts）──────────
+    private static final String FONT_LIGHT = "fonts/misans-light.ttf";
+    private static final String FONT_REGULAR = "fonts/misans-regular.ttf";
+    private static final String FONT_BOLD = "fonts/misans-bold.ttf";
+    private static final java.util.Map<Integer, Typeface> FONTS =
+            new java.util.HashMap<Integer, Typeface>();
+
+    /** 按字重取字体（400 常规 / 700 粗体 / 300 细体）；读不到就回退系统字体。 */
+    public static Typeface font(Context c, int weight) {
+        Integer key = weight >= 700 ? 700 : (weight <= 300 ? 300 : 400);
+        Typeface cached = FONTS.get(key);
+        if (cached != null) return cached;
+        Typeface tf = null;
+        try {
+            String path = key == 700 ? FONT_BOLD : (key == 300 ? FONT_LIGHT : FONT_REGULAR);
+            tf = Typeface.createFromAsset(c.getAssets(), path);
+        } catch (Throwable ignored) {
+            tf = null;
+        }
+        if (tf == null) tf = Typeface.DEFAULT;
+        FONTS.put(key, tf);
+        return tf;
+    }
+
+    /** 把整棵视图树的中文字体换成 MiSans：粗体用 700，其余用 400。 */
+    public static void decorate(android.view.View root) {
+        if (root == null) return;
+        if (root instanceof TextView) {
+            TextView t = (TextView) root;
+            Typeface tf = t.getTypeface();
+            boolean bold = tf != null && tf.isBold();
+            t.setTypeface(font(t.getContext(), bold ? 700 : 400));
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) decorate(g.getChildAt(i));
+        }
+    }
+
     /** 每个页面 onCreate 第一件事调用：按偏好与系统设置套调色板。 */
     public static void apply(Context c) {
         String pref = themePref(c);
@@ -56,31 +110,48 @@ public final class Ui {
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         dark = "dark".equals(pref) || ("system".equals(pref) && systemDark);
         if (dark) {
-            BG = Color.parseColor("#1E1E1E");
-            SIDE = Color.parseColor("#161616");
-            ELEV = Color.parseColor("#262626");
-            BORDER = Color.parseColor("#3C3C3C");
-            TEXT = Color.parseColor("#DCDCDC");
-            TEXT2 = Color.parseColor("#A6A6A6");
-            TEXT3 = Color.parseColor("#7A7A7A");
-            ACCENT = Color.parseColor("#8B5CF6");
-            ACCENT2 = Color.parseColor("#A78BFA");
+            // AnkiDroid 夜间：深灰底 + 稍亮的分隔线，不加任何彩色底
+            BG = Color.parseColor("#303030");
+            SIDE = Color.parseColor("#212121");
+            ELEV = Color.parseColor("#3C3C3C");
+            BORDER = Color.parseColor("#4A4A4A");
+            TEXT = Color.parseColor("#EDEDED");
+            TEXT2 = Color.parseColor("#BDBDBD");
+            TEXT3 = Color.parseColor("#8C8C8C");
+            ACCENT = Color.parseColor("#64B5F6");
+            ACCENT2 = Color.parseColor("#90CAF9");
+            BAD = Color.parseColor("#EF9A9A");
+            COUNT_NEW = Color.parseColor("#64B5F6");
+            COUNT_LEARN = Color.parseColor("#FFB74D");
+            COUNT_DUE = Color.parseColor("#81C784");
         } else {
+            // 白天：纯白底 + 灰分隔线 + 蓝色强调
             BG = Color.parseColor("#FFFFFF");
-            SIDE = Color.parseColor("#F6F6F6");
-            ELEV = Color.parseColor("#FAFAFA");
-            BORDER = Color.parseColor("#E2E2E2");
-            TEXT = Color.parseColor("#2E2E2E");
-            TEXT2 = Color.parseColor("#6B6B6B");
-            TEXT3 = Color.parseColor("#9A9A9A");
-            ACCENT = Color.parseColor("#7C3AEE");
-            ACCENT2 = Color.parseColor("#6D28D9");
+            SIDE = Color.parseColor("#FFFFFF");
+            ELEV = Color.parseColor("#FFFFFF");
+            BORDER = Color.parseColor("#E0E0E0");
+            TEXT = Color.parseColor("#212121");
+            TEXT2 = Color.parseColor("#5F6368");
+            TEXT3 = Color.parseColor("#9AA0A6");
+            ACCENT = Color.parseColor("#1976D2");
+            ACCENT2 = Color.parseColor("#1565C0");
+            BAD = Color.parseColor("#D32F2F");
+            COUNT_NEW = Color.parseColor("#1976D2");
+            COUNT_LEARN = Color.parseColor("#EF6C00");
+            COUNT_DUE = Color.parseColor("#2E7D32");
         }
-        BAD = Color.parseColor("#E06C6C");
+        ACCENT_SOFT = (ACCENT & 0x00FFFFFF) | (0x1F << 24);
         if (c instanceof android.app.Activity) {
-            android.view.Window w = ((android.app.Activity) c).getWindow();
-            w.setStatusBarColor(BG);
-            w.setNavigationBarColor(BG);
+            final android.app.Activity act = (android.app.Activity) c;
+            act.getWindow().getDecorView().post(new Runnable() {
+                @Override
+                public void run() {
+                    decorate(act.getWindow().getDecorView());
+                }
+            });
+            android.view.Window w = act.getWindow();
+            w.setStatusBarColor(dark ? Color.parseColor("#212121") : Color.parseColor("#FFFFFF"));
+            w.setNavigationBarColor(dark ? Color.parseColor("#212121") : Color.parseColor("#FFFFFF"));
             w.getDecorView().setSystemUiVisibility(dark ? 0
                     : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
@@ -93,24 +164,25 @@ public final class Ui {
                 TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
     }
 
+    /** 方角圆角矩形（半径一律收在 4dp 内，保持 Anki 的「工具感」）。 */
     public static GradientDrawable round(Context c, int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(dp(c, radiusDp));
+        d.setCornerRadius(dp(c, Math.min(radiusDp, MAX_RADIUS)));
         return d;
     }
 
     /** 圆角 + 细边框（输入框、卡片用）。 */
     public static GradientDrawable roundBorder(Context c, int color, float radiusDp) {
         GradientDrawable d = round(c, color, radiusDp);
-        d.setStroke(dp(c, 1), BORDER);
+        d.setStroke(Math.max(1, dp(c, 1f)), BORDER);
         return d;
     }
 
-    /** 点击水波纹（Flutter 的 InkWell 观感）。 */
+    /** 点击水波纹（列表行 / 顶栏按钮）。 */
     public static android.graphics.drawable.Drawable ripple(Context c, int baseColor) {
         android.content.res.ColorStateList tint = android.content.res.ColorStateList
-                .valueOf(Color.argb(40, 255, 255, 255));
+                .valueOf(Color.argb(40, 0, 0, 0));
         return new android.graphics.drawable.RippleDrawable(tint,
                 new android.graphics.drawable.ColorDrawable(baseColor), null);
     }
@@ -122,12 +194,12 @@ public final class Ui {
         return c.getResources().getDrawable(tv.resourceId, c.getTheme());
     }
 
-    /** 底部弹层背景：上圆角、elev 底色。 */
+    /** 底部弹层背景：Anki 的菜单就是一块纯色，顶上一条分隔线。 */
     public static GradientDrawable sheetBackground(Context c) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(ELEV);
-        float r = dp(c, 18);
-        d.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        d.setCornerRadius(0f);
+        d.setStroke(Math.max(1, dp(c, 1f)), BORDER);
         return d;
     }
 
@@ -146,8 +218,8 @@ public final class Ui {
         LinearLayout bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(SIDE);
-        bar.setPadding(dp(c, 12), dp(c, 6), dp(c, 8), dp(c, 6));
+        bar.setBackground(barBackground(c));
+        bar.setPadding(dp(c, 16), dp(c, 6), dp(c, 8), dp(c, 6));
         bar.addView(titleText(c, title), lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         return bar;
     }
@@ -155,22 +227,23 @@ public final class Ui {
     public static TextView titleText(Context c, String title) {
         TextView t = new TextView(c);
         t.setText(title);
-        t.setTextSize(17);
+        t.setTextSize(17f);
+        t.setTypeface(font(c, 700));
         t.setTextColor(TEXT);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return t;
     }
 
-    /** 顶栏右侧文字按钮（圆角浅底）。 */
+    /** 顶栏右侧文字按钮（纯文字，Anki 式的低调按钮）。 */
     public static TextView action(Context c, String label) {
         TextView t = new TextView(c);
         t.setText(label);
-        t.setTextSize(14);
-        t.setTextColor(ACCENT2);
+        t.setTextSize(13.5f);
+        t.setTextColor(ACCENT);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
-        t.setBackground(round(c, ELEV, 6));
+        t.setPadding(dp(c, 10), dp(c, 6), dp(c, 10), dp(c, 6));
+        t.setBackground(ripple(c, SIDE));
         return t;
     }
 
@@ -185,24 +258,28 @@ public final class Ui {
         return t;
     }
 
-    /** 右下角悬浮 ＋ 按钮。 */
+    /** 右下角悬浮 ＋ 按钮（圆形，蓝色）。 */
     public static TextView fab(Context c) {
         TextView t = new TextView(c);
         t.setText("\uFF0B");
         t.setTextSize(22);
         t.setTextColor(Color.WHITE);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(round(c, ACCENT, 28));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(ACCENT);
+        t.setBackground(bg);
         t.setElevation(dp(c, 6));
         return t;
     }
 
-    /** 列表行：标题 + 副标题 + 右侧 ⋮。返回容器，内部 tag 供复用查找。 */
+    /** 列表行：标题 + 副标题 + 右侧 ⋮。 */
     public static LinearLayout row(Context c) {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(c, 16), dp(c, 10), dp(c, 8), dp(c, 10));
+        row.setPadding(dp(c, 16), dp(c, 12), dp(c, 8), dp(c, 12));
+        row.setBackground(pressable(c));
         return row;
     }
 
@@ -214,8 +291,9 @@ public final class Ui {
 
     public static TextView primary(Context c) {
         TextView t = new TextView(c);
-        t.setTextSize(14.5f);
+        t.setTextSize(15.5f);
         t.setTextColor(TEXT);
+        t.setTypeface(font(c, 400));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return t;
@@ -223,19 +301,73 @@ public final class Ui {
 
     public static TextView secondary(Context c) {
         TextView t = new TextView(c);
-        t.setTextSize(12);
+        t.setTextSize(12.5f);
         t.setTextColor(TEXT3);
+        t.setTypeface(font(c, 400));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setPadding(0, dp(c, 3), 0, 0);
         return t;
     }
 
+    /** 1px 发丝线（比 divider 更浅，用在分组之间）。 */
+    public static View hairline(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(BORDER);
+        v.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 0.5f))));
+        return v;
+    }
+
+    /** Anki 没有投影：保留方法名是为了不牵动几十处调用点。 */
+    public static void lift(android.view.View v, float dp) {
+        v.setElevation(0f);
+    }
+
+    /** 页面背景：纯色，没有渐变。 */
+    public static android.graphics.drawable.Drawable background(Context c) {
+        return new android.graphics.drawable.ColorDrawable(BG);
+    }
+
+    /** 输入框 / 筛选 chip 的底：白底 + 1px 边框，方角。 */
+    public static GradientDrawable glass(Context c, float radiusDp) {
+        return roundBorder(c, ELEV, radiusDp);
+    }
+
+    /** 列表卡的底：和 glass 一样是平的，只是名字留给旧调用点。 */
+    public static GradientDrawable glassCard(Context c, float radiusDp) {
+        return roundBorder(c, ELEV, radiusDp);
+    }
+
+    /** 顶栏背景：纯色 + 底部 1px 分隔线。 */
+    public static android.graphics.drawable.Drawable barBackground(Context c) {
+        return edgeLine(c, SIDE, Gravity.BOTTOM);
+    }
+
+    /** 底部导航背景：纯色 + 顶部 1px 分隔线。 */
+    public static android.graphics.drawable.Drawable tabBackground(Context c) {
+        return edgeLine(c, SIDE, Gravity.TOP);
+    }
+
+    /** 纯色 + 一条边上的 1px 分隔线（顶栏 / 标签栏共用）。 */
+    private static android.graphics.drawable.Drawable edgeLine(Context c, int color, int edge) {
+        GradientDrawable body = new GradientDrawable();
+        body.setColor(color);
+        GradientDrawable line = new GradientDrawable();
+        line.setColor(BORDER);
+        android.graphics.drawable.LayerDrawable ld =
+                new android.graphics.drawable.LayerDrawable(
+                        new android.graphics.drawable.Drawable[] {body, line});
+        ld.setLayerGravity(1, edge | Gravity.FILL_HORIZONTAL);
+        ld.setLayerHeight(1, Math.max(1, dp(c, 1f)));
+        return ld;
+    }
+
     public static View divider(Context c) {
         View v = new View(c);
         v.setBackgroundColor(BORDER);
         v.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 1));
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 1f))));
         return v;
     }
 }

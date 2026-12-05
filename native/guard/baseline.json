@@ -15,14 +15,101 @@
     ],
     "G05": [
       "test/java/TestMain.java"
+    ],
+    "G06": [
+      "test/java/TestMain.java"
+    ],
+    "G07": [
+      "test/java/TestMain.java"
+    ],
+    "G08": [
+      "test/java/TestMain.java"
+    ],
+    "G09": [
+      "test/java/TestMain.java"
+    ],
+    "G10": [
+      "test/java/TestMain.java"
+    ],
+    "G11": [
+      "test/java/TestMain.java"
+    ],
+    "G12": [
+      "test/java/TestMain.java"
+    ],
+    "G13": [
+      "test/java/TestMain.java"
+    ],
+    "G14": [
+      "test/java/TestMain.java"
+    ],
+    "G15": [
+      "test/java/TestMain.java"
+    ],
+    "G16": [
+      "test/java/TestMain.java"
+    ],
+    "G17": [
+      "test/java/TestMain.java"
+    ],
+    "G18": [
+      "test/java/TestMain.java"
+    ],
+    "G19": [
+      "test/java/TestMain.java"
+    ],
+    "G20": [
+      "test/java/TestMain.java"
+    ],
+    "G21": [
+      "test/java/TestMain.java"
+    ],
+    "G22": [
+      "test/java/TestMain.java"
+    ],
+    "G23": [
+      "test/java/TestMain.java"
+    ],
+    "G24": [
+      "test/java/TestMain.java"
+    ],
+    "G25": [
+      "test/java/TestMain.java"
+    ],
+    "G26": [
+      "test/java/TestMain.java"
+    ],
+    "G27": [
+      "test/java/TestMain.java"
+    ],
+    "G28": [
+      "test/java/TestMain.java"
+    ],
+    "G29": [
+      "test/java/TestMain.java"
+    ],
+    "G30": [
+      "test/java/TestMain.java"
+    ],
+    "G31": [
+      "test/java/TestMain.java"
+    ],
+    "G32": [
+      "test/java/TestMain.java"
+    ],
+    "G33": [
+      "test/java/TestMain.java"
+    ],
+    "G34": [
+      "test/java/TestMain.java"
     ]
   },
   "files": {
-    "test/java/TestMain.java": 32
+    "test/java/TestMain.java": 193
   },
   "totals": {
-    "features": 5,
+    "features": 34,
     "files": 1,
-    "cases": 32
+    "cases": 193
   }
 }

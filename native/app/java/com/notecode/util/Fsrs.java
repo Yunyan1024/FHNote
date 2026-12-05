@@ -28,6 +28,9 @@ public final class Fsrs {
     private static final double FACTOR = 19.0 / 81.0;
     private static final long DAY_MS = 24L * 60 * 60 * 1000;
     private static final double RETENTION = 0.9;
+
+    /** 期望回忆率（复习参数，设置里可调；默认 0.9）。 */
+    public static double desiredRetention = RETENTION;
     private static final double MAX_INTERVAL = 36500;
     private static final double MIN_INTERVAL = 0.5;
 
@@ -223,7 +226,7 @@ public final class Fsrs {
     }
 
     private static double nextInterval(double stability, int rating) {
-        double interval = intervalForRetention(RETENTION, stability);
+        double interval = intervalForRetention(desiredRetention, stability);
         if (rating == HARD) interval = interval / 1.2;
         else if (rating == EASY) interval = interval * 1.3;
         return interval;

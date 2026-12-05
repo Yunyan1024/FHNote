@@ -12,6 +12,10 @@ import android.widget.TextView;
 import com.notecode.app.R;
 import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
+import com.notecode.util.DocVersion;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 /** 项目文档：PRD / 开发计划 / 融合约定，随 APK 打包（assets/docs）。 */
 public class ProjectDocsActivity extends Activity {
@@ -29,7 +33,7 @@ public class ProjectDocsActivity extends Activity {
                 new android.graphics.drawable.ColorDrawable(Ui.BG));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
         root.addView(Design.topBar(this, getString(R.string.ne_project_docs)), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -37,6 +41,7 @@ public class ProjectDocsActivity extends Activity {
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 24));
+        list.addView(versionChips());
         for (String[] doc : DOCS) {
             list.addView(docRow(doc[0], doc[1]));
             list.addView(Ui.divider(this));
@@ -72,5 +77,51 @@ public class ProjectDocsActivity extends Activity {
             }
         });
         return row;
+    }
+
+    /** 顶部两枚版本 chip（对齐 Flutter v1.12 F-109）：版本号从文档正文实时解析。 */
+    private LinearLayout versionChips() {
+        LinearLayout row = Ui.row(this);
+        row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 10));
+        row.addView(chip(getString(R.string.ne_doc_prd), DocVersion.prd(asset("PRD.md"))));
+        row.addView(chip(getString(R.string.ne_doc_plan), DocVersion.plan(asset("plan.md"))));
+        return row;
+    }
+
+    private android.widget.TextView chip(String label, String version) {
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText(label + " " + (version == null ? "—" : version));
+        t.setTextSize(12.5f);
+        t.setTextColor(Ui.TEXT);
+        t.setBackground(Ui.roundBorder(this, Ui.ELEV, 14));
+        t.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Ui.dp(this, 8);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private String asset(String name) {
+        InputStream in = null;
+        try {
+            in = getAssets().open("docs/" + name);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), "UTF-8");
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
     }
 }

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 深色主题，色值与 Flutter 版 theme.dart 对齐 -->
-    <style name="NeTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#1E1E1E</item>
-        <item name="android:colorAccent">#8B5CF6</item>
-        <item name="android:textColorPrimary">#DCDCDC</item>
-        <item name="android:textColorSecondary">#A6A6A6</item>
-        <item name="android:statusBarColor">#161616</item>
-        <item name="android:navigationBarColor">#161616</item>
+    <!-- 窗口底色只负责「App 起来之前那一瞬间」，真正的配色在 Ui.apply() 里按偏好重设 -->
+    <style name="NeTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="android:colorAccent">#1976D2</item>
+        <item name="android:textColorPrimary">#212121</item>
+        <item name="android:textColorSecondary">#5F6368</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

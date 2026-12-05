@@ -30,6 +30,7 @@ import java.util.Map;
 /** 设置：工作区位置 / 导出数据 / 项目文档 / 版本。 */
 public class SettingsActivity extends Activity {
     private NoteRepository repo;
+    private String lastSeen;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,10 +39,12 @@ public class SettingsActivity extends Activity {
         getWindow().setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(Ui.BG));
         repo = new FileNoteRepository(WorkspacePaths.root(this));
+        lastSeen = getSharedPreferences(WorkspacePaths.PREFS, MODE_PRIVATE)
+                .getString(ChangelogActivity.SEEN_KEY, null);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
         root.addView(Ui.topBar(this, getString(R.string.ne_settings)), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -65,6 +68,13 @@ public class SettingsActivity extends Activity {
                 pickWorkspace();
             }
         }));
+        list.addView(row(getString(R.string.ne_oss), getString(R.string.ne_oss_sub),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        startActivity(new Intent(SettingsActivity.this, OssActivity.class));
+                    }
+                }));
         list.addView(row(getString(R.string.ne_export_data),
                 getString(R.string.ne_export_schema, FusionExport.SCHEMA),
                 new View.OnClickListener() {
@@ -81,15 +91,30 @@ public class SettingsActivity extends Activity {
                                 com.notecode.ui.AttachmentsActivity.class));
                     }
                 }));
+        addReviewRows(list);
+        addDocsRows(list);
+        addAboutRows(list);
+        sv.addView(list);
+        root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(Design.bottomNav(this, 2));
+        setContentView(root);
+    }
+
+    /** 文档与关于两组行（拆出来是因为 onCreate 已经 80 行了）。 */
+    private void addDocsRows(LinearLayout list) {
         list.addView(section(getString(R.string.ne_docs_section)));
         list.addView(row(getString(R.string.ne_project_docs),
                 getString(R.string.ne_project_docs_sub), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(SettingsActivity.this, ProjectDocsActivity.class));
-            }
-        }));
+                    @Override
+                    public void onClick(View v) {
+                        startActivity(new Intent(SettingsActivity.this, ProjectDocsActivity.class));
+                    }
+                }));
+    }
+
+    private void addAboutRows(LinearLayout list) {
         list.addView(section(getString(R.string.ne_about)));
+        list.addView(changelogRow());
         list.addView(row(getString(R.string.ne_version), versionText(), null));
         list.addView(row(getString(R.string.ne_check_update),
                 getString(R.string.ne_check_update_sub), new View.OnClickListener() {
@@ -98,10 +123,45 @@ public class SettingsActivity extends Activity {
                         checkUpdate();
                     }
                 }));
-        sv.addView(list);
-        root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        root.addView(Design.bottomNav(this, 2));
-        setContentView(root);
+    }
+
+    /** 复习相关的设置行。 */
+    private void addReviewRows(LinearLayout list) {
+        list.addView(section(getString(R.string.ne_review)));
+        list.addView(row(getString(R.string.ne_retention), retentionLabel(),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        pickRetention();
+                    }
+                }));
+    }
+
+    /** 期望回忆率：85 / 90 / 95%，存在 prefs 的 retention 里（整数百分比）。 */
+    private int retentionPercent() {
+        return getSharedPreferences(WorkspacePaths.PREFS, MODE_PRIVATE)
+                .getInt("retention", 90);
+    }
+
+    private String retentionLabel() {
+        return getString(R.string.ne_retention_value, retentionPercent());
+    }
+
+    private void pickRetention() {
+        final int[] options = {85, 90, 95};
+        String[] labels = new String[options.length];
+        for (int i = 0; i < options.length; i++) {
+            labels[i] = getString(R.string.ne_retention_value, options[i]);
+        }
+        Design.sheet(this, getString(R.string.ne_retention), labels, new Design.OnPick() {
+            @Override
+            public void onPick(int index) {
+                if (index < 0 || index >= options.length) return;
+                getSharedPreferences(WorkspacePaths.PREFS, MODE_PRIVATE)
+                        .edit().putInt("retention", options[index]).apply();
+                recreate();
+            }
+        });
     }
 
     private TextView section(String text) {
@@ -124,13 +184,65 @@ public class SettingsActivity extends Activity {
         col.addView(sub);
         row.addView(col, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         row.addView(Ui.iconButton(this, "›", Ui.TEXT3));
-        row.setBackground(Ui.round(this, Ui.ELEV, 8));
+        row.setBackground(Ui.glassCard(this, 24));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(this, 8);
         row.setLayoutParams(lp);
         if (l != null) row.setOnClickListener(l);
         return row;
+    }
+
+    /** 更新记录：标题带未读红点，副标题写最新版本与条目数。 */
+    private LinearLayout changelogRow() {
+        List<com.notecode.util.Changelog.Entry> entries = com.notecode.util.Changelog.parse(
+                ChangelogActivity.asset(this, ChangelogActivity.ASSET));
+        String latest = com.notecode.util.Changelog.latest(entries);
+        int count = entries.isEmpty() ? 0 : entries.get(0).items.size();
+        String seen = getSharedPreferences(WorkspacePaths.PREFS, MODE_PRIVATE)
+                .getString(ChangelogActivity.SEEN_KEY, null);
+        boolean unread = com.notecode.util.Changelog.hasUnread(entries, seen);
+
+        LinearLayout row = Ui.row(this);
+        LinearLayout col = Ui.textColumn(this);
+        LinearLayout titleRow = Ui.row(this);
+        TextView title = Ui.primary(this);
+        title.setText(getString(R.string.ne_changelog));
+        titleRow.addView(title);
+        if (unread) {
+            TextView dot = new TextView(this);
+            dot.setText(" ●");
+            dot.setTextColor(Ui.BAD);
+            dot.setTextSize(9);
+            titleRow.addView(dot);
+        }
+        col.addView(titleRow);
+        TextView sub = Ui.secondary(this);
+        sub.setText(getString(R.string.ne_changelog_sub, latest, count));
+        col.addView(sub);
+        row.addView(col, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(Ui.iconButton(this, "›", Ui.TEXT3));
+        row.setBackground(Ui.roundBorder(this, Ui.ELEV, 14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 8);
+        row.setLayoutParams(lp);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, ChangelogActivity.class));
+            }
+        });
+        return row;
+    }
+
+    /** 从更新记录页回来时，红点该灭了 —— 重建一次最省事。 */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String seen = getSharedPreferences(WorkspacePaths.PREFS, MODE_PRIVATE)
+                .getString(ChangelogActivity.SEEN_KEY, null);
+        if (seen != null && !seen.equals(lastSeen)) recreate();
     }
 
     private String versionText() {

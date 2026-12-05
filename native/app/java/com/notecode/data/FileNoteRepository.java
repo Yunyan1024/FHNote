@@ -24,11 +24,33 @@ import java.util.Set;
 public final class FileNoteRepository implements NoteRepository {
     private static final Charset UTF8 = Charset.forName("UTF-8");
     private static final String ATTACHMENTS = "Attachments";
+    private static final String RECENT_FILE = ".notecode/recent.json";
+    private static final String ORDER_FILE = ".notecode/order.json";
     private final File root;
 
     public FileNoteRepository(File root) {
         this.root = root;
         if (!root.exists()) root.mkdirs();
+        migrateNotesToRoot();
+    }
+
+    @Override
+    public void migrateNotesToRoot() {
+        File notes = new File(root, "Notes");
+        if (!notes.isDirectory()) return;
+        File[] children = notes.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            String name = child.getName();
+            if (name.startsWith(".")) continue;
+            String target = name;
+            if (new File(root, name).exists()) {
+                target = Paths.uniqueName(namesIn(""), name);
+            }
+            moveOnDisk(Paths.join("Notes", name), target);
+        }
+        File[] rest = notes.listFiles();
+        if (rest == null || rest.length == 0) notes.delete();
     }
 
     @Override
@@ -67,6 +89,77 @@ public final class FileNoteRepository implements NoteRepository {
             }
         });
         return out;
+    }
+
+    @Override
+    public List<Entry> homeEntries() {
+        List<Entry> out = new ArrayList<Entry>();
+        for (Entry e : entries("")) {
+            if (!e.folder) {
+                out.add(e);
+            } else if ("Databases".equals(e.title)) {
+                // 真机布局：一个表格是 Databases/<名字>/_schema.md（文件夹 + 侧车）
+                for (Entry child : entries("Databases")) {
+                    if (child.folder) {
+                        out.add(Entry.database(child.path, child.title, child.modified));
+                    }
+                }
+            } else if ("Mindmaps".equals(e.title)) {
+                for (Entry child : entries("Mindmaps")) {
+                    if (!child.folder && child.path.endsWith(".md")) {
+                        out.add(Entry.mindmap(child.path, child.title, child.modified));
+                    }
+                }
+            } else {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public java.util.List<String> allPaths() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        collectFiles(root, "", out);
+        return out;
+    }
+
+    private void collectFiles(File dir, String prefix, java.util.List<String> out) {
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File f : children) {
+            String name = f.getName();
+            if (name.startsWith(".") && !".notecode".equals(name)) continue;
+            String rel = Paths.join(prefix, name);
+            if (f.isDirectory()) {
+                collectFiles(f, rel, out);
+            } else {
+                out.add(rel);
+            }
+        }
+    }
+
+    @Override
+    public java.util.List<String> order() {
+        return com.notecode.util.Order.parse(read(ORDER_FILE));
+    }
+
+    @Override
+    public void saveOrder(java.util.List<String> paths) {
+        write(ORDER_FILE, com.notecode.util.Order.toJson(paths));
+    }
+
+    @Override
+    public java.util.Map<String, Long> recent() {
+        return com.notecode.util.Recent.parse(read(RECENT_FILE));
+    }
+
+    @Override
+    public void touchRecent(String relativePath) {
+        java.util.Map<String, Long> times = recent();
+        java.util.Map<String, Long> next = com.notecode.util.Recent.touch(
+                times, relativePath, System.currentTimeMillis(), 40);
+        write(RECENT_FILE, com.notecode.util.Recent.toJson(next));
     }
 
     @Override
@@ -115,6 +208,45 @@ public final class FileNoteRepository implements NoteRepository {
             return "";
         } finally {
             closeQuietly(r);
+        }
+    }
+
+    @Override
+    public byte[] readBytes(String relativePath) {
+        File f = new File(root, relativePath);
+        if (!f.exists()) return new byte[0];
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(f);
+            byte[] buf = new byte[(int) Math.max(1, f.length())];
+            int read = 0;
+            int n;
+            while (read < buf.length && (n = in.read(buf, read, buf.length - read)) > 0) {
+                read += n;
+            }
+            if (read == buf.length) return buf;
+            byte[] exact = new byte[read];
+            System.arraycopy(buf, 0, exact, 0, read);
+            return exact;
+        } catch (IOException e) {
+            return new byte[0];
+        } finally {
+            closeQuietly(in);
+        }
+    }
+
+    @Override
+    public void writeBytes(String relativePath, byte[] data) {
+        File f = new File(root, relativePath);
+        File parent = f.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        java.io.FileOutputStream out = null;
+        try {
+            out = new java.io.FileOutputStream(f);
+            out.write(data == null ? new byte[0] : data);
+        } catch (IOException ignored) {
+        } finally {
+            closeQuietly(out);
         }
     }
 

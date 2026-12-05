@@ -17,6 +17,8 @@ import java.io.InputStream;
 /** 只读文档阅读：从 assets 读 Markdown，用同一套块渲染（标题/表格外的结构都能看）。 */
 public class DocViewerActivity extends Activity {
     public static final String EXTRA_ASSET = "asset";
+    /** 顶栏标题（可选）；不传就用资产名。 */
+    public static final String EXTRA_TITLE = "title";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,14 +31,17 @@ public class DocViewerActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
-        String title = asset.endsWith(".md") ? asset.substring(0, asset.length() - 3) : asset;
+        root.setBackground(Ui.background(root.getContext()));
+        String title = getIntent().getStringExtra(EXTRA_TITLE);
+        if (title == null || title.isEmpty()) {
+            title = asset.endsWith(".md") ? asset.substring(0, asset.length() - 3) : asset;
+        }
         root.addView(Design.topBar(this, title), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         PreviewView view = new PreviewView(this, WorkspacePaths.root(this));
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackground(Ui.background(sv.getContext()));
         sv.addView(view, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));

@@ -36,7 +36,7 @@ public class CardsActivity extends Activity {
         store = new CardStore(WorkspacePaths.root(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.background(root.getContext()));
         LinearLayout bar = Ui.topBar(this, getString(R.string.ne_cards));
         TextView manage = Ui.action(this, getString(R.string.ne_card_manager));
         manage.setOnClickListener(new View.OnClickListener() {
@@ -46,18 +46,18 @@ public class CardsActivity extends Activity {
             }
         });
         bar.addView(manage);
-        TextView occ = Ui.action(this, getString(R.string.ne_add_occlusion));
-        occ.setOnClickListener(new View.OnClickListener() {
+        TextView add = Ui.action(this, "＋");
+        add.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startActivity(new Intent(CardsActivity.this, OcclusionActivity.class));
+                addMenu();
             }
         });
-        bar.addView(occ);
+        bar.addView(add);
         root.addView(bar);
 
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackground(Ui.background(sv.getContext()));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 96));
@@ -72,6 +72,37 @@ public class CardsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         render();
+    }
+
+    /** ＋ 菜单：与 Flutter 版一致（添加卡片 / 新建卡组），并把遮挡卡入口也收进来。 */
+    private void addMenu() {
+        final String[] items = {
+                getString(R.string.ne_add_card),
+                getString(R.string.ne_new_deck),
+                getString(R.string.ne_add_occlusion),
+        };
+        Design.sheet(this, null, items, new Design.OnPick() {
+            @Override
+            public void onPick(int index) {
+                if (index == 2) {
+                    startActivity(new Intent(CardsActivity.this, OcclusionActivity.class));
+                } else if (index == 1) {
+                    AddCardDialog.show(CardsActivity.this, store, new AddCardDialog.OnSaved() {
+                        @Override
+                        public void saved() {
+                            render();
+                        }
+                    });
+                } else {
+                    AddCardDialog.show(CardsActivity.this, store, new AddCardDialog.OnSaved() {
+                        @Override
+                        public void saved() {
+                            render();
+                        }
+                    });
+                }
+            }
+        });
     }
 
     private void render() {
@@ -103,6 +134,18 @@ public class CardsActivity extends Activity {
         }
     }
 
+    /** 卡组行右边的计数数字（Anki 那种只给数字、靠颜色区分的写法）。 */
+    private TextView count(int value, int color) {
+        TextView t = new TextView(this);
+        t.setText(String.valueOf(value));
+        t.setTextSize(14);
+        t.setTypeface(Ui.font(this, 700));
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth(Ui.dp(this, 30));
+        return t;
+    }
+
     private LinearLayout deckRow(final String deck, int due, int total) {
         int learned = 0;
         int fresh = 0;
@@ -117,25 +160,8 @@ public class CardsActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
-        android.graphics.drawable.GradientDrawable bg;
-        bg = Ui.round(this, Ui.ELEV, 8);
-        bg.setStroke(Ui.dp(this, 1), Ui.BORDER);
-        card.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(this, 10);
-        card.setLayoutParams(lp);
-
-        TextView icon = new TextView(this);
-        icon.setText("▦");
-        icon.setTextSize(18);
-        icon.setTextColor(Ui.ACCENT);
-        card.addView(icon);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        iconLp.rightMargin = Ui.dp(this, 14);
-        icon.setLayoutParams(iconLp);
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
+        card.setBackground(Ui.pressable(this));
 
         TextView name = new TextView(this);
         name.setText(deck);
@@ -145,11 +171,10 @@ public class CardsActivity extends Activity {
         card.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView stats = new TextView(this);
-        stats.setText(getString(R.string.ne_deck_stats, fresh, learned, reviewing));
-        stats.setTextSize(12.5f);
-        stats.setTextColor(Ui.TEXT3);
-        card.addView(stats);
+        // Anki 的招牌：右边三个带色数字（新卡蓝 / 学习中橙 / 待复习绿）
+        card.addView(count(fresh, Ui.COUNT_NEW));
+        card.addView(count(learned, Ui.COUNT_LEARN));
+        card.addView(count(reviewing, Ui.COUNT_DUE));
 
         TextView arrow = new TextView(this);
         arrow.setText("›");

@@ -74,11 +74,12 @@ final class CardRows extends BaseAdapter {
                 + (c.suspended ? " · " + ctx.getString(com.notecode.app.R.string.ne_paused)
                 : "") + " · " + due);
         more.setVisibility(selecting ? View.GONE : View.VISIBLE);
-        more.setTag(position);
+        // 同样不能用主 tag 存位置（会覆盖查找用的 "more" tag，回收复用时空指针）
+        more.setTag(com.notecode.app.R.id.tag_pos, position);
         more.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Object tag = v.getTag();
+                Object tag = v.getTag(com.notecode.app.R.id.tag_pos);
                 if (tag instanceof Integer) host.onMore(items.get((Integer) tag));
             }
         });
