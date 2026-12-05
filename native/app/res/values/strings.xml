@@ -228,6 +228,10 @@
 
     <string name="ne_doc_plan">开发计划</string>
 
+    <string name="ne_transition">切页效果</string>
+    <string name="ne_transition_fade">淡入淡出</string>
+    <string name="ne_transition_none">无效果</string>
+
     <!-- 0.01 更新公告改版：每版挂 PRD / 开发计划，历史资料折叠 -->
     <string name="ne_history">历史版本资料</string>
     <string name="ne_history_hint">被替换掉的老资料，点标题展开</string>

@@ -91,12 +91,22 @@ public final class FileNoteRepository implements NoteRepository {
         return out;
     }
 
+    /** 首页不显示的内部目录：卡片库与以 . 开头的隐藏目录（附件在 entries() 里已过滤）。 */
+    private static final java.util.Set<String> INTERNAL_DIRS =
+            new java.util.HashSet<String>(java.util.Arrays.asList("Cards", "Attachments"));
+
+    public static boolean isInternalFolder(String name) {
+        return name == null || name.startsWith(".") || INTERNAL_DIRS.contains(name);
+    }
+
     @Override
     public List<Entry> homeEntries() {
         List<Entry> out = new ArrayList<Entry>();
         for (Entry e : entries("")) {
             if (!e.folder) {
                 out.add(e);
+            } else if (isInternalFolder(e.title)) {
+                continue;
             } else if ("Databases".equals(e.title)) {
                 // 真机布局：一个表格是 Databases/<名字>/_schema.md（文件夹 + 侧车）
                 for (Entry child : entries("Databases")) {

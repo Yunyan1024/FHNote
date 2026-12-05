@@ -44,6 +44,30 @@ public final class Ui {
         return dark;
     }
 
+    /** 切页效果：fade（淡入淡出）/ none（无效果，直接换页）。 */
+    public static final String TRANSITION_FADE = "fade";
+    public static final String TRANSITION_NONE = "none";
+
+    public static String transitionPref(Context c) {
+        String v = c.getSharedPreferences("notecode", Context.MODE_PRIVATE)
+                .getString("transition", TRANSITION_FADE);
+        return v == null ? TRANSITION_FADE : v;
+    }
+
+    public static void setTransitionPref(Context c, String value) {
+        c.getSharedPreferences("notecode", Context.MODE_PRIVATE)
+                .edit().putString("transition", value).apply();
+    }
+
+    public static boolean fadeEnabled(Context c) {
+        return TRANSITION_FADE.equals(transitionPref(c));
+    }
+
+    public static String transitionLabel(Context c) {
+        return fadeEnabled(c) ? c.getString(com.notecode.app.R.string.ne_transition_fade)
+                : c.getString(com.notecode.app.R.string.ne_transition_none);
+    }
+
     /** 主题偏好：system / dark / light（与 Flutter 版 prefs 里的 theme 取值一致）。 */
     public static String themePref(Context c) {
         String v = c.getSharedPreferences("notecode", Context.MODE_PRIVATE)
@@ -168,6 +192,10 @@ public final class Ui {
      */
     public static void fadeIn(android.view.View root) {
         if (root == null) return;
+        if (!fadeEnabled(root.getContext())) {
+            root.setAlpha(1f);
+            return;
+        }
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())

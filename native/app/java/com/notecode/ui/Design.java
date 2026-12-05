@@ -124,6 +124,14 @@ public final class Design {
             public void onClick(View v) {
                 if (index == selected || busy) return;
                 busy = true;
+                if (!Ui.fadeEnabled(act)) {
+                    // 设置里选了「无效果」：直接换页，窗口也不做转场
+                    Intent plain = new Intent(act, target);
+                    act.startActivity(plain);
+                    act.finish();
+                    act.overridePendingTransition(0, 0);
+                    return;
+                }
                 // 真正的淡入淡出：当前页内容先淡出（110ms），再换页让新页淡入（220ms）。
                 // 全程窗口不透明、底色一致，所以不会出现「先黑/先白一帧」的闪屏。
                 final View content = act.findViewById(android.R.id.content);

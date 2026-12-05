@@ -1,9 +1,9 @@
-# 方恒笔记 开发计划（v0.09）
+# 方恒笔记 开发计划（v0.10）
 
 | 项目 | 内容 |
 |---|---|
-| 当前版本 | **v0.09** |
-| 对应 PRD | v0.09（`native/docs/PRD.md`） |
+| 当前版本 | **v0.10** |
+| 对应 PRD | v0.10（`native/docs/PRD.md`） |
 | 状态 | 已交付 |
 | 对应功能日志 | `native/guard/coverage.json`（G01–G34） |
 | 执行方式 | 不跑 Gradle：`bash native/build.sh` 直接 aapt + javac + d8 + apksigner；出包前必过四道机器检查 |
@@ -18,7 +18,54 @@
 3. 同一条提交里做三件事：升版本号 → `docs/changelog.md` 顶部加一节（带 `@prd` / `@plan`）→ 冻结 `docs/v<版本>/PRD.md`、`plan.md`
 4. 出包前 `bash build.sh` 必须全绿：功能护栏 / 代码卫生 / 清单一致性 / 版本一致性 / 签名
 
-## 1. v0.09（当前）· 切页淡入淡出（不闪屏）
+## 1. v0.10（当前）· 切页效果开关 + 设置排版 + 首页净化
+
+### 1.1 目标与不做
+
+- 目标 1：设置里能切「淡入淡出 / 无效果」，切页与进场都跟着走
+- 目标 2：设置页从「十几张浮动卡片」改成分组卡片
+- 目标 3：笔记软件首页不显示 `Cards`、`Attachments`、`.notecode` 这类内部目录
+
+### 1.2 功能拆解
+
+| 项 | 做法 |
+|---|---|
+| 切页效果 | prefs `transition` = `fade`/`none`；`Ui.transitionPref / fadeEnabled / transitionLabel`；`Design.tab` 判断后决定淡出再切还是直接切 |
+| 进场动画 | `Ui.fadeIn` 在 `none` 时直接把 alpha 设回 1，不做动画 |
+| 设置排版 | 新增 `settings/SettingGroup`：分组标题 + 组内行 + 1px 分隔线；行结构统一「标题 / 值 / ›」 |
+| 首页净化 | `FileNoteRepository.isInternalFolder()`：`Cards`、`Attachments`、`.` 开头；`homeEntries()` 跳过 |
+
+### 1.3 涉及文件
+
+`ui/Ui.java`、`ui/Design.java`、`settings/SettingsActivity.java`、`settings/SettingGroup.java`（新增）、
+`data/FileNoteRepository.java`、`app/res/values/strings.xml`、`docs/v0.10/`
+
+### 1.4 分步顺序
+
+1. 偏好读写 + `fadeIn` 支持关闭
+2. `Design.tab` 两套分支
+3. `SettingGroup` + 设置页重排 + 新选项
+4. 首页过滤内部目录
+5. 升版本 → 出包 → 真机逐项看
+
+### 1.5 受影响旧功能与隔离
+
+- 切页：只影响底栏三页；其他页面进出仍走默认
+- 设置页：行结构与分组变了，入口和点击行为不变
+- 首页：只过滤内部目录，笔记与文件夹照旧
+
+### 1.6 验证与回归
+
+`test/run_all.sh`（201 条不变）、`build.sh` 四道检查；真机看设置分组、切页效果切换、首页不再出现 Cards/Attachments。
+
+### 1.7 风险与回滚
+
+| 风险 | 回滚 |
+|---|---|
+| 关掉效果后仍看到淡入 | `Ui.fadeIn` 的 `none` 分支没生效，检查 prefs 名是否一致 |
+| 误藏用户自己的同名文件夹 | `isInternalFolder` 只认精确名与 `.` 开头；用户自建 `Cards` 会被一起藏（已记在风险里） |
+
+## 2. v0.09 · 切页淡入淡出（不闪屏）
 
 ### 1.1 目标与不做
 
