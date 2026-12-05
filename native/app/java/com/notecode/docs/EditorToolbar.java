@@ -44,7 +44,7 @@ final class EditorToolbar extends HorizontalScrollView {
         t.setMinWidth(Ui.dp(c, 38));
         t.setPadding(Ui.dp(c, 8), Ui.dp(c, 7), Ui.dp(c, 8), Ui.dp(c, 7));
         t.setGravity(android.view.Gravity.CENTER);
-        t.setBackground(Ui.round(c, Ui.ELEV, 6));
+        t.setBackground(Ui.round(c, Ui.ELEV, 13));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Ui.dp(c, 5);

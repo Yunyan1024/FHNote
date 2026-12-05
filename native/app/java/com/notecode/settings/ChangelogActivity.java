@@ -14,6 +14,7 @@ import com.notecode.data.WorkspacePaths;
 import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.Changelog;
+import com.notecode.util.Radius;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -117,7 +118,7 @@ public class ChangelogActivity extends Activity {
         t.setText(label + " \u203A");
         t.setTextSize(12.5f);
         t.setTextColor(Ui.ACCENT);
-        t.setBackground(Ui.roundBorder(this, Ui.ELEV, 14));
+        t.setBackground(Ui.roundBorder(this, Ui.ELEV, Radius.FIELD));
         t.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

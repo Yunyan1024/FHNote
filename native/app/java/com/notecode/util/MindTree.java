@@ -113,6 +113,48 @@ public final class MindTree {
         return Math.max(n.y, cursor);
     }
 
+    /** 给父节点加一个子节点：放在父节点右侧、同层已有子节点下面。 */
+    public Node addChild(Node parent, String text) {
+        Node node = new Node(text, parent.level + 1);
+        node.x = parent.x + 170;
+        node.y = parent.y + 56 * (parent.children.size() + 1);
+        parent.children.add(node);
+        return node;
+    }
+
+    /** 摘掉一个节点（连同它的子树），返回父节点；根节点摘不掉，返回 null。 */
+    public Node remove(Node node) {
+        Node parent = parentOf(node);
+        if (parent == null) return null;
+        parent.children.remove(node);
+        return parent;
+    }
+
+    /** 节点的父节点；根节点没有父节点，返回 null。 */
+    public Node parentOf(Node node) {
+        for (Node n : nodes()) {
+            if (n.children.contains(node)) return n;
+        }
+        return null;
+    }
+
+    /** 整幅图的外框 {minX, minY, maxX, maxY}（画布居中用）；空图返回 null。 */
+    public double[] bounds() {
+        java.util.List<Node> all = nodes();
+        if (all.isEmpty()) return null;
+        double minX = all.get(0).x;
+        double minY = all.get(0).y;
+        double maxX = minX;
+        double maxY = minY;
+        for (Node n : all) {
+            if (n.x < minX) minX = n.x;
+            if (n.y < minY) minY = n.y;
+            if (n.x > maxX) maxX = n.x;
+            if (n.y > maxY) maxY = n.y;
+        }
+        return new double[]{minX, minY, maxX, maxY};
+    }
+
     /** 找某个文本节点（测试与演示用）。 */
     public Node find(String text) {
         for (Node n : nodes()) {

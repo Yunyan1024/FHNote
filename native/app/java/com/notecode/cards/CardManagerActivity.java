@@ -24,6 +24,7 @@ import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.CardQuery;
 import com.notecode.util.Texts;
+import com.notecode.util.Radius;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -65,7 +66,7 @@ public class CardManagerActivity extends Activity implements CardRows.Host {
         search.setHintTextColor(Ui.TEXT3);
         search.setTextSize(14);
         search.setSingleLine(true);
-        search.setBackground(Ui.roundBorder(this, Ui.ELEV, 8));
+        search.setBackground(Ui.roundBorder(this, Ui.ELEV, Radius.FIELD));
         search.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
         search.addTextChangedListener(new TextWatcher() {
             @Override
@@ -199,7 +200,7 @@ public class CardManagerActivity extends Activity implements CardRows.Host {
             boolean active = value.equals(stateFilter);
             TextView chip = Ui.action(this, value);
             chip.setTextColor(active ? Ui.BG : Ui.TEXT2);
-            chip.setBackground(Ui.round(this, active ? Ui.ACCENT2 : Ui.ELEV, 14));
+            chip.setBackground(Ui.round(this, active ? Ui.ACCENT2 : Ui.ELEV, Radius.CHIP));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = Ui.dp(this, 6);

@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.notecode.ui.Ui;
+import com.notecode.util.Radius;
 
 /**
  * 设置页的分组卡片：一个标题 + 若干行，行之间 1px 分隔线，最后一行不留线。
@@ -59,7 +60,7 @@ final class SettingGroup {
         if (card != null) return;
         card = new LinearLayout(act);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Ui.roundBorder(act, Ui.ELEV, 6));
+        card.setBackground(Ui.roundBorder(act, Ui.ELEV, Radius.CARD));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(act, 4);

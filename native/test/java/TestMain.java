@@ -1,4 +1,4 @@
-// covers: G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33 G35
+// covers: G36 G37 G34 G01 G02 G03 G04 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32 G33 G35
 import com.notecode.util.FusionExport;
 import com.notecode.util.BackupPlan;
 import com.notecode.util.Board;
@@ -19,6 +19,8 @@ import com.notecode.util.FrontMatter;
 import com.notecode.util.Fsrs;
 import com.notecode.util.MdEdit;
 import com.notecode.util.MindTree;
+import com.notecode.util.Radius;
+import com.notecode.util.Viewport;
 import com.notecode.util.Occlusion;
 import com.notecode.util.MediaKind;
 import com.notecode.util.Versions;
@@ -229,6 +231,42 @@ public final class TestMain {
         tree.autoLayout(40, 40, 170, 56);
         check("自动布局给坐标", tree.root.children.get(0).x > tree.root.x);
         check("按文本找节点", tree.find("静夜思") != null);
+
+        // G12 追加：节点增删与外框（导图页的「加子节点 / 删除气泡 / 居中」都靠这几个）
+        MindTree big = MindTree.parse("语文", "- 古诗\n  - 静夜思\n- 文言文\n");
+        big.autoLayout(40, 40, 170, 56);
+        MindTree.Node poem = big.find("古诗");
+        MindTree.Node added = big.addChild(poem, "唐诗");
+        check("新子节点挂在父节点下", poem.children.size() == 2
+                && poem.children.get(1) == added);
+        check("新子节点在父节点右侧下一行", added.x > poem.x && added.level == poem.level + 1);
+        double[] span = big.bounds();
+        check("外框覆盖到新节点", span != null && span[2] >= added.x && span[3] >= added.y);
+        big.remove(poem);
+        check("删节点连同子树", big.find("古诗") == null && big.find("静夜思") == null);
+        check("删完兄弟节点还在", big.find("文言文") != null);
+        check("根节点删不掉", big.remove(big.root) == null);
+
+        // G36 圆角档位：全 App 的圆角都从这里取，越界要夹住
+        check("圆角负值归零", Radius.of(-5f) == 0f);
+        check("圆角原值保留", Radius.of(12f) == 12f);
+        check("圆角夹到上限", Radius.of(60f) == Radius.MAX);
+        check("胶囊取半高", Radius.pill(48) == 24f);
+        check("卡片比输入框圆", Radius.CARD > Radius.FIELD);
+
+        // G37 导图视图适配：小图不放大到糊脸、大图缩到下限、没测量就不动
+        double[] mapBox = {40, 40, 380, 240};
+        Viewport.Fit fit = Viewport.fit(mapBox, 156, 46, 1080, 1600, 60);
+        check("小图按上限居中", fit != null && fit.scale == Viewport.MAX_SCALE);
+        Viewport.Fit wide = Viewport.fit(new double[]{0, 0, 4000, 2000}, 156, 46, 1080, 1600, 60);
+        check("大图缩到最小比例", wide.scale == Viewport.MIN_SCALE);
+        check("视图没测量不出结果", Viewport.fit(mapBox, 156, 46, 0, 0, 60) == null);
+        double bw = mapBox[2] + 156 - mapBox[0];
+        double bh = mapBox[3] + 46 - mapBox[1];
+        float left = (float) (mapBox[0] * fit.scale + fit.panX);
+        float top = (float) (mapBox[1] * fit.scale + fit.panY);
+        check("适配后整幅图在可视区内", left >= 0 && top >= 0
+                && left + bw * fit.scale <= 1080 && top + bh * fit.scale <= 1600);
 
         // G13 附件扫描：谁在用 / 孤儿 / 占用 / 大小格式
         java.util.Set<String> atts = new java.util.LinkedHashSet<String>();

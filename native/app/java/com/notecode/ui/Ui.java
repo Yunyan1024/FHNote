@@ -10,15 +10,19 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.notecode.util.Radius;
+
 /**
- * Anki 风格的通用 UI：白底、1px 分隔线、方角、蓝色强调色。
+ * 通用 UI：白底、1px 分隔线、圆角卡片、蓝色强调色。
  *
- * 刻意不做渐变 / 磨砂 / 投影 —— 上一版那套「玻璃 + 光晕」看着像设计稿，
+ * 刻意不做渐变 / 磨砂 / 光晕 —— 上一版那套「玻璃 + 光晕」看着像设计稿，
  * 打开一看不是那么回事。这里只留能对得上内容的东西。
+ *
+ * 圆角一律走 {@link Radius}：这一版把原来「一律方角」的钳制放开了，
+ * 页面里传的 8/10/20 才真的画得出来。
  */
 public final class Ui {
-    /** 圆角上限：Anki 几乎是方的，超过 4dp 只会显得「像另一种 App」。 */
-    private static final float MAX_RADIUS = 4f;
+    private static final float MAX_RADIUS = Radius.MAX;
 
     // 调色板：值在 apply(context) 里按「跟随系统 / 深色 / 浅色」重赋。
     public static int BG = Color.parseColor("#FFFFFF");
@@ -223,7 +227,7 @@ public final class Ui {
                 TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
     }
 
-    /** 方角圆角矩形（半径一律收在 4dp 内，保持 Anki 的「工具感」）。 */
+    /** 圆角矩形（半径按 {@link Radius} 夹到 0–26dp）。 */
     public static GradientDrawable round(Context c, int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
@@ -246,6 +250,15 @@ public final class Ui {
                 new android.graphics.drawable.ColorDrawable(baseColor), null);
     }
 
+    /** 圆角卡片上的水波纹：遮罩跟着卡片圆角走，波纹不会溢出四角。 */
+    public static android.graphics.drawable.Drawable pressableRounded(Context c, float radiusDp) {
+        android.content.res.ColorStateList tint = android.content.res.ColorStateList
+                .valueOf(Color.argb(36, 0, 0, 0));
+        GradientDrawable mask = round(c, Color.WHITE, radiusDp);
+        GradientDrawable body = roundBorder(c, ELEV, radiusDp);
+        return new android.graphics.drawable.RippleDrawable(tint, body, mask);
+    }
+
     /** 系统可点击背景（列表行 / 弹层项）。 */
     public static android.graphics.drawable.Drawable pressable(Context c) {
         android.util.TypedValue tv = new android.util.TypedValue();
@@ -253,11 +266,11 @@ public final class Ui {
         return c.getResources().getDrawable(tv.resourceId, c.getTheme());
     }
 
-    /** 底部弹层背景：Anki 的菜单就是一块纯色，顶上一条分隔线。 */
+    /** 底部弹层背景：一块圆角卡片 + 1px 边线。 */
     public static GradientDrawable sheetBackground(Context c) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(ELEV);
-        d.setCornerRadius(0f);
+        d.setCornerRadius(dp(c, Radius.SHEET));
         d.setStroke(Math.max(1, dp(c, 1f)), BORDER);
         return d;
     }

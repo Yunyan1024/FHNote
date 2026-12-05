@@ -215,7 +215,7 @@ final class AddCardDialog {
         e.setTextColor(Ui.TEXT);
         e.setTextSize(14);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        e.setBackground(Ui.roundBorder(activity, Ui.ELEV, 10));
+        e.setBackground(Ui.roundBorder(activity, Ui.ELEV, 14));
         e.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 8),
                 Ui.dp(activity, 10), Ui.dp(activity, 8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

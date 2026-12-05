@@ -71,6 +71,9 @@
     <string name="ne_mm_pick_first">先点一个气泡，再加子节点</string>
     <string name="ne_mm_new_node">新节点</string>
     <string name="ne_mm_edit_node">编辑气泡</string>
+    <string name="ne_mm_center">居中</string>
+    <string name="ne_mm_root_keep">中心主题不能删</string>
+    <string name="ne_mm_deleted">已删除气泡</string>
     <string name="ne_mindmaps">思维导图</string>
     <string name="ne_attachments">附件管理</string>
     <string name="ne_delete_orphans">删除孤儿</string>

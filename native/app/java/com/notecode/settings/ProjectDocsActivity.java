@@ -13,6 +13,7 @@ import com.notecode.app.R;
 import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.DocVersion;
+import com.notecode.util.Radius;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -93,7 +94,7 @@ public class ProjectDocsActivity extends Activity {
         t.setText(label + " " + (version == null ? "—" : version));
         t.setTextSize(12.5f);
         t.setTextColor(Ui.TEXT);
-        t.setBackground(Ui.roundBorder(this, Ui.ELEV, 14));
+        t.setBackground(Ui.roundBorder(this, Ui.ELEV, Radius.FIELD));
         t.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
         android.widget.LinearLayout.LayoutParams lp =
                 new android.widget.LinearLayout.LayoutParams(

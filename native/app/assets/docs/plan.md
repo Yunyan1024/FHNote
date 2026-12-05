@@ -1,11 +1,11 @@
-# 方恒笔记 开发计划（v0.13）
+# 方恒笔记 开发计划（v0.14）
 
 | 项目 | 内容 |
 |---|---|
-| 当前版本 | **v0.13** |
-| 对应 PRD | v0.13（`native/docs/PRD.md`） |
+| 当前版本 | **v0.14** |
+| 对应 PRD | v0.14（`native/docs/PRD.md`） |
 | 状态 | 已交付 |
-| 对应功能日志 | `native/guard/coverage.json`（G01–G34） |
+| 对应功能日志 | `native/guard/coverage.json`（G01–G37） |
 | 执行方式 | 不跑 Gradle：`bash native/build.sh` 直接 aapt + javac + d8 + apksigner；出包前必过四道机器检查 |
 
 > 写法：每发一版，在下面加一节，按「目标与不做 / 功能拆解 / 涉及文件 / 分步顺序 / 受影响旧功能 / 验证回归 / 风险回滚」写。
@@ -18,7 +18,63 @@
 3. 同一条提交里做三件事：升版本号 → `docs/changelog.md` 顶部加一节（带 `@prd` / `@plan`）→ 冻结 `docs/v<版本>/PRD.md`、`plan.md`
 4. 出包前 `bash build.sh` 必须全绿：功能护栏 / 代码卫生 / 清单一致性 / 版本一致性 / 签名
 
-## 1. v0.13（当前）· 新建不再问名字
+## 1. v0.14（当前）· 圆角 + 思维导图修好
+
+### 1.1 目标与不做
+
+- 目标一：思维导图「打开像一张白纸」这个真机问题修掉，并把操作补齐到能正常用
+- 目标二：整体 UI 从「一律方角」改成一套圆角档位（卡片 / 输入框 / 弹层 / 首页行 / 胶囊）
+- 不做：不改导图的数据格式（`Mindmaps/<名>.md` + 侧车仍然原样，老导图直接能开）
+
+### 1.2 问题定位
+
+| 现象 | 根因 |
+|---|---|
+| 打开导图像白纸 | 气泡底色取 `Ui.ELEV`，亮色下就是 `#FFFFFF`；画布底色也是 `#FFFFFF`，且只有「选中」的气泡才描边 → 没选中时只剩文字和细线 |
+| 首屏找不到图 | 画布从 `(0,0)` 按比例 1 画，节点坐标是画布坐标；没有做「整幅图塞进屏幕」的适配 |
+| 用不起来 | 加子节点必须「先点气泡（弹改名框）→ 关掉 → 再点＋子节点」；没有删除气泡的入口 |
+| 圆角永远是方的 | `Ui.round()` 把半径硬夹到 4dp，页面里传的 20 / 24 全被压平 |
+
+### 1.3 功能拆解
+
+| 项 | 做法 |
+|---|---|
+| 气泡可读 | `MindmapActivity.node()` 实底 + 1px `Ui.BORDER` 描边，选中再叠 2px 强调色描边 |
+| 自适应视图 | 新增纯逻辑 `util/Viewport.fit()`（G37）：按外框算缩放与平移，夹在 0.45–1.25 倍；`onSizeChanged` 首次自动居中 |
+| 操作入口 | 点气泡出底部弹层：编辑气泡 / ＋子节点 / 删除；顶栏补「居中」；`onPause` 自动保存 |
+| 圆角档位 | 新增 `util/Radius.java`（G36）：CARD 18 / FIELD 16 / SHEET 22 / ROW 20 / CHIP 18 / MAX 26，`Ui.round()` 改用它 |
+| 圆角落地 | 首页列表改圆角卡片行（左右 10dp、行间 7dp 透明分隔）；底部弹层圆角 22 + 四周 8dp 留白；确认框 / 分组卡 18；按钮改胶囊；水波纹按圆角裁切 |
+
+### 1.4 涉及文件
+
+`mm/MindmapActivity.java`、`util/MindTree.java`（加子节点 / 删节点 / 取外框）、
+`util/Radius.java`（新）、`util/Viewport.java`（新）、`ui/Ui.java`、`ui/Design.java`、
+`docs/EntriesAdapter.java`、`docs/DocsActivity.java`、`docs/HomeHead.java`、
+`cards/CardManagerActivity.java`、`cards/AddCardDialog.java`、`db/DatabaseActivity.java`、
+`docs/EditorToolbar.java`、`docs/PreviewView.java`、`settings/*`、`res/values/strings.xml`、
+`test/java/TestMain.java`、`guard/coverage.json`、`docs/v0.14/`
+
+### 1.5 受影响的旧功能
+
+| 编号 | 影响 | 怎么确认没坏 |
+|---|---|---|
+| G12 | 导图解析 / 写回 / 自动布局 | 原用例全保留，另加 6 条增删与外框用例 |
+| G22 | 首页条目展平（表格 / 导图单行） | 列表只改外观（背景 / 边距），数据来源没动 |
+| G19 | 首页搜索 | 搜索框只改圆角，回调没动 |
+| G24 | 首页手动顺序 | 拖动排序走 ListView 的触摸事件，行背景不影响 |
+
+### 1.6 验证与回归
+
+- `bash native/test/run_all.sh`：211 条断言全绿、代码卫生通过、清单一致、护栏 37 个功能
+- `bash native/build.sh`：四道机器检查 + 签名，出 `FHNote-0.14.apk`
+- 真机：打开导图看气泡有没有框、双击空白是否居中、点气泡菜单三项是否都能用；首页看圆角卡片行
+
+### 1.7 风险与回滚
+
+- 风险：`ListLayout` 开了 `clipToPadding(false)`，列表行可能画到底栏下面 → 已保留底部 96dp 内边距
+- 回滚：`Ui.MAX_RADIUS` 改回 4f 即回到方角；`MindmapActivity` 单文件回退到 0.13 版本的画布即回到旧交互
+
+## 2. v0.13 · 新建不再问名字
 
 ### 1.1 目标与不做
 

@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.notecode.app.R;
+import com.notecode.util.Radius;
 
 /**
  * 设计系统：Anki 那种「打开就能用」的样子 —— 顶部一条标题栏、
@@ -188,6 +189,7 @@ public final class Design {
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Ui.sheetBackground(act));
+        root.setClipToOutline(true);
         root.setPadding(0, Ui.dp(act, 10), 0, Ui.dp(act, 16));
 
         if (title != null && !title.isEmpty()) {
@@ -218,6 +220,7 @@ public final class Design {
             root.addView(row);
         }
         FrameLayout holder = new FrameLayout(act);
+        holder.setPadding(Ui.dp(act, 8), 0, Ui.dp(act, 8), Ui.dp(act, 10));
         holder.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
@@ -238,7 +241,7 @@ public final class Design {
         WindowSetup.apply(dialog);
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Ui.roundBorder(act, Ui.ELEV, 4));
+        root.setBackground(Ui.roundBorder(act, Ui.ELEV, Radius.CARD));
         root.setPadding(Ui.dp(act, 20), Ui.dp(act, 18), Ui.dp(act, 12), Ui.dp(act, 10));
 
         TextView t = new TextView(act);
@@ -307,7 +310,7 @@ public final class Design {
     public static LinearLayout card(Context c) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(Ui.roundBorder(c, Ui.ELEV, 4));
+        box.setBackground(Ui.roundBorder(c, Ui.ELEV, Radius.CARD));
         box.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 2));
         return box;
     }
@@ -379,7 +382,7 @@ public final class Design {
             b.setTextColor(Color.WHITE);
             b.setGravity(Gravity.CENTER);
             b.setPadding(Ui.dp(c, 22), Ui.dp(c, 10), Ui.dp(c, 22), Ui.dp(c, 10));
-            b.setBackground(Ui.round(c, Ui.ACCENT, 4));
+            b.setBackground(Ui.round(c, Ui.ACCENT, Radius.pill(38)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Ui.dp(c, 18);

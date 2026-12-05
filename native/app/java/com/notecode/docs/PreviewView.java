@@ -15,6 +15,7 @@ import com.notecode.ui.ImageLoader;
 import com.notecode.ui.Ui;
 import com.notecode.util.Markdown;
 import com.notecode.util.Widths;
+import com.notecode.util.Radius;
 
 import java.io.File;
 import java.util.List;
@@ -104,7 +105,7 @@ public class PreviewView extends LinearLayout {
         input.setText(b.raw);
         input.setTextSize(14);
         input.setTextColor(Ui.TEXT);
-        input.setBackground(Ui.roundBorder(getContext(), Ui.ELEV, 10));
+        input.setBackground(Ui.roundBorder(getContext(), Ui.ELEV, 14));
         input.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 8),
                 Ui.dp(getContext(), 10), Ui.dp(getContext(), 8));
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -182,7 +183,7 @@ public class PreviewView extends LinearLayout {
                 t.setTypeface(Typeface.MONOSPACE);
                 t.setTextSize(12.5f);
                 t.setTextColor(Ui.TEXT2);
-                t.setBackground(Ui.glass(getContext(), 20));
+                t.setBackground(Ui.glass(getContext(), Radius.CARD));
                 t.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 8),
                         Ui.dp(getContext(), 10), Ui.dp(getContext(), 8));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -232,7 +233,7 @@ public class PreviewView extends LinearLayout {
     private View mediaBlock(Markdown.Block b) {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(VERTICAL);
-        box.setBackground(Ui.glassCard(getContext(), 20));
+        box.setBackground(Ui.glassCard(getContext(), Radius.CARD));
         box.setPadding(Ui.dp(getContext(), 10), Ui.dp(getContext(), 10),
                 Ui.dp(getContext(), 10), Ui.dp(getContext(), 10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

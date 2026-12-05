@@ -169,9 +169,11 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         });
         ListView list = new ListView(this);
         list.setBackground(Ui.background(list.getContext()));
-        list.setPadding(0, 0, 0, Ui.dp(this, 96));
-        list.setDivider(new android.graphics.drawable.ColorDrawable(Ui.BORDER));
-        list.setDividerHeight(Math.max(1, Ui.dp(this, 1)));
+        // 圆角卡片行：横向留 10dp、行间用透明分隔当间距
+        list.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 96));
+        list.setClipToPadding(false);
+        list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        list.setDividerHeight(Ui.dp(this, 7));
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override

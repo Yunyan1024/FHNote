@@ -120,7 +120,7 @@ public class OssActivity extends Activity {
         e.setSingleLine(true);
         e.setHint(labelRes);
         e.setHintTextColor(Ui.TEXT3);
-        e.setBackground(Ui.roundBorder(this, Ui.ELEV, 10));
+        e.setBackground(Ui.roundBorder(this, Ui.ELEV, 14));
         e.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
         if (secret) {
             e.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -140,7 +140,7 @@ public class OssActivity extends Activity {
         t.setTextSize(15);
         t.setGravity(android.view.Gravity.CENTER);
         t.setTextColor(primary ? Ui.ACCENT2 : Ui.TEXT);
-        t.setBackground(Ui.roundBorder(this, primary ? Ui.ELEV : Ui.BG, 10));
+        t.setBackground(Ui.roundBorder(this, primary ? Ui.ELEV : Ui.BG, 14));
         t.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -23,6 +23,7 @@ import com.notecode.data.WorkspacePaths;
 import com.notecode.ui.Design;
 import com.notecode.ui.Ui;
 import com.notecode.util.DbSchema;
+import com.notecode.util.Radius;
 
 import java.util.List;
 
@@ -104,7 +105,7 @@ public class DatabaseActivity extends Activity {
         search.setHintTextColor(Ui.TEXT3);
         search.setTextSize(13.5f);
         search.setSingleLine(true);
-        search.setBackground(Ui.roundBorder(this, Ui.ELEV, 8));
+        search.setBackground(Ui.roundBorder(this, Ui.ELEV, Radius.FIELD));
         search.addTextChangedListener(new android.text.TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -238,7 +239,7 @@ public class DatabaseActivity extends Activity {
     private LinearLayout boardColumnView(com.notecode.util.Board.Group<DatabaseStore.Row> group) {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackground(Ui.round(this, Ui.SIDE, 10));
+        column.setBackground(Ui.round(this, Ui.SIDE, Radius.FIELD));
         column.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 Ui.dp(this, 220), ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -251,7 +252,7 @@ public class DatabaseActivity extends Activity {
         for (final DatabaseStore.Row row : group.rows) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(Ui.round(this, Ui.ELEV, 8));
+            card.setBackground(Ui.round(this, Ui.ELEV, 14));
             card.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -285,7 +286,7 @@ public class DatabaseActivity extends Activity {
         for (final DatabaseStore.Row row : rows) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(Ui.round(this, Ui.ELEV, 10));
+            card.setBackground(Ui.round(this, Ui.ELEV, 14));
             card.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

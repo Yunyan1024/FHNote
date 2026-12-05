@@ -12,6 +12,7 @@ import android.widget.TextView;
 import com.notecode.app.R;
 import com.notecode.data.Entry;
 import com.notecode.ui.Ui;
+import com.notecode.util.Radius;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,7 @@ final class HomeHead {
         field.setTextSize(13.5f);
         field.setTextColor(Ui.TEXT);
         field.setHintTextColor(Ui.TEXT3);
-        field.setBackground(Ui.glass(activity, 24));
+        field.setBackground(Ui.glass(activity, Radius.pill(44)));
         field.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 6),
                 Ui.dp(activity, 12), Ui.dp(activity, 6));
         LinearLayout.LayoutParams flp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,

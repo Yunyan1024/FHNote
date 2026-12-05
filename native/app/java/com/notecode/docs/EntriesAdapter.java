@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import com.notecode.data.Entry;
 import com.notecode.ui.Ui;
+import com.notecode.util.Radius;
 import com.notecode.util.Texts;
 
 import java.util.ArrayList;
@@ -97,9 +98,9 @@ final class EntriesAdapter extends BaseAdapter {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        // Anki 的列表：通栏一行、靠 1px 分隔线断开，不做浮起来的卡片
-        row.setPadding(Ui.dp(ctx, 16), Ui.dp(ctx, 12), Ui.dp(ctx, 8), Ui.dp(ctx, 12));
-        row.setBackground(Ui.pressable(ctx));
+        // 圆角卡片行：左右留边、行间留缝，四角才看得出来（分隔线在页面里换成透明间距）
+        row.setPadding(Ui.dp(ctx, 14), Ui.dp(ctx, 12), Ui.dp(ctx, 8), Ui.dp(ctx, 12));
+        row.setBackground(Ui.pressableRounded(ctx, Radius.ROW));
         LinearLayout col = Ui.textColumn(ctx);
         col.setTag("col");
         TextView title = Ui.primary(ctx);
