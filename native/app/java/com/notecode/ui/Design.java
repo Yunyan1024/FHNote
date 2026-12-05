@@ -118,14 +118,24 @@ public final class Design {
         col.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.setOnClickListener(new View.OnClickListener() {
+            private boolean busy;
+
             @Override
             public void onClick(View v) {
-                if (index == selected) return;
-                Intent i = new Intent(act, target);
-                act.startActivity(i);
-                act.finish();
-                // 不加窗口转场：淡入淡出闪屏、系统默认为生硬、左右滑动被嫌晃，
-                // 统一改成「窗口直接换、内容自己淡入」（Ui.fadeIn），见各页面 onCreate
+                if (index == selected || busy) return;
+                busy = true;
+                // 真正的淡入淡出：当前页内容先淡出（110ms），再换页让新页淡入（220ms）。
+                // 全程窗口不透明、底色一致，所以不会出现「先黑/先白一帧」的闪屏。
+                final View content = act.findViewById(android.R.id.content);
+                Ui.fadeOut(content, new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent i = new Intent(act, target);
+                        act.startActivity(i);
+                        act.finish();
+                        act.overridePendingTransition(0, 0);
+                    }
+                });
             }
         });
         return col;

@@ -160,18 +160,32 @@ public final class Ui {
     }
 
     /**
-     * 内容淡入（160ms，从 82% 透明度到不透明）。
+     * 进页面：内容从透明淡入（220ms）。
      *
-     * 为什么不给窗口加转场动画：`overridePendingTransition` 的淡入淡出会让前一页
-     * 先消失、新页从全透明淡上来，中间能看到桌面/黑底 —— 那就是「闪屏」。
-     * 只动内容、不动窗口，底色一直是同一块，就不会闪。
+     * 为什么不给窗口加转场动画：`overridePendingTransition` 是**窗口级**动画，
+     * 前一页先消失、新页从全透明淡上来，中间那几帧能看到桌面 —— 那就是「闪屏」。
+     * 这里窗口一直不透明（底色就是页面底色），只有内容在透明度上动，所以不会闪。
      */
     public static void fadeIn(android.view.View root) {
         if (root == null) return;
-        root.setAlpha(0.82f);
-        root.animate().alpha(1f).setDuration(160)
+        root.setAlpha(0f);
+        root.animate().alpha(1f).setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                 .start();
+    }
+
+    /**
+     * 离开页面：内容淡出（110ms）后再执行 [then]（切换 Activity）。
+     * 淡出时窗口底色露出来，和下一页的底色是同一块颜色，所以接得上、不会闪。
+     */
+    public static void fadeOut(android.view.View root, final Runnable then) {
+        if (root == null) {
+            then.run();
+            return;
+        }
+        root.animate().alpha(0f).setDuration(110)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(then).start();
     }
 
     private Ui() {}
