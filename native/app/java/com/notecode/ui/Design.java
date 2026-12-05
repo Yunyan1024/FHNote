@@ -97,14 +97,22 @@ public final class Design {
         col.setGravity(Gravity.CENTER);
         int color = active ? Ui.ACCENT : Ui.TEXT3;
 
-        col.addView(Icons.of(act, icon, color, 21));
+        // 图标固定装进 22dp 的方框里画，三个标签的框一样大，字才跟图标对齐
+        col.addView(Icons.of(act, icon, color, 22));
 
         TextView tx = new TextView(act);
         tx.setText(label);
         tx.setTextSize(11f);
-        tx.setPadding(0, Ui.dp(act, 3), 0, 0);
+        // 关掉字体自带的行高留白（Android 默认 includeFontPadding=true），
+        // 否则文字会被顶下去，看起来跟图标不在一条中轴上
+        tx.setIncludeFontPadding(false);
+        tx.setGravity(Gravity.CENTER);
         tx.setTextColor(color);
         tx.setTypeface(Ui.font(act, active ? 700 : 400));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = Ui.dp(act, 2);
+        tx.setLayoutParams(tlp);
         col.addView(tx);
 
         col.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -114,9 +122,11 @@ public final class Design {
             public void onClick(View v) {
                 if (index == selected) return;
                 Intent i = new Intent(act, target);
-                i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
                 act.startActivity(i);
                 act.finish();
+                // 切换页面的淡入淡出（1.1.0 之前用的系统转场，后来被
+                // FLAG_ACTIVITY_NO_ANIMATION 关掉了，这里补回来）
+                act.overridePendingTransition(R.anim.nc_fade_in, R.anim.nc_fade_out);
             }
         });
         return col;

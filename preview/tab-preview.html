@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>底部标签：对齐 + 切换动画（样品）</title>
+<style>
+  :root{
+    --bg:#fff; --fg:#212121; --muted:#5f6368; --faint:#9aa0a6; --line:#e0e0e0;
+    --accent:#1976d2; --new:#1976d2; --learn:#ef6c00; --due:#2e7d32;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#303030; --fg:#ededed; --muted:#bdbdbd; --faint:#8c8c8c; --line:#4a4a4a; --accent:#64b5f6; }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font:15px/1.6 -apple-system,"MiSans","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  main{max-width:420px;margin:0 auto;padding:18px 14px 60px}
+  h1{font-size:18px;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 18px}
+  h2{font-size:14px;margin:26px 0 8px;color:var(--muted);font-weight:600}
+  .tip{font-size:12.5px;color:var(--muted);margin:6px 0 12px}
+  .tip b{color:var(--fg)}
+  .frame{
+    border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--bg);
+    position:relative;
+  }
+  .frame .screen{height:300px;display:flex;flex-direction:column}
+  .content{flex:1;overflow:hidden;position:relative}
+  .page{position:absolute;inset:0;padding:12px 0;overflow:hidden}
+  .row{display:flex;align-items:center;gap:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15.5px}
+  .row small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+  .row .grow{flex:1;min-width:0}
+  .tag{color:var(--muted);font-size:12px;text-align:center;padding:14px 0 18px}
+  .badge{padding:0 16px;font-size:12px;color:var(--muted)}
+
+  /* ── 底部标签：现状（A）── */
+  .navA{height:58px;border-top:1px solid var(--line);display:flex;align-items:center;padding:5px 4px 7px}
+  .navA .tab{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  /* 现状：图标 21 + 文字手动上边距 3 + 字体自带行高留白（Android TextView 默认 includeFontPadding） */
+  .navA .ico{width:21px;height:21px;display:block}
+  .navA .lb{font-size:11px;line-height:normal;padding-top:3px;margin-top:2px;color:inherit}
+  .navA .tab{color:var(--faint)}
+  .navA .tab.on{color:var(--accent)}
+  .navA .tab.on .lb{font-weight:700}
+
+  /* ── 底部标签：改后（B）── */
+  .navB{height:58px;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 4px}
+  .navB .tab{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;color:var(--faint);transition:color .18s ease}
+  .navB .tab.on{color:var(--accent)}
+  .navB .box{height:22px;display:flex;align-items:center;justify-content:center}
+  .navB .ico{width:22px;height:22px;display:block}
+  .navB .lb{font-size:11px;line-height:1;margin-top:2px;color:inherit;letter-spacing:0}
+  .navB .tab.on .lb{font-weight:700}
+  .navB .tab .ink{position:absolute;inset:2px 10px;border-radius:4px;background:transparent;pointer-events:none}
+  .navB .tab.on .ink{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+  .navB .tab *{transition:color .18s ease, fill .18s ease, stroke .18s ease, transform .18s ease}
+  .navB .tab.on .ico{transform:translateY(-1px) scale(1.04)}
+
+  /* 动画样式 */
+  .enter-fade{animation:fade .18s ease both}
+  .enter-slide{animation:slide .22s cubic-bezier(.2,.7,.3,1) both}
+  .enter-system{animation:system .26s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes slide{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+  @keyframes system{from{opacity:.2;transform:translateX(28px) scale(.985)}to{opacity:1;transform:none}}
+
+  .seg{display:flex;gap:8px;margin:10px 0 4px}
+  .seg button{
+    flex:1;font:inherit;font-size:12.5px;padding:9px 6px;border:1px solid var(--line);
+    background:transparent;color:var(--fg);border-radius:4px;cursor:pointer;
+  }
+  .seg button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+  .note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:14px 0}
+  footer{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;color:var(--faint);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>底部标签：图标与文字对齐 + 切换动画</h1>
+  <p class="sub">方恒笔记 0.01 · 样品页（真机尺寸：宽 360dp）</p>
+
+  <h2>1 · 现在的问题（A）</h2>
+  <p class="tip">图标 21dp + 文字上方硬加 3dp 内边距，还叠了 Android 字体自带的行高留白 →
+    文字被顶下去，三个标签看起来「图标和字不在一条线上」。</p>
+  <div class="frame">
+    <div class="screen">
+      <div class="content">
+        <div class="page">
+          <div class="row"><div class="grow">读书笔记<small>2026-12-05 14:20</small></div></div>
+          <div class="row"><div class="grow">英语单词<small>2026-12-05 09:02</small></div></div>
+          <div class="row"><div class="grow">Databases<small>表格 · 12 行</small></div></div>
+        </div>
+      </div>
+      <div class="navA">
+        <div class="tab on"><svg class="ico" viewBox="0 0 24 24"><rect x="2.6" y="2.4" width="18.8" height="1.5" fill="currentColor"/><rect x="2.6" y="20.1" width="18.8" height="1.5" fill="currentColor"/><rect x="2.6" y="2.4" width="1.3" height="19.2" fill="currentColor"/><rect x="20.1" y="2.4" width="1.3" height="19.2" fill="currentColor"/><rect x="2.6" y="11.4" width="18.8" height="1.5" fill="currentColor"/><rect x="4.6" y="5.0" width="2.0" height="6.4" fill="currentColor"/><rect x="7.0" y="4.2" width="2.0" height="7.2" fill="currentColor"/><rect x="9.4" y="5.6" width="2.0" height="5.8" fill="currentColor"/><rect x="12.4" y="8.3" width="3.4" height="1.1" fill="currentColor"/><rect x="12.6" y="9.8" width="3.0" height="1.1" fill="currentColor"/><rect x="4.6" y="13.7" width="1.9" height="6.4" fill="currentColor"/><rect x="6.9" y="12.9" width="2.0" height="7.2" fill="currentColor"/><rect x="9.3" y="13.9" width="1.9" height="6.2" fill="currentColor"/><rect x="11.9" y="16.2" width="4.0" height="1.2" fill="currentColor"/><rect x="12.1" y="17.9" width="3.6" height="1.2" fill="currentColor"/></svg><span class="lb">文档</span></div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6.4" y="8.0" width="11.2" height="1.3" fill="currentColor"/><rect x="6.4" y="11.4" width="11.2" height="1.3" fill="currentColor"/><rect x="6.4" y="14.8" width="6.6" height="1.3" fill="currentColor"/></svg><span class="lb">闪卡</span></div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(0 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(45 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(90 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(135 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(180 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(225 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(270 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(315 12 12)"/></svg><span class="lb">设置</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>2 · 改后（B）＋ 切换动画</h2>
+  <p class="tip">图标统一装进 <b>22dp 的方框</b>里居中，文字关掉字体留白、行高固定 1，
+    两者间距 2dp；选中项底色轻轻一层、图标抬 1dp 并微放大。点下面的标签试试动画。</p>
+  <div class="seg" id="styleSeg">
+    <button data-style="enter-fade" class="on">淡入淡出</button>
+    <button data-style="enter-slide">左右滑动</button>
+    <button data-style="enter-system">系统默认</button>
+  </div>
+  <div class="frame">
+    <div class="screen">
+      <div class="content" id="demoContent">
+        <div class="page" data-page="0">
+          <div class="badge">文档</div>
+          <div class="row"><div class="grow">读书笔记<small>2026-12-05 14:20</small></div></div>
+          <div class="row"><div class="grow">英语单词<small>2026-12-05 09:02</small></div></div>
+          <div class="row"><div class="grow">Databases<small>表格 · 12 行</small></div></div>
+        </div>
+        <div class="page" data-page="1" hidden>
+          <div class="badge">卡组</div>
+          <div class="row"><div class="grow">默认</div><span style="font-weight:700;color:var(--new);min-width:30px;text-align:center">12</span><span style="font-weight:700;color:var(--learn);min-width:30px;text-align:center">3</span><span style="font-weight:700;color:var(--due);min-width:30px;text-align:center">8</span><span style="color:var(--faint);padding-left:6px">›</span></div>
+          <div class="row"><div class="grow">英语<small>新卡 0 · 到期 5</small></div><span style="font-weight:700;color:var(--new);min-width:30px;text-align:center">0</span><span style="font-weight:700;color:var(--learn);min-width:30px;text-align:center">1</span><span style="font-weight:700;color:var(--due);min-width:30px;text-align:center">5</span><span style="color:var(--faint);padding-left:6px">›</span></div>
+        </div>
+        <div class="page" data-page="2" hidden>
+          <div class="badge">设置</div>
+          <div class="row"><div class="grow">外观<small>跟随系统</small></div><span style="color:var(--faint)">›</span></div>
+          <div class="row"><div class="grow">存储<small>/sdcard/NoteCode</small></div><span style="color:var(--faint)">›</span></div>
+          <div class="row"><div class="grow">更新记录<small>v0.01 · 9 条改动</small></div><span style="color:var(--faint)">›</span></div>
+        </div>
+      </div>
+      <div class="navB" id="demoNav">
+        <div class="tab on" data-tab="0"><span class="ink"></span><div class="box"><svg class="ico" viewBox="0 0 24 24"><rect x="2.6" y="2.4" width="18.8" height="1.5" fill="currentColor"/><rect x="2.6" y="20.1" width="18.8" height="1.5" fill="currentColor"/><rect x="2.6" y="2.4" width="1.3" height="19.2" fill="currentColor"/><rect x="20.1" y="2.4" width="1.3" height="19.2" fill="currentColor"/><rect x="2.6" y="11.4" width="18.8" height="1.5" fill="currentColor"/><rect x="4.6" y="5.0" width="2.0" height="6.4" fill="currentColor"/><rect x="7.0" y="4.2" width="2.0" height="7.2" fill="currentColor"/><rect x="9.4" y="5.6" width="2.0" height="5.8" fill="currentColor"/><rect x="12.4" y="8.3" width="3.4" height="1.1" fill="currentColor"/><rect x="12.6" y="9.8" width="3.0" height="1.1" fill="currentColor"/><rect x="4.6" y="13.7" width="1.9" height="6.4" fill="currentColor"/><rect x="6.9" y="12.9" width="2.0" height="7.2" fill="currentColor"/><rect x="9.3" y="13.9" width="1.9" height="6.2" fill="currentColor"/><rect x="11.9" y="16.2" width="4.0" height="1.2" fill="currentColor"/><rect x="12.1" y="17.9" width="3.6" height="1.2" fill="currentColor"/></svg></div><span class="lb">文档</span></div>
+        <div class="tab" data-tab="1"><span class="ink"></span><div class="box"><svg class="ico" viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6.4" y="8.0" width="11.2" height="1.3" fill="currentColor"/><rect x="6.4" y="11.4" width="11.2" height="1.3" fill="currentColor"/><rect x="6.4" y="14.8" width="6.6" height="1.3" fill="currentColor"/></svg></div><span class="lb">闪卡</span></div>
+        <div class="tab" data-tab="2"><span class="ink"></span><div class="box"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(0 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(45 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(90 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(135 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(180 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(225 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(270 12 12)"/><rect x="10.5" y="1.4" width="3" height="3.4" rx="0.8" fill="currentColor" transform="rotate(315 12 12)"/></svg></div><span class="lb">设置</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    动效取舍：<b>淡入淡出</b>最稳（不闪、不晕）；<b>左右滑动</b>方向感明显但长列表会跟着滑；
+    <b>系统默认</b>就是 Android 自带整屏推进，1.1.0 版被我用
+    <code>FLAG_ACTIVITY_NO_ANIMATION</code> 关掉了，要恢复成这个只要删掉那一行。
+  </div>
+
+  <footer>样品页 · 选一个动画，我就按这个改真机（同时把标签对齐修好）</footer>
+</main>
+
+<script>
+  var STYLE = 'enter-fade';
+  var seg = document.getElementById('styleSeg');
+  seg.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    STYLE = b.dataset.style;
+    [].forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); });
+  });
+
+  var pages = [].slice.call(document.querySelectorAll('#demoContent .page'));
+  var tabs = [].slice.call(document.querySelectorAll('#demoNav .tab'));
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var idx = +tab.dataset.tab;
+      tabs.forEach(function (t) { t.classList.toggle('on', t === tab); });
+      pages.forEach(function (p) {
+        var on = +p.dataset.page === idx;
+        p.hidden = !on;
+        p.className = 'page' + (on ? ' ' + STYLE : '');
+      });
+    });
+  });
+</script>
+</body>
+</html>
