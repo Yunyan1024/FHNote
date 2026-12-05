@@ -245,3 +245,26 @@ F-107 自动保存 / F-108 顶栏保存状态
 5. v1.4 的「改完不点保存就不落盘」已被替换，对应用例改写为「停手后自动落盘」（PRD §21.3）
 
 **已知取舍**：网页版数据在 `localStorage`，与 APK 工作区不互通；自动保存只保正文，媒体宽度等侧车改动仍按原路径即时写。
+
+## 14. CI 提速与「手动出包」（2026-12-05）
+
+**实测数据（同一份代码，GitHub Actions）**
+
+| 步骤 | 改之前 | 冷缓存首次 | 热缓存稳态 |
+|---|---|---|---|
+| 安装 Flutter | 42s | 24s | 22s |
+| 构建 release APK | 254s | 285s | **199s** |
+| 总计 | 396s | 429s | **357s** |
+
+**做了什么**
+1. `gradle/actions/setup-gradle@v6`：缓存 Gradle User Home（依赖 / wrapper 发行版 / transform / 本地 build cache）。
+   冷缓存那趟会多花 ~26s 建缓存，属于一次性开销。
+2. `flutter build apk --release --target-platform android-arm64`：只编自己手机的架构。
+   **APK 从 60.7MB 降到 21.5MB**（少编 armeabi-v7a / x86_64）。将来要装模拟器或老机器就把这参数去掉。
+3. Flutter 版本三个 workflow 全部钉死 `3.50.2`：用 stable 浮动通道时一升级 SDK 缓存全废。升级时改这三处。
+4. **打包 APK 改成只手动触发**（`build.yml` 的 `on:` 只剩 `workflow_dispatch`）：
+   平时 push 到 master 只跑「验证（测试）」和「打包网页版」（各 ~2 分钟）。
+   出包命令：`node tool/dev/release.mjs`（或 GitHub 网页 Actions → 打包 APK → Run workflow）。
+
+**剩下的 199s 是什么**：Dart AOT + R8 + Gradle 组装，源码每次变、缓存救不了。
+想再快只能换更快的机器（付费 runner / 自托管），或者继续减少打包次数。

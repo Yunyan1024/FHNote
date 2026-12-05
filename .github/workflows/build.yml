@@ -1,11 +1,14 @@
 name: 打包 APK
 
-# 什么时候打包：
-#   1. 代码推上来就自动打（每次改完推一下，就有新 APK）
-#   2. 也可以在 GitHub 网页上手动点按钮打
+# 什么时候打包：**只在手动触发时打**（workflow_dispatch）。
+#
+# 以前每次 push 到 master 都打一次，一次约 6 分钟；但按项目规则「全部需求完成才出一次包」，
+# 中间每条提交都打包是白花时间。平时 push 只跑「验证（测试）」和「打包网页版」。
+#
+# 要出包时：
+#   node tool/dev/release.mjs          # 命令行一条命令触发（读 /tmp/ghtok）
+#   或在 GitHub 网页上 Actions → 打包 APK → Run workflow
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
