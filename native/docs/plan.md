@@ -1,9 +1,9 @@
-# 方恒笔记 开发计划（v0.10）
+# 方恒笔记 开发计划（v0.11）
 
 | 项目 | 内容 |
 |---|---|
-| 当前版本 | **v0.10** |
-| 对应 PRD | v0.10（`native/docs/PRD.md`） |
+| 当前版本 | **v0.11** |
+| 对应 PRD | v0.11（`native/docs/PRD.md`） |
 | 状态 | 已交付 |
 | 对应功能日志 | `native/guard/coverage.json`（G01–G34） |
 | 执行方式 | 不跑 Gradle：`bash native/build.sh` 直接 aapt + javac + d8 + apksigner；出包前必过四道机器检查 |
@@ -18,7 +18,50 @@
 3. 同一条提交里做三件事：升版本号 → `docs/changelog.md` 顶部加一节（带 `@prd` / `@plan`）→ 冻结 `docs/v<版本>/PRD.md`、`plan.md`
 4. 出包前 `bash build.sh` 必须全绿：功能护栏 / 代码卫生 / 清单一致性 / 版本一致性 / 签名
 
-## 1. v0.10（当前）· 切页效果开关 + 设置排版 + 首页净化
+## 1. v0.11（当前）· 首页减法 + 笔记目录独立
+
+### 1.1 目标与不做
+
+- 目标 1：首页删掉「全部/笔记/表格/导图」筛选 chips 与「最近打开」横排
+- 目标 2：笔记单独放一个文件夹，默认目录改成 `/sdcard/FHNote`
+- 不做：不改搜索、不改列表本身
+
+### 1.2 功能拆解
+
+| 项 | 做法 |
+|---|---|
+| 筛选 | `HomeHead` 只剩搜索框 + 空结果提示；`filter` 状态与回调一起删掉，取数固定传 `"all"` |
+| 最近打开 | 删掉 `setRecent` 与 `HomeData.recentRows` 调用（数据文件还在，不删） |
+| 目录 | `WorkspacePaths.DEFAULT_ROOT = /sdcard/FHNote`；`LEGACY_ROOT` 旧默认值自动作废；`root()` 启动时 `mkdirs` |
+
+### 1.3 涉及文件
+
+`docs/HomeHead.java`、`docs/DocsActivity.java`、`data/WorkspacePaths.java`、`docs/v0.11/`
+
+### 1.4 分步顺序
+
+1. 删筛选 chips 与最近打开（含回调、状态、渲染方法）
+2. 改默认目录 + 旧值兼容
+3. 真机把旧工作区文档归档，建新笔记目录
+4. 升版本 → 出包
+
+### 1.5 受影响旧功能与隔离
+
+- 首页搜索：仍可用，只是没有类型筛选
+- 最近打开：功能删除，`recent.json` 数据保留（以后想加回来还能用）
+
+### 1.6 验证与回归
+
+`test/run_all.sh`、`build.sh`；真机看首页（只有搜索 + 列表）、设置里的存储位置显示 `/sdcard/FHNote`。
+
+### 1.7 风险与回滚
+
+| 风险 | 回滚 |
+|---|---|
+| 老用户工作区还在旧路径 | `rootString` 只把「旧默认值」改到新目录；用户自定义路径不受影响 |
+| 想恢复最近打开 | `recent.json` 未删，把 `setRecent` 与取数加回即可 |
+
+## 2. v0.10 · 切页效果开关 + 设置排版 + 首页净化
 
 ### 1.1 目标与不做
 

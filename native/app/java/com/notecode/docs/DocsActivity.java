@@ -50,7 +50,6 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
     /** v0.7.1 对齐：搜索词 / 类型筛选 / 正文缓存。 */
     private HomeHead head;
     private String query = "";
-    private String filter = "all";
     private Map<String, String> bodies;
 
     @Override
@@ -141,17 +140,6 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
                 query = q;
                 render();
             }
-
-            @Override
-            public void onFilterChanged(String type) {
-                filter = type;
-                render();
-            }
-
-            @Override
-            public void onOpenRecent(Entry row) {
-                open(row);
-            }
         });
         root.addView(head.view(), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -227,10 +215,10 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         entries.clear();
         String q = query.trim();
         if (q.isEmpty()) {
-            entries.addAll(HomeData.rows(repo, dir, filter));
+            entries.addAll(HomeData.rows(repo, dir, "all"));
         } else {
             if (bodies == null) bodies = HomeData.bodies(repo);
-            entries.addAll(HomeData.searchRows(repo, bodies, q, filter));
+            entries.addAll(HomeData.searchRows(repo, bodies, q, "all"));
         }
         selected.retainAll(pathsOf(entries));
         if (selecting && selected.isEmpty()) selecting = false;
@@ -238,13 +226,6 @@ public class DocsActivity extends Activity implements DocsDialogs.Host {
         adapter.setSelecting(selecting, selected);
         renderTopBar();
         renderBreadcrumb();
-        renderHead(q);
-    }
-
-    /** 首页头部：最近打开横排 + 搜不到时的提示。 */
-    private void renderHead(String q) {
-        boolean atHome = dir.isEmpty() && q.isEmpty() && "all".equals(filter);
-        head.setRecent(atHome ? HomeData.recentRows(repo) : new ArrayList<Entry>(), 5);
         head.showEmptyHint(q, !q.isEmpty() && entries.isEmpty());
     }
 
