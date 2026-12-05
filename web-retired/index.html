@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="方恒笔记 FHNote 的旧网页版已弃用，请使用 Android 版。">
+  <title>方恒笔记 FHNote · 网页版已弃用</title>
+  <style>
+    :root { color-scheme: light dark; --fg: #212121; --muted: #5f6368; --line: #e0e0e0; --bg: #fff; --accent: #1976d2; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #ededed; --muted: #bdbdbd; --line: #4a4a4a; --bg: #303030; --accent: #64b5f6; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font: 16px/1.7 -apple-system, "MiSans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 22px; line-height: 1.4; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+    h2 { font-size: 15px; margin: 28px 0 8px; }
+    p { margin: 8px 0; }
+    ul { margin: 8px 0; padding-left: 20px; }
+    li { margin: 4px 0; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    .btn {
+      display: inline-block; margin: 12px 0; padding: 10px 18px;
+      background: var(--accent); color: #fff; border-radius: 4px; font-size: 15px;
+    }
+    .btn:hover { text-decoration: none; opacity: .9; }
+    .note { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; color: var(--muted); font-size: 13.5px; }
+    footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>网页版已弃用</h1>
+  <p class="sub">方恒笔记 FHNote · 这里原来放的是旧的 Flutter 网页版（v0.7.3），已停止维护。</p>
+
+  <h2>为什么弃用</h2>
+  <p>它和现在的 Android 版<b>不是一套代码</b>，功能差得太多，留着容易当成新版本：</p>
+  <table>
+    <tr><th>项</th><th>旧网页版</th><th>现在的 Android 版</th></tr>
+    <tr><td>代码</td><td>Flutter（<code>app/</code> + <code>core/</code>），停在 0.7.3</td><td>Java 原生（<code>native/</code>），0.01 主线</td></tr>
+    <tr><td>笔记存哪</td><td>浏览器 localStorage</td><td>手机里真实的 <code>.md</code> 文件</td></tr>
+    <tr><td>能力</td><td>相册 / 附件 / 视频 / 云备份 / 自定义目录全关</td><td>都有</td></tr>
+    <tr><td>界面</td><td>旧 Flutter 界面</td><td>Anki 风格</td></tr>
+  </table>
+
+  <h2>现在用哪个</h2>
+  <p>Android 原生版，直接下载安装（签名固定，可覆盖安装旧版本）：</p>
+  <p><a class="btn" href="https://github.com/Yunyan1024/FHNote/releases/latest">下载最新版 APK</a></p>
+  <p class="note">首次启动需要授予「所有文件访问权限」；工作区默认 <code>/sdcard/NoteCode</code>，可在 设置 → 存储 里改。</p>
+
+  <h2>以后</h2>
+  <p>会重写一个新的网页版，跟 Android 版同一套数据规范。写好之前这里就放这张说明。</p>
+
+  <h2>文档</h2>
+  <ul>
+    <li><a href="https://github.com/Yunyan1024/FHNote/blob/main/native/docs/PRD.md">PRD</a> ·
+        <a href="https://github.com/Yunyan1024/FHNote/blob/main/native/docs/plan.md">开发计划</a> ·
+        <a href="https://github.com/Yunyan1024/FHNote/blob/main/native/docs/changelog.md">更新记录</a></li>
+    <li><a href="https://github.com/Yunyan1024/FHNote">仓库主页</a></li>
+  </ul>
+
+  <footer>方恒笔记 FHNote · 本地优先的 Markdown 笔记 + 闪卡</footer>
+</main>
+</body>
+</html>

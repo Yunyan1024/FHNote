@@ -61,10 +61,11 @@ FHNote/
 │   ├── docs/                 #   本版 PRD / 开发计划 / 更新记录 / 快照 / 历史归档
 │   ├── test/  tool/  guard/  #   自测、护栏、图标生成
 │   └── build.sh              #   aapt + javac + d8 + apksigner 一键出包
-├── app/                      # 早期 Flutter 版 UI（保留，网页版还在用）
+├── app/                      # 早期 Flutter 版 UI（已弃用，保留作参考）
 ├── core/                     # 纯 Dart 核心逻辑（Flutter 版共用）
 ├── tools/  preview/          # 工具脚本、UI 原型
-└── .github/workflows/        # CI：测试、网页版部署、APK 打包
+├── web-retired/              # 旧网页版停用说明页（部署到 Pages）
+└── .github/workflows/        # CI：测试、APK 打包、Pages 说明页
 ```
 
 两条线怎么来的：0.5–0.7.3 是 Flutter 版，0.8–1.12 是原生版内测；
@@ -100,7 +101,7 @@ Flutter 那部分（`app/` + `core/`）的测试在 CI 里跑：`验证（测试
 | 更新记录（每版挂 PRD 与计划） | [native/docs/changelog.md](native/docs/changelog.md) |
 | 各版冻结快照 | `native/docs/v<版本>/` |
 | 被替换的老资料 | `native/docs/history/` |
-| 网页版 | <https://yunyan1024.github.io/FHNote/> |
+| 网页版 | **已弃用**，原地址只留说明页：<https://yunyan1024.github.io/FHNote/> |
 
 App 内也能看：「设置 → 更新记录」，每条公告下面直接点开那一版的 PRD 与开发计划，
 被替换掉的老资料折叠在页面最下面。
