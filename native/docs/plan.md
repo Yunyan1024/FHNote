@@ -1,9 +1,9 @@
-# 方恒笔记 开发计划（v0.11）
+# 方恒笔记 开发计划（v0.12）
 
 | 项目 | 内容 |
 |---|---|
-| 当前版本 | **v0.11** |
-| 对应 PRD | v0.11（`native/docs/PRD.md`） |
+| 当前版本 | **v0.12** |
+| 对应 PRD | v0.12（`native/docs/PRD.md`） |
 | 状态 | 已交付 |
 | 对应功能日志 | `native/guard/coverage.json`（G01–G34） |
 | 执行方式 | 不跑 Gradle：`bash native/build.sh` 直接 aapt + javac + d8 + apksigner；出包前必过四道机器检查 |
@@ -18,7 +18,48 @@
 3. 同一条提交里做三件事：升版本号 → `docs/changelog.md` 顶部加一节（带 `@prd` / `@plan`）→ 冻结 `docs/v<版本>/PRD.md`、`plan.md`
 4. 出包前 `bash build.sh` 必须全绿：功能护栏 / 代码卫生 / 清单一致性 / 版本一致性 / 签名
 
-## 1. v0.11（当前）· 首页减法 + 笔记目录独立
+## 1. v0.12（当前）· 新建菜单补回表格与导图
+
+### 1.1 目标与不做
+
+- 目标：右下角 ＋ 有四项，能直接新建多维表格与思维导图，建完直接打开
+- 不做：不改表格/导图内部功能；新建位置固定在根目录的 `Databases/` 与 `Mindmaps/`
+
+### 1.2 功能拆解
+
+| 项 | 做法 |
+|---|---|
+| 表格 | `DatabaseStore.create(name)` 写 `Databases/<名字>/_schema.md`（名称列 + 标签 + 备注），再打开 `DatabaseActivity` |
+| 导图 | `MindmapStore.create(name)` 写 `Mindmaps/<名字>.md`（中心主题 + 一个子节点），再打开 `MindmapActivity` |
+| 菜单 | `DocsDialogs.createMenu` 从 2 项扩到 4 项 |
+| 文案 | 新增文案进 `strings.xml`；`_schema.md` 里的中文用反斜杠 u 转义（不增加硬编码中文计数） |
+
+### 1.3 涉及文件
+
+`docs/DocsDialogs.java`、`data/DatabaseStore.java`、`app/res/values/strings.xml`、`docs/v0.12/`
+
+### 1.4 分步顺序
+
+1. `DatabaseStore.create`
+2. 菜单两项 + 两个输入弹层 + 打开对应 Activity
+3. 升版本 → 出包 → 真机新建各一个
+
+### 1.5 受影响旧功能与隔离
+
+只加菜单项与两个新建方法，原有新建笔记/文件夹路径没动。
+
+### 1.6 验证与回归
+
+`test/run_all.sh`、`build.sh` 四道检查；真机：＋ → 新建表格 → 自动进表格页；＋ → 新建导图 → 自动进导图页。
+
+### 1.7 风险与回滚
+
+| 风险 | 回滚 |
+|---|---|
+| 同名表格/导图已存在 | 当前会直接覆盖 schema；后续版本再加「已存在」提示 |
+| 在子文件夹里点新建 | 表格/导图固定建在根目录（设计如此），列表会显示在首页 |
+
+## 2. v0.11 · 首页减法 + 笔记目录独立
 
 ### 1.1 目标与不做
 

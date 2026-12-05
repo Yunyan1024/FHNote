@@ -78,12 +78,16 @@ final class DocsDialogs {
                 : host.currentDir();
         Design.sheet(act, act.getString(R.string.ne_create_where, where),
                 new String[]{act.getString(R.string.ne_new_note_action),
-                        act.getString(R.string.ne_new_folder_action)},
+                        act.getString(R.string.ne_new_folder_action),
+                        act.getString(R.string.ne_new_db_action),
+                        act.getString(R.string.ne_new_map_action)},
                 new Design.OnPick() {
                     @Override
                     public void onPick(int index) {
                         if (index == 0) newNote();
-                        else newFolder();
+                        else if (index == 1) newFolder();
+                        else if (index == 2) newDatabase();
+                        else newMindmap();
                     }
                 });
     }
@@ -113,6 +117,40 @@ final class DocsDialogs {
                 if (name.isEmpty()) return;
                 repo.createFolder(host.currentDir(), name);
                 host.refresh();
+            }
+        });
+    }
+
+    /** 新建多维表格：建 Databases/<名字>/_schema.md，然后直接打开。 */
+    private void newDatabase() {
+        final EditText input = prompt(act.getString(R.string.ne_db_name), "");
+        ask(act.getString(R.string.ne_new_db_action), input, new Callback() {
+            @Override
+            public void run(String name) {
+                if (name.isEmpty()) return;
+                new com.notecode.data.DatabaseStore(repo).create(name);
+                host.refresh();
+                android.content.Intent i = new android.content.Intent(act,
+                        com.notecode.db.DatabaseActivity.class);
+                i.putExtra(com.notecode.db.DatabaseActivity.EXTRA_DB, name);
+                act.startActivity(i);
+            }
+        });
+    }
+
+    /** 新建思维导图：建 Mindmaps/<名字>.md，然后直接打开。 */
+    private void newMindmap() {
+        final EditText input = prompt(act.getString(R.string.ne_map_name), "");
+        ask(act.getString(R.string.ne_new_map_action), input, new Callback() {
+            @Override
+            public void run(String name) {
+                if (name.isEmpty()) return;
+                new com.notecode.data.MindmapStore(repo).create(name);
+                host.refresh();
+                android.content.Intent i = new android.content.Intent(act,
+                        com.notecode.mm.MindmapActivity.class);
+                i.putExtra(com.notecode.mm.MindmapActivity.EXTRA_NAME, name);
+                act.startActivity(i);
             }
         });
     }

@@ -9,7 +9,7 @@ BT="$SDK/build-tools/34.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 OUT="build"
 APP="app"
-VERSION="0.11"
+VERSION="0.12"
 
 # 签名：复用仓库里的 NoteCode 固定密钥，保证能覆盖安装老的 Flutter 版
 KS="${ANDROID_KEYSTORE:-../app/android-keys/notecode-release.jks}"

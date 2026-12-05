@@ -228,6 +228,10 @@
 
     <string name="ne_doc_plan">开发计划</string>
 
+    <string name="ne_new_db_action">新建多维表格</string>
+    <string name="ne_new_map_action">新建思维导图</string>
+    <string name="ne_db_name">表格名称</string>
+    <string name="ne_map_name">导图名称</string>
     <string name="ne_transition">切页效果</string>
     <string name="ne_transition_fade">淡入淡出</string>
     <string name="ne_transition_none">无效果</string>

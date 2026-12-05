@@ -102,6 +102,16 @@ public final class DatabaseStore {
     }
 
     /** 新建一行，返回新行路径。 */
+    /** 新建一张表：写一份默认 `_schema.md`（名称列 + 标签 + 备注）。 */
+    public void create(String db) {
+        notes.write(DIR + "/" + db + "/_schema.md",
+                "---\ntype: database\nname: " + db + "\ncolumns:\n"
+                        + "  - { name: \u540d\u79f0, type: title }\n"
+                        + "  - { name: \u6807\u7b7e, type: select, options: [A, B] }\n"
+                        + "  - { name: \u5907\u6ce8, type: text }\n"
+                        + "---\n");
+    }
+
     public String createRow(String db, String title) {
         String base = title == null ? "" : title.trim();
         if (base.isEmpty()) base = "新行";
