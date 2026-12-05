@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { request } from 'node:https';
 
-const REPO = 'Yunyan1024/NoteCode';
+const REPO = 'Yunyan1024/FHNote';
 const WORKFLOW_FILE = 'build.yml';
 
 function arg(name, fallback) {

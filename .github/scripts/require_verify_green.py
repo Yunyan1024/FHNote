@@ -20,7 +20,7 @@ import sys
 import time
 import urllib.request
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "Yunyan1024/NoteCode")
+REPO = os.environ.get("GITHUB_REPOSITORY", "Yunyan1024/FHNote")
 SHA = os.environ.get("GITHUB_SHA", "")
 TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
 WAIT = int(os.environ.get("WAIT_SECONDS", "900"))

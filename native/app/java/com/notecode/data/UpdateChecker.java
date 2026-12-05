@@ -12,9 +12,9 @@ import java.nio.charset.Charset;
 /** 检查更新：读 GitHub releases/latest（在子线程调用）。 */
 public final class UpdateChecker {
     private static final String API =
-            "https://api.github.com/repos/Yunyan1024/NoteCode/releases/latest";
+            "https://api.github.com/repos/Yunyan1024/FHNote/releases/latest";
     public static final String DOWNLOAD_PAGE =
-            "https://github.com/Yunyan1024/NoteCode/releases/latest";
+            "https://github.com/Yunyan1024/FHNote/releases/latest";
 
     /** 远端版本信息。 */
     public static final class Release {

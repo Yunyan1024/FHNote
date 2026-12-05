@@ -43,7 +43,7 @@ jobs:
         #   --pwa-strategy=none        不生成 service worker：改了代码刷新就是新的，
         #                              不用无痕窗口、也不会白屏缓存旧版
         #   --no-tree-shake-icons      跳过图标字体裁剪，构建快一截，代价是包大 1~2MB
-        run: flutter build web --release --base-href /NoteCode/ --pwa-strategy=none --no-tree-shake-icons
+        run: flutter build web --release --base-href /FHNote/ --pwa-strategy=none --no-tree-shake-icons
 
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3

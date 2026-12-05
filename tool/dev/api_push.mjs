@@ -26,7 +26,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const REPO = process.env.NOTECODE_REPO || 'Yunyan1024/NoteCode';
+const REPO = process.env.NOTECODE_REPO || 'Yunyan1024/FHNote';
 const BRANCH = process.env.NOTECODE_BRANCH || 'master';
 const STATE = path.join(ROOT, '.git/api_push_state.json');
 const dry = process.argv.includes('--dry');
