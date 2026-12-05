@@ -29,6 +29,7 @@ jobs:
       - name: 安装 Flutter（最新稳定版）
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
 

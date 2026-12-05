@@ -24,9 +24,12 @@ jobs:
       - name: 功能护栏（F-xx ↔ 测试，只增不减）
         run: node tool/guard/feature_guard.mjs
 
-      - name: 安装 Flutter（最新稳定版）
+      - name: 安装 Flutter（版本固定，缓存才命中）
         uses: subosito/flutter-action@v2
         with:
+          # 固定版本：用 stable 浮动通道时 Flutter 一升级缓存就全废，每次重下 SDK。
+          # 要升级时改这一处（verify.yml / web.yml 同步改），升级那次会重编一次。
+          flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
 
@@ -51,6 +54,12 @@ jobs:
         continue-on-error: true
         run: flutter analyze
 
+      - name: 预热 Gradle 缓存
+        # 官方 Gradle Action：恢复/保存 Gradle User Home（依赖、wrapper 发行版、
+        # artifact transform、本地 build cache）。不加这个，每次都要从头下 Gradle 与依赖。
+        # 公开仓库默认走增强缓存，免费；想纯开源自带实现可加 cache-provider: basic。
+        uses: gradle/actions/setup-gradle@v6
+
       - name: 补齐 Android 平台文件
         # 项目里没有 android/ 目录（本机无法生成），这里用 Flutter 官方模板现场生成，
         # 并补上网络权限（OSS 备份需要）与 App 显示名。
@@ -73,7 +82,9 @@ jobs:
 
       - name: 构建 release APK
         working-directory: app
-        run: flutter build apk --release
+        # 只编 arm64：默认 fat APK 会把 armeabi-v7a / x86_64 也各编一遍（多花的
+        # 基本就是 AOT 时间），而自用手机是 arm64。要装模拟器/老机器时把这段去掉。
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: 校验 APK 签名（和固定密钥不一致就失败）
         # 只打印指纹不算校验：签名注入一旦失效，构建照样成功，用户却装不上旧版。
